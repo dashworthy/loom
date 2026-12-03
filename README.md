@@ -262,10 +262,10 @@ Uses another column when the value is blank. Settings: `source_key`.
 {"type": "if_blank_source", "source_key": "Phone"}
 ```
 
-| Before | After |
-|---|---|
-| blank (the row's `Phone` is `"555-0199"`) | `"555-0199"` |
-| `"555-0101"` | `"555-0101"` |
+| Before | After | Why |
+|---|---|---|
+| blank (the row's `Phone` is `"555-0199"`) | `"555-0199"` | the mobile column is empty, so fall back to the landline |
+| `"555-0101"` | `"555-0101"` | a mobile number is there, so it is kept |
 
 ##### `if_blank_text`
 
@@ -275,10 +275,10 @@ Uses fixed text when the value is blank. Settings: `text`.
 {"type": "if_blank_text", "text": "Unknown"}
 ```
 
-| Before | After |
-|---|---|
-| blank | `"Unknown"` |
-| `"Ada"` | `"Ada"` |
+| Before | After | Why |
+|---|---|---|
+| blank | `"Unknown"` | the vendor left the country empty, so fill in a default |
+| `"Ada"` | `"Ada"` | a real value is never overwritten |
 
 #### Text
 
@@ -290,11 +290,11 @@ Removes spaces at both ends; blank if nothing is left.
 {"type": "trim"}
 ```
 
-| Before | After |
-|---|---|
-| `"  Ada  "` | `"Ada"` |
-| `"   "` | blank |
-| `42` | `42` |
+| Before | After | Why |
+|---|---|---|
+| `"  Ada  "` | `"Ada"` | names copied from another system often carry stray spaces |
+| `"   "` | blank | a cell holding only spaces counts as empty |
+| `42` | `42` | numbers are not text, so they are left alone |
 
 ##### `collapse_spaces`
 
@@ -304,10 +304,10 @@ Turns runs of spaces, tabs and non-breaking spaces into one space.
 {"type": "collapse_spaces"}
 ```
 
-| Before | After |
-|---|---|
-| `"12  Main    St"` | `"12 Main St"` |
-| `"North⇥⇥Street"` (two tabs) | `"North Street"` |
+| Before | After | Why |
+|---|---|---|
+| `"12  Main    St"` | `"12 Main St"` | addresses typed by hand with double spaces |
+| `"North⇥⇥Street"` (two tabs) | `"North Street"` | tabs pasted in from another spreadsheet |
 
 ##### `upper` and `lower`
 
@@ -317,11 +317,11 @@ Changes case.
 {"type": "upper"}
 ```
 
-| Step | Before | After |
-|---|---|---|
-| `upper` | `"élan"` | `"ÉLAN"` |
-| `lower` | `"ÉLAN"` | `"élan"` |
-| either | `42` | `42` |
+| Step | Before | After | Why |
+|---|---|---|---|
+| `upper` | `"élan"` | `"ÉLAN"` | codes the other system expects in capitals |
+| `lower` | `"ÉLAN"` | `"élan"` | emails or usernames compared in lower case |
+| either | `42` | `42` | only text changes case |
 
 ##### `title_case`
 
@@ -331,13 +331,13 @@ Changes case.
 {"type": "title_case"}
 ```
 
-| Before | After |
-|---|---|
-| `"ada LOVELACE"` | `"Ada Lovelace"` |
-| `"ronald mcdonald"` | `"Ronald McDonald"` |
-| `"shaquille o'neal"` | `"Shaquille O'Neal"` |
-| `"mary-jane watson"` | `"Mary-Jane Watson"` |
-| `"po box 12"` | `"PO Box 12"` |
+| Before | After | Why |
+|---|---|---|
+| `"ada LOVELACE"` | `"Ada Lovelace"` | names typed in a mix of cases |
+| `"ronald mcdonald"` | `"Ronald McDonald"` | Scottish and Irish surnames keep their inner capital |
+| `"shaquille o'neal"` | `"Shaquille O'Neal"` | names with an apostrophe |
+| `"mary-jane watson"` | `"Mary-Jane Watson"` | double-barrelled names |
+| `"po box 12"` | `"PO Box 12"` | PO Box stays in capitals |
 
 ##### `replace`
 
@@ -347,12 +347,12 @@ Plain find and replace, never a regex; an empty `with` removes every match. Sett
 {"type": "replace", "find": " Ltd.", "with": "", "ignore_case": false}
 ```
 
-| Settings | Before | After |
-|---|---|---|
-| find `" Ltd."`, with `""` | `"ACME Ltd."` | `"ACME"` |
-| find `"street"`, with `"St"`, ignore case | `"Main STREET"` | `"Main St"` |
-| find `"."`, with `"-"` | `"a.b.c"` | `"a-b-c"` |
-| find `"N/A"`, with `""` | `"N/A"` | blank |
+| Settings | Before | After | Why |
+|---|---|---|---|
+| find `" Ltd."`, with `""` | `"ACME Ltd."` | `"ACME"` | drop a company suffix the target system does not want |
+| find `"street"`, with `"St"`, ignore case | `"Main STREET"` | `"Main St"` | shorten street types however they are typed |
+| find `"."`, with `"-"` | `"a.b.c"` | `"a-b-c"` | swap one separator for another |
+| find `"N/A"`, with `""` | `"N/A"` | blank | a placeholder meaning "none" becomes a real blank |
 
 Plain text only, never a regular expression.
 
@@ -364,11 +364,11 @@ Keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank.
 {"type": "keep_digits"}
 ```
 
-| Before | After |
-|---|---|
-| `"+1 (555) 010-0199"` | `"15550100199"` |
-| `12345` | `"12345"` |
-| `"none"` | blank |
+| Before | After | Why |
+|---|---|---|
+| `"+1 (555) 010-0199"` | `"15550100199"` | store phone numbers without spaces, brackets or dashes |
+| `12345` | `"12345"` | a number becomes text, so leading zeros can be added after |
+| `"none"` | blank | a cell with no digits counts as empty |
 
 #### Shape
 
@@ -380,13 +380,13 @@ Keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank.
 {"type": "split_take", "delimiter": ",", "part": 2, "trim": true}
 ```
 
-| Settings | Before | After |
-|---|---|---|
-| `","`, part 2 | `"Smith, John"` | `"John"` |
-| `","`, part 1 | `"Smith, John"` | `"Smith"` |
-| `"/"`, part -1 (last) | `"a/b/c"` | `"c"` |
-| `","`, part 2, trim off | `"Smith, John"` | `" John"` |
-| `","`, part 2 | `"Smith"` | blank |
+| Settings | Before | After | Why |
+|---|---|---|---|
+| `","`, part 2 | `"Smith, John"` | `"John"` | the vendor sends "Last, First" in one column: take the first name |
+| `","`, part 1 | `"Smith, John"` | `"Smith"` | …and the last name from the same column |
+| `"/"`, part -1 (last) | `"a/b/c"` | `"c"` | the last part of a path or category |
+| `","`, part 2, trim off | `"Smith, John"` | `" John"` | keep the spaces when they matter |
+| `","`, part 2 | `"Smith"` | blank | a row without the separator gives blank, not a wrong value |
 
 ##### `truncate`
 
@@ -396,10 +396,10 @@ Cuts to at most `length` characters. Settings: `length`.
 {"type": "truncate", "length": 4}
 ```
 
-| Before | After |
-|---|---|
-| `"Crème brûlée"` | `"Crèm"` |
-| `"Ada"` | `"Ada"` |
+| Before | After | Why |
+|---|---|---|
+| `"Crème brûlée"` | `"Crèm"` | the target field holds 4 characters; accented letters count as one |
+| `"Ada"` | `"Ada"` | shorter text is left as it is |
 
 ##### `pad`
 
@@ -409,11 +409,11 @@ Cuts to at most `length` characters. Settings: `length`.
 {"type": "pad", "length": 5, "with": "0", "side": "left"}
 ```
 
-| Settings | Before | After |
-|---|---|---|
-| length 5 | `42` | `"00042"` |
-| length 6, with `"."`, right | `"ab"` | `"ab...."` |
-| length 2 | `"12345"` | `"12345"` |
+| Settings | Before | After | Why |
+|---|---|---|---|
+| length 5 | `42` | `"00042"` | Excel stripped the leading zeros from an ID |
+| length 6, with `"."`, right | `"ab"` | `"ab...."` | fixed-width export files padded on the right |
+| length 2 | `"12345"` | `"12345"` | text already long enough is not cut |
 
 ### Conversions
 
@@ -450,13 +450,13 @@ columns still run.
 {"type": "map", "unmatched": "fail", "pairs": [{"from": "Active", "to": "A"}, {"from": "Inactive", "to": "I"}]}
 ```
 
-| Unmatched | Before | After |
-|---|---|---|
-| any | `" active "` | `"A"` (ignores case and surrounding spaces) |
-| `keep` | `"ZZ"` | `"ZZ"` |
-| `blank` | `"ZZ"` | blank |
-| `fail` | `"ZZ"` | **fails:** `"ZZ" isn't in the list` |
-| any | blank | blank |
+| Unmatched | Before | After | Why |
+|---|---|---|---|
+| any | `" active "` | `"A"` (ignores case and surrounding spaces) | vendor status words become your codes, however they are typed |
+| `keep` | `"ZZ"` | `"ZZ"` | unknown values pass through for someone to review |
+| `blank` | `"ZZ"` | blank | unknown values are dropped |
+| `fail` | `"ZZ"` | **fails:** `"ZZ" isn't in the list` | unknown values stop the row, so nothing wrong is imported |
+| any | blank | blank | an empty cell is not an error |
 
 #### Numbers
 
@@ -466,15 +466,15 @@ columns still run.
 {"type": "parse_number", "decimal": ".", "strip_currency": true}
 ```
 
-| Settings | Before | After |
-|---|---|---|
-| defaults | `"1,234.50"` | `1234.5` |
-| defaults | `"$12"` | `12` |
-| defaults | `"(45)"` | `-45` |
-| defaults | `"12%"` | `0.12` |
-| decimal `","` | `"1.234,50"` | `1234.5` |
-| strip currency off | `"$12"` | **fails:** `"$12" isn't a number` |
-| defaults | `"twelve"` | **fails:** `"twelve" isn't a number` |
+| Settings | Before | After | Why |
+|---|---|---|---|
+| defaults | `"1,234.50"` | `1234.5` | amounts with thousands separators |
+| defaults | `"$12"` | `12` | prices with a currency sign |
+| defaults | `"(45)"` | `-45` | accounting format: brackets mean negative |
+| defaults | `"12%"` | `0.12` | percentages become fractions |
+| decimal `","` | `"1.234,50"` | `1234.5` | European files use a comma for decimals |
+| strip currency off | `"$12"` | **fails:** `"$12" isn't a number` | refuse currency signs when the column must be plain numbers |
+| defaults | `"twelve"` | **fails:** `"twelve" isn't a number` | a word where a number should be stops the row |
 
 ##### `format_number`
 
@@ -482,13 +482,13 @@ columns still run.
 {"type": "format_number", "decimals": 2, "decimal": ".", "thousands": true}
 ```
 
-| Settings | Before | After |
-|---|---|---|
-| 2 decimals | `1234.5` | `"1234.50"` |
-| 2 decimals, thousands | `1234.5` | `"1,234.50"` |
-| 1 decimal, decimal `","`, thousands | `1234.5` | `"1.234,5"` |
-| 0 decimals | `"42"` | `"42"` |
-| any | `"lots"` | **fails:** `"lots" isn't a number` |
+| Settings | Before | After | Why |
+|---|---|---|---|
+| 2 decimals | `1234.5` | `"1234.50"` | money columns always show two decimals |
+| 2 decimals, thousands | `1234.5` | `"1,234.50"` | readable amounts for people |
+| 1 decimal, decimal `","`, thousands | `1234.5` | `"1.234,5"` | a European export |
+| 0 decimals | `"42"` | `"42"` | numbers a database stored as text |
+| any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the export row |
 
 #### Yes and no
 
@@ -498,12 +498,12 @@ columns still run.
 {"type": "parse_boolean", "blank_is_false": false}
 ```
 
-| Before | After |
-|---|---|
-| `"Yes"`, `"y"`, `"TRUE"`, `"1"`, `"x"`, `1` | `true` |
-| `"No"`, `"n"`, `"false"`, `"0"`, `0` | `false` |
-| blank | blank (or `false` with `blank_is_false`) |
-| `"maybe"` | **fails:** `"maybe" isn't yes or no` |
+| Before | After | Why |
+|---|---|---|
+| `"Yes"`, `"y"`, `"TRUE"`, `"1"`, `"x"`, `1` | `true` | every common way of writing yes |
+| `"No"`, `"n"`, `"false"`, `"0"`, `0` | `false` | every common way of writing no |
+| blank | blank (or `false` with `blank_is_false`) | an unticked checkbox column exports as an empty cell |
+| `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything ambiguous stops the row |
 
 ##### `format_boolean`
 
@@ -511,11 +511,11 @@ columns still run.
 {"type": "format_boolean", "true": "Y", "false": "N"}
 ```
 
-| Before | After |
-|---|---|
-| `true` or `1` | `"Y"` |
-| `false` or `"0"` | `"N"` |
-| `"maybe"` | **fails:** `"maybe" isn't yes or no` |
+| Before | After | Why |
+|---|---|---|
+| `true` or `1` | `"Y"` | the other system wants Y for yes |
+| `false` or `"0"` | `"N"` | …and N for no |
+| `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything that is not yes or no stops the export row |
 
 #### Dates and times
 
@@ -525,12 +525,12 @@ columns still run.
 {"type": "parse_date", "date_format": "d/m/Y"}
 ```
 
-| Format | Before | After |
-|---|---|---|
-| `d/m/Y` | `"05/03/2024"` | 2024-03-05 (a date) |
-| `m/d/Y` | `"13/45/2024"` | **fails:** `"13/45/2024" isn't a MM/DD/YYYY date` |
-| `m/d/Y` | `"03/05/24"` | **fails:** `"03/05/24" isn't a MM/DD/YYYY date` |
-| any | a date cell | the same date |
+| Format | Before | After | Why |
+|---|---|---|---|
+| `d/m/Y` | `"05/03/2024"` | 2024-03-05 (a date) | UK dates put the day first |
+| `m/d/Y` | `"13/45/2024"` | **fails:** `"13/45/2024" isn't a MM/DD/YYYY date` | an impossible date is caught, not rolled over into 2025 |
+| `m/d/Y` | `"03/05/24"` | **fails:** `"03/05/24" isn't a MM/DD/YYYY date` | a two-digit year is refused instead of guessed |
+| any | a date cell | the same date | a cell Excel already stored as a date needs no parsing |
 
 Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
@@ -540,11 +540,11 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 {"type": "format_date", "date_format": "m/d/Y"}
 ```
 
-| Before | After |
-|---|---|
-| 2024-03-05 (a date) | `"03/05/2024"` |
-| `"2024-03-05 10:15:00"` (database text) | `"03/05/2024"` |
-| `"soon"` | **fails:** `"soon" isn't a date` |
+| Before | After | Why |
+|---|---|---|
+| 2024-03-05 (a date) | `"03/05/2024"` | write dates the way the other system reads them |
+| `"2024-03-05 10:15:00"` (database text) | `"03/05/2024"` | dates straight from the database |
+| `"soon"` | **fails:** `"soon" isn't a date` | text that is not a date stops the export row |
 
 ##### `parse_datetime`
 
@@ -552,11 +552,11 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 {"type": "parse_datetime", "datetime_format": "m/d/Y g:i A"}
 ```
 
-| Format | Before | After |
-|---|---|---|
-| `m/d/Y g:i A` | `"03/05/2024 2:30 PM"` | 2024-03-05 14:30 |
-| `Y-m-d\TH:i:s` | `"2024-03-05T14:30:00"` | 2024-03-05 14:30 |
-| `m/d/Y H:i` | `"13/45/2024 14:30"` | **fails:** `"13/45/2024 14:30" isn't a MM/DD/YYYY HH:MM date and time` |
+| Format | Before | After | Why |
+|---|---|---|---|
+| `m/d/Y g:i A` | `"03/05/2024 2:30 PM"` | 2024-03-05 14:30 | a US timestamp with AM/PM |
+| `Y-m-d\TH:i:s` | `"2024-03-05T14:30:00"` | 2024-03-05 14:30 | an ISO timestamp from an API export |
+| `m/d/Y H:i` | `"13/45/2024 14:30"` | **fails:** `"13/45/2024 14:30" isn't a MM/DD/YYYY HH:MM date and time` | an impossible date is caught |
 
 Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
@@ -566,12 +566,12 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 {"type": "parse_time", "time_format": "g:i A"}
 ```
 
-| Format | Before | After |
-|---|---|---|
-| `g:i A` | `"2:30 PM"` | 14:30:00 (a time of day) |
-| `H:i:s` | `"14:30:05"` | 14:30:05 |
-| any | 2024-03-05 09:45 (a date and time) | 09:45:00 |
-| `H:i` | `"25:99"` | **fails:** `"25:99" isn't a HH:MM time` |
+| Format | Before | After | Why |
+|---|---|---|---|
+| `g:i A` | `"2:30 PM"` | 14:30:00 (a time of day) | times written with AM/PM |
+| `H:i:s` | `"14:30:05"` | 14:30:05 | 24-hour times with seconds |
+| any | 2024-03-05 09:45 (a date and time) | 09:45:00 | keep only the time from a full timestamp |
+| `H:i` | `"25:99"` | **fails:** `"25:99" isn't a HH:MM time` | an impossible time is caught |
 
 Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
@@ -599,10 +599,10 @@ how a pattern catches a vendor changing their file's format, instead of importin
 {"type": "require"}
 ```
 
-| Before | After |
-|---|---|
-| `"0"` | `"0"` |
-| blank | **fails:** `A value is required` |
+| Before | After | Why |
+|---|---|---|
+| `"0"` | `"0"` | zero is a value, not blank |
+| blank | **fails:** `A value is required` | a missing value stops the row with a clear message |
 
 #### `matches`
 
@@ -610,16 +610,16 @@ how a pattern catches a vendor changing their file's format, instead of importin
 {"type": "matches", "kind": "digits", "min": 5, "max": 5}
 ```
 
-| Settings | Before | After |
-|---|---|---|
-| digits, exactly 5 | `"02139"` | `"02139"` |
-| digits, exactly 5 | `"9021"` | **fails:** `"9021" must be at least 5 characters` |
-| digits, exactly 5 | `"ABC12"` | **fails:** `"ABC12" must be digits only` |
-| letters | `"Zoë"` | `"Zoë"` |
-| letters | `"Ada1"` | **fails:** `"Ada1" must be letters only` |
-| alphanumeric | `"A-1"` | **fails:** `"A-1" must be letters and digits only` |
-| email | `"ada@"` | **fails:** `"ada@" isn't an email address` |
-| any | blank | blank (put `require` first to reject blanks) |
+| Settings | Before | After | Why |
+|---|---|---|---|
+| digits, exactly 5 | `"02139"` | `"02139"` | a US ZIP code is exactly five digits |
+| digits, exactly 5 | `"9021"` | **fails:** `"9021" must be at least 5 characters` | a ZIP that lost its leading zero is caught |
+| digits, exactly 5 | `"ABC12"` | **fails:** `"ABC12" must be digits only` | letters in a ZIP are caught |
+| letters | `"Zoë"` | `"Zoë"` | accented letters count as letters |
+| letters | `"Ada1"` | **fails:** `"Ada1" must be letters only` | a digit in a name is caught |
+| alphanumeric | `"A-1"` | **fails:** `"A-1" must be letters and digits only` | codes must be letters and digits only |
+| email | `"ada@"` | **fails:** `"ada@" isn't an email address` | a half-typed email is caught |
+| any | blank | blank (put `require` first to reject blanks) | an empty optional column passes |
 
 
 ## Writing your own step
