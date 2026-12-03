@@ -373,7 +373,7 @@ column, with a message naming the input, and the column's remaining steps don't 
 - **Contract:** `Conversion::convert(Value $value, Row $row): Value`. It throws `StepFailed` with a translation key
   when it can't convert.
 - **Blank passes through:** a blank value is returned as it is, so an empty cell isn't an error. Add `require` if it
-  should be.
+  should be. The one exception is `parse_boolean` with `blank_is_false`, which turns blank into `false`.
 - **Tidy first:** put transforms before a conversion so it sees clean input, e.g. `trim` and `collapse_spaces` before
   `parse_date`.
 
