@@ -6,7 +6,47 @@ A Laravel package that turns one source row into target values through a **patte
 It knows nothing about the app's models, importers or grids. It takes plain PHP values in and gives plain PHP values
 and errors back.
 
+## Contents
+
+- [Installation](#installation)
+- [Patterns](#patterns)
+- [Mapping a row](#mapping-a-row)
+    - [Errors](#errors)
+- [Checking sources before work starts](#checking-sources-before-work-starts)
+- [Stored patterns: validating and loading](#stored-patterns-validating-and-loading)
+- [Steps](#steps)
+    - [`if_blank_source`](#if_blank_source)
+    - [`if_blank_text`](#if_blank_text)
+    - [`trim`](#trim)
+    - [`collapse_spaces`](#collapse_spaces)
+    - [`upper`](#upper)
+    - [`lower`](#lower)
+    - [`title_case`](#title_case)
+    - [`replace`](#replace)
+    - [`keep_digits`](#keep_digits)
+    - [`split_take`](#split_take)
+    - [`truncate`](#truncate)
+    - [`pad`](#pad)
+    - [`map`](#map)
+    - [`one_of`](#one_of)
+    - [`parse_number`](#parse_number)
+    - [`format_number`](#format_number)
+    - [`format_currency`](#format_currency)
+    - [`parse_boolean`](#parse_boolean)
+    - [`format_boolean`](#format_boolean)
+    - [`if_bool`](#if_bool)
+    - [`parse_date`](#parse_date)
+    - [`format_date`](#format_date)
+    - [`parse_datetime`](#parse_datetime)
+    - [`parse_time`](#parse_time)
+    - [`require`](#require)
+    - [`matches`](#matches)
+- [Writing your own step](#writing-your-own-step)
+- [Testing](#testing)
+
 ## Installation
+
+Loom needs PHP 8.4 with the `intl` extension, and Laravel 12 or 13.
 
 Laravel discovers `LoomServiceProvider` automatically. Publish the config to register your own steps, or change the pattern limits:
 
@@ -155,7 +195,7 @@ A column that fails gives a `FieldError` with the type of the step that failed (
 | `parse_datetime` | `loom::errors.not_a_datetime_in_format` | `"13/45/2024 14:30" isn't a MM/DD/YYYY HH:MM date and time` |
 | `parse_time` | `loom::errors.not_a_time_in_format` | `"25:99" isn't a HH:MM time` |
 | `format_date` | `loom::errors.not_a_date` | `"soon" isn't a date` |
-| `parse_number`, `format_number` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
+| `parse_number`, `format_number`, `format_currency` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
 | `parse_boolean`, `format_boolean` | `loom::errors.not_a_boolean` | `"maybe" isn't yes or no` |
 | `one_of` | `loom::errors.not_in_list` | `"ZZ" isn't in the list` |
 | `require` | `loom::errors.required` | `A value is required` |
@@ -272,8 +312,6 @@ translate.
 - **Values it doesn't apply to pass through:** text steps leave a number or a date alone (`trim` returns `42`
   unchanged), and blank stays blank. Only `require`, and `parse_boolean` with `blank_is_false`, act on blank.
 
-Steps: [`if_blank_source`](#if_blank_source), [`if_blank_text`](#if_blank_text), [`trim`](#trim), [`collapse_spaces`](#collapse_spaces), [`upper` and `lower`](#upper-and-lower), [`title_case`](#title_case), [`replace`](#replace), [`keep_digits`](#keep_digits), [`split_take`](#split_take), [`truncate`](#truncate), [`pad`](#pad), [`map`](#map), [`one_of`](#one_of), [`parse_number`](#parse_number), [`format_number`](#format_number), [`parse_boolean`](#parse_boolean), [`format_boolean`](#format_boolean), [`parse_date`](#parse_date), [`format_date`](#format_date), [`parse_datetime`](#parse_datetime), [`parse_time`](#parse_time), [`require`](#require), [`matches`](#matches).
-
 ### `if_blank_source`
 
 - **Does:** Uses another column when the value is blank.
@@ -345,9 +383,9 @@ Steps: [`if_blank_source`](#if_blank_source), [`if_blank_text`](#if_blank_text),
 | `"12  Main    St"` | `"12 Main St"` | addresses typed by hand with double spaces |
 | `"North⇥⇥Street"` (two tabs) | `"North Street"` | tabs pasted in from another spreadsheet |
 
-### `upper` and `lower`
+### `upper`
 
-- **Does:** Changes case.
+- **Does:** Changes text to upper case.
 - **Settings:** none
 - **Fails when:** Never.
 
@@ -357,11 +395,27 @@ Steps: [`if_blank_source`](#if_blank_source), [`if_blank_text`](#if_blank_text),
 }
 ```
 
-| Step | Before | After | Why |
-|---|---|---|---|
-| `upper` | `"élan"` | `"ÉLAN"` | codes the other system expects in capitals |
-| `lower` | `"ÉLAN"` | `"élan"` | emails or usernames compared in lower case |
-| either | `42` | `42` | only text changes case |
+| Before | After | Why |
+|---|---|---|
+| `"élan"` | `"ÉLAN"` | codes the other system expects in capitals |
+| `42` | `42` | only text changes case |
+
+### `lower`
+
+- **Does:** Changes text to lower case.
+- **Settings:** none
+- **Fails when:** Never.
+
+```json
+{
+    "step": "lower"
+}
+```
+
+| Before | After | Why |
+|---|---|---|
+| `"ÉLAN"` | `"élan"` | emails or usernames compared in lower case |
+| `42` | `42` | only text changes case |
 
 ### `title_case`
 
@@ -583,6 +637,32 @@ Plain text only, never a regular expression.
 | 0 decimals | `"42"` | `"42"` | numbers a database stored as text |
 | any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the export row |
 
+### `format_currency`
+
+- **Does:** Writes a number as money, the way a locale writes it, e.g. 1234.5 → "$1,234.50".
+- **Settings:** `currency` (a three-letter code such as `USD`), `locale` (default `en`), `precision` (default: the
+  currency's own decimals)
+- **Fails when:** The value isn't a number or numeric text.
+
+```json
+{
+    "step": "format_currency",
+    "currency": "EUR",
+    "locale": "de_DE"
+}
+```
+
+| Settings | Before | After | Why |
+|---|---|---|---|
+| USD, en_US | `1234.5` | `"$1,234.50"` | an invoice export for a US customer |
+| EUR, de_DE | `1234.5` | `"1.234,50 €"` | the locale puts the symbol after and swaps the separators |
+| JPY, ja_JP | `1234` | `"￥1,234"` | yen has no decimals, so none are shown |
+| USD, en_US, precision 0 | `1234.5` | `"$1,234"` | whole amounts only |
+| any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the export row |
+
+It uses Laravel's `Number::currency()`, which needs PHP's `intl` extension. The space before `€` is a non-breaking
+space, as the locale writes it.
+
 ### `parse_boolean`
 
 - **Does:** Reads yes/no, y/n, true/false, 1/0 and x as true or false.
@@ -622,6 +702,31 @@ Plain text only, never a regular expression.
 | `true` or `1` | `"Y"` | the other system wants Y for yes |
 | `false` or `"0"` | `"N"` | …and N for no |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything that is not yes or no stops the export row |
+
+### `if_bool`
+
+- **Does:** Replaces the value with text when a yes or no is true or false. The yes or no is the value itself, or
+  another column's when `source_key` is set. It reads yes and no the way `parse_boolean` does.
+- **Settings:** `true`, `false`, `source_key` (all optional; leave `true` or `false` out to keep the value on that side)
+- **Fails when:** Never. Anything that isn't a yes or no leaves the value as it was.
+
+```json
+{
+    "step": "if_bool",
+    "true": "Current",
+    "false": "Former",
+    "source_key": "Active"
+}
+```
+
+| Settings | Before | After | Why |
+|---|---|---|---|
+| true `"Y"`, false `"N"` | `true` or `" yes "` | `"Y"` | a yes or no written the way the other system wants, like `format_boolean` |
+| true `"Y"`, false `"N"` | `"maybe"` | `"maybe"` | unlike `format_boolean`, anything else passes through instead of failing |
+| true `"Current"`, false `"Former"`, source_key `Active` | `"Ada"` (the row's `Active` is `"N"`) | `"Former"` | the value is picked from another column's yes or no |
+| true `"Yes"` only | `false` | `false` | only the true side is replaced |
+
+`checkSources()` reports the `source_key` column as missing when it isn't in the file.
 
 ### `parse_date`
 

@@ -13,6 +13,7 @@ use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 use Dashworthy\Loom\Steps\IfBlankTextStep;
+use Dashworthy\Loom\Steps\IfBoolStep;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -75,8 +76,8 @@ final readonly class SourceCheck
 
         return $this->sourcePieces($field)
             ->reject(fn(SourcePiece $piece): bool => $this->hasWorkingFallback($piece->flow))
-            ->flatMap(fn(SourcePiece $piece): Collection => $this->ifBlankSources($piece->flow)->prepend($piece->sourceKey))
-            ->concat($this->ifBlankSources($field->flow))
+            ->flatMap(fn(SourcePiece $piece): Collection => $this->stepSources($piece->flow)->prepend($piece->sourceKey))
+            ->concat($this->stepSources($field->flow))
             ->reject(fn(string $source): bool => isset($this->available[$source]))
             ->unique()
             ->values();
@@ -116,11 +117,14 @@ final readonly class SourceCheck
      *
      * @return Collection<int, string>
      */
-    private function ifBlankSources(array $steps): Collection
+    private function stepSources(array $steps): Collection
     {
         return collect($steps)
-            ->whereInstanceOf(IfBlankSourceStep::class)
-            ->map(fn(IfBlankSourceStep $step): string => $step->sourceKey)
+            ->flatMap(fn(Step $step): array => match (true) {
+                $step instanceof IfBlankSourceStep                         => [$step->sourceKey],
+                $step instanceof IfBoolStep && $step->sourceKey !== null   => [$step->sourceKey],
+                default                                                    => [],
+            })
             ->values();
     }
 
@@ -131,7 +135,7 @@ final readonly class SourceCheck
     {
         return $this->sourcePieces($field)
             ->map(fn(SourcePiece $piece): string => $piece->sourceKey)
-            ->concat($this->ifBlankSources($this->allSteps($field)->all()));
+            ->concat($this->stepSources($this->allSteps($field)->all()));
     }
 
     /**

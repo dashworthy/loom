@@ -2,10 +2,12 @@
 
 use Dashworthy\Loom\Steps\CollapseSpacesStep;
 use Dashworthy\Loom\Steps\FormatBooleanStep;
+use Dashworthy\Loom\Steps\FormatCurrencyStep;
 use Dashworthy\Loom\Steps\FormatDateStep;
 use Dashworthy\Loom\Steps\FormatNumberStep;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 use Dashworthy\Loom\Steps\IfBlankTextStep;
+use Dashworthy\Loom\Steps\IfBoolStep;
 use Dashworthy\Loom\Steps\KeepDigitsStep;
 use Dashworthy\Loom\Steps\LowerStep;
 use Dashworthy\Loom\Steps\MapStep;
@@ -46,8 +48,10 @@ return [
         MapStep::class,
         ParseNumberStep::class,
         FormatNumberStep::class,
+        FormatCurrencyStep::class,
         ParseBooleanStep::class,
         FormatBooleanStep::class,
+        IfBoolStep::class,
         ParseDateStep::class,
         FormatDateStep::class,
         ParseDateTimeStep::class,

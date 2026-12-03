@@ -37,7 +37,7 @@ it('ships the default limits in its config file', function() {
 it('ships the built-in steps in its config', function() {
     expect(Pattern::stepTypes())->toBe([
         'if_blank_source', 'if_blank_text', 'trim', 'collapse_spaces', 'upper', 'lower', 'title_case', 'replace',
-        'keep_digits', 'split_take', 'truncate', 'pad', 'map', 'parse_number', 'format_number', 'parse_boolean',
-        'format_boolean', 'parse_date', 'format_date', 'parse_datetime', 'parse_time', 'require', 'matches', 'one_of',
+        'keep_digits', 'split_take', 'truncate', 'pad', 'map', 'parse_number', 'format_number', 'format_currency',
+        'parse_boolean', 'format_boolean', 'if_bool', 'parse_date', 'format_date', 'parse_datetime', 'parse_time', 'require', 'matches', 'one_of',
     ]);
 });

@@ -27,11 +27,11 @@ it('names no application class anywhere in its source, installed or not', functi
     expect($forbidden)->toBe([]);
 });
 
-it('requires PHP, Laravel support and validation, and the package tools only', function() {
+it('requires PHP with intl, Laravel support and validation, and the package tools only', function() {
     $composer = json_decode((string)file_get_contents(__DIR__ . '/../composer.json'), true, flags: JSON_THROW_ON_ERROR);
 
     expect(array_keys($composer['require']))
-        ->toBe(['php', 'illuminate/contracts', 'illuminate/database', 'illuminate/support', 'illuminate/validation', 'nesbot/carbon', 'spatie/laravel-package-tools']);
+        ->toBe(['php', 'ext-intl', 'illuminate/contracts', 'illuminate/database', 'illuminate/support', 'illuminate/validation', 'nesbot/carbon', 'spatie/laravel-package-tools']);
 });
 
 arch('the engine leaves no debugging calls behind')

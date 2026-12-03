@@ -48,20 +48,32 @@ final readonly class ParseBooleanStep implements Step
             return $this->blankIsFalse ? new Value(false) : $value;
         }
 
+        $read = self::read($value);
+
+        return $read === null
+            ? throw new StepFailed(messageKey: 'loom::errors.not_a_boolean', parameters: ['input' => $value->asText()], input: $value->cell)
+            : new Value($read);
+    }
+
+    /**
+     * True, false, or null when the value isn't one this step understands. Blank is null.
+     */
+    public static function read(Value $value): ?bool
+    {
         if (is_bool($value->cell)) {
-            return $value;
+            return $value->cell;
+        }
+
+        if ($value->isBlank()) {
+            return null;
         }
 
         $text = mb_strtolower(Str::trim($value->asText()));
 
         return match (true) {
-            in_array($text, self::TRUE, true)  => new Value(true),
-            in_array($text, self::FALSE, true) => new Value(false),
-            default                            => throw new StepFailed(
-                messageKey: 'loom::errors.not_a_boolean',
-                parameters: ['input' => $value->asText()],
-                input: $value->cell,
-            ),
+            in_array($text, self::TRUE, true)  => true,
+            in_array($text, self::FALSE, true) => false,
+            default                            => null,
         };
     }
 }
