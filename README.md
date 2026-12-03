@@ -765,31 +765,6 @@ $mapped = $loom->map(row: new Row(cells: $row));
 The row in the database holds plain JSON, so it stays readable and can be queried with JSON operators. A custom step
 appears in it under its own `type`.
 
-## Boundaries
-
-The package may use Laravel. It never uses anything under `App\`, so it doesn't depend on the app's data model.
-`tests/ArchTest.php` enforces this.
-
-Classes live by kind, and the same file enforces that with `dashworthy/pest-plugin-arch-rails`:
-
-| Directory | Holds only |
-|---|---|
-| `Contracts/` | interfaces (and every interface lives here) |
-| `Enums/` | enums (and every enum lives here) |
-| `Exceptions/` | exceptions (and every exception lives here) |
-| `Casts/` | Eloquent casts |
-| `Data/` | readonly data classes |
-| `Rules/` | Laravel validation rules |
-| `Steps/Transforms/` | `Transform` steps, each named `…Step`, none of which may throw `StepFailed` |
-| `Steps/Conversions/` | `Conversion` steps, each named `…Step` |
-| `Steps/Checks/` | `Check` steps, each named `…Step` |
-| `Pattern/`, `Support/`, `Validation/` | the pattern classes, internal helpers, and `PatternRules` |
-
-`Loom` and `LoomServiceProvider` are the only classes at the root.
-
-Every class except interfaces and enums has a test at the mirrored path under `tests/`: `src/Data/Value.php` is
-tested by `tests/Data/ValueTest.php`. The same file enforces it with the plugin's `toHaveTests()`.
-
 ## Testing
 
 ```bash
