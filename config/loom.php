@@ -1,10 +1,12 @@
 <?php
 
+use Dashworthy\Loom\Steps\CollapseSpacesStep;
 use Dashworthy\Loom\Steps\FormatBooleanStep;
 use Dashworthy\Loom\Steps\FormatDateStep;
 use Dashworthy\Loom\Steps\FormatNumberStep;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 use Dashworthy\Loom\Steps\IfBlankTextStep;
+use Dashworthy\Loom\Steps\KeepDigitsStep;
 use Dashworthy\Loom\Steps\LowerStep;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseBooleanStep;
@@ -12,6 +14,8 @@ use Dashworthy\Loom\Steps\ParseDateStep;
 use Dashworthy\Loom\Steps\ParseDateTimeStep;
 use Dashworthy\Loom\Steps\ParseNumberStep;
 use Dashworthy\Loom\Steps\ParseTimeStep;
+use Dashworthy\Loom\Steps\ReplaceStep;
+use Dashworthy\Loom\Steps\TitleCaseStep;
 use Dashworthy\Loom\Steps\TrimStep;
 use Dashworthy\Loom\Steps\UpperStep;
 
@@ -36,6 +40,10 @@ return [
         FormatBooleanStep::class,
         ParseDateTimeStep::class,
         ParseTimeStep::class,
+        CollapseSpacesStep::class,
+        TitleCaseStep::class,
+        ReplaceStep::class,
+        KeepDigitsStep::class,
     ],
 
     /*
