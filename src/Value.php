@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom;
 
-use Dashworthy\Loom\Support\Text;
+use Dashworthy\Loom\Support\CellText;
 use DateTimeImmutable;
 
 /**
@@ -24,6 +24,6 @@ final readonly class Value
      */
     public function asText(): string
     {
-        return Text::fromCell($this->cell);
+        return CellText::fromCell($this->cell);
     }
 }

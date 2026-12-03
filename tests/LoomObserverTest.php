@@ -1,6 +1,6 @@
 <?php
 
-use Dashworthy\Loom\Mapper;
+use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Recipe\FieldRecipe;
 use Dashworthy\Loom\Recipe\Recipe;
 use Dashworthy\Loom\Recipe\SourcePiece;
@@ -28,7 +28,7 @@ it('tells the observer about a failing step', function() {
     $step     = new ParseDateStep(DateFormat::YearMonthDay);
     $observer = new RecordingObserver;
 
-    (new Mapper(new Recipe([new FieldRecipe('start', [new SourcePiece('start')], [$step])]), $observer))
+    (new Loom(new Recipe([new FieldRecipe('start', [new SourcePiece('start')], [$step])]), $observer))
         ->map(new Row(['start' => 'nope']));
 
     [$targetKey, $seenStep, $in, $out, $failure] = $observer->calls[0];
@@ -45,7 +45,7 @@ it('tells the observer about every piece and field step in order', function() {
     $observer = new RecordingObserver;
     $field    = new FieldRecipe('name', [new SourcePiece('name', [new TrimStep])], [new TrimStep]);
 
-    (new Mapper(new Recipe([$field]), $observer))->map(new Row(['name' => ' Ada ']));
+    (new Loom(new Recipe([$field]), $observer))->map(new Row(['name' => ' Ada ']));
 
     expect(array_map(fn(array $call) => [$call[2]->cell, $call[3]?->cell], $observer->calls))
         ->toBe([[' Ada ', 'Ada'], ['Ada', 'Ada']]);

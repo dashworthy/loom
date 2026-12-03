@@ -2,7 +2,7 @@
 
 use Dashworthy\Loom\Fields\FieldDefinition;
 use Dashworthy\Loom\Fields\FieldType;
-use Dashworthy\Loom\Mapper;
+use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Recipe\FieldRecipe;
 use Dashworthy\Loom\Recipe\Recipe;
 use Dashworthy\Loom\Recipe\RecipeJsonAdapter;
@@ -39,14 +39,14 @@ it('runs the README mapping and source-check examples as written', function() {
         ),
     ]);
 
-    $mapper = new Mapper(recipe: $recipe);
-    $mapped = $mapper->map(row: new Row(cells: ['First' => 'Ada', 'Last' => 'Lovelace', 'Start' => '03/05/2024', 'Status' => 'Gone']));
+    $loom   = new Loom(recipe: $recipe);
+    $mapped = $loom->map(row: new Row(cells: ['First' => 'Ada', 'Last' => 'Lovelace', 'Start' => '03/05/2024', 'Status' => 'Gone']));
 
     expect($mapped->values['name'])->toBe('Ada Lovelace')
         ->and($mapped->values['starts_on'])->toEqual(new DateTimeImmutable('2024-03-05 00:00:00'))
         ->and($mapped->errors['status']->message)->toBe('"Gone" isn\'t in the list');
 
-    $problems = $mapper->checkSources(availableSourceKeys: ['First', 'Start'], requiredKeys: ['name', 'country']);
+    $problems = $loom->checkSources(availableSourceKeys: ['First', 'Start'], requiredKeys: ['name', 'country']);
 
     expect(array_map(fn(SourceProblem $problem) => [$problem->targetKey, $problem->sourceKey, $problem->reason], $problems))->toBe([
         ['name', 'Last', SourceProblemReason::Missing],

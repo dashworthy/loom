@@ -1,6 +1,6 @@
 <?php
 
-use Dashworthy\Loom\Mapper;
+use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Recipe\FieldRecipe;
 use Dashworthy\Loom\Recipe\Recipe;
 use Dashworthy\Loom\Recipe\SourcePiece;
@@ -14,7 +14,7 @@ function problems(array $fields, array $available, array $required = []): array
 {
     return array_map(
         fn(SourceProblem $problem) => [$problem->targetKey, $problem->sourceKey, $problem->reason],
-        (new Mapper(new Recipe($fields)))->checkSources(availableSourceKeys: $available, requiredKeys: $required),
+        (new Loom(new Recipe($fields)))->checkSources(availableSourceKeys: $available, requiredKeys: $required),
     );
 }
 

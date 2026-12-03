@@ -34,7 +34,7 @@ The first failing step stops that field. The other fields still run.
 ## Mapping a row
 
 ```php
-use Dashworthy\Loom\Mapper;
+use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Recipe\FieldRecipe;
 use Dashworthy\Loom\Recipe\Recipe;
 use Dashworthy\Loom\Recipe\SourcePiece;
@@ -63,8 +63,8 @@ $recipe = new Recipe(fields: [
     ),
 ]);
 
-$mapper = new Mapper(recipe: $recipe);
-$mapped = $mapper->map(row: new Row(cells: ['First' => 'Ada', 'Last' => 'Lovelace', 'Start' => '03/05/2024', 'Status' => 'Gone']));
+$loom = new Loom(recipe: $recipe);
+$mapped = $loom->map(row: new Row(cells: ['First' => 'Ada', 'Last' => 'Lovelace', 'Start' => '03/05/2024', 'Status' => 'Gone']));
 
 $mapped->values['name'];               // 'Ada Lovelace'
 $mapped->values['starts_on'];          // DateTimeImmutable 2024-03-05
@@ -79,7 +79,7 @@ into a record.
 ## Checking sources before work starts
 
 ```php
-$problems = $mapper->checkSources(availableSourceKeys: ['First', 'Start'], requiredKeys: ['name', 'country']);
+$problems = $loom->checkSources(availableSourceKeys: ['First', 'Start'], requiredKeys: ['name', 'country']);
 ```
 
 `checkSources()` gives one `SourceProblem` for each of these:

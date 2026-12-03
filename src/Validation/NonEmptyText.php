@@ -11,7 +11,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
  * Text a recipe joins as-is: a lone space is a real separator, empty text is not. Implicit, because Laravel skips
  * ordinary rules for text that trims to nothing.
  */
-final class TextValue implements ValidationRule
+final class NonEmptyText implements ValidationRule
 {
     public bool $implicit = true;
 

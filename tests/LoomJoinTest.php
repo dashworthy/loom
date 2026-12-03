@@ -1,6 +1,6 @@
 <?php
 
-use Dashworthy\Loom\Mapper;
+use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Recipe\FieldRecipe;
 use Dashworthy\Loom\Recipe\Recipe;
 use Dashworthy\Loom\Recipe\SourcePiece;
@@ -9,7 +9,7 @@ use Dashworthy\Loom\Row;
 
 function mapOne(FieldRecipe $field, array $cells): mixed
 {
-    return (new Mapper(new Recipe([$field])))->map(new Row($cells))->values[$field->targetKey];
+    return (new Loom(new Recipe([$field])))->map(new Row($cells))->values[$field->targetKey];
 }
 
 it('keeps the type of a lone source piece', function() {

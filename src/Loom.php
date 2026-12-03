@@ -12,7 +12,7 @@ use Dashworthy\Loom\Steps\Step;
 use Dashworthy\Loom\Steps\StepFailed;
 use Dashworthy\Loom\Support\SourceCheck;
 
-final readonly class Mapper
+final readonly class Loom
 {
     public function __construct(private Recipe $recipe, private ?StepObserver $observer = null) {}
 

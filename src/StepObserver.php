@@ -8,7 +8,7 @@ use Dashworthy\Loom\Steps\Step;
 use Dashworthy\Loom\Steps\StepFailed;
 
 /**
- * Sees every step the mapper runs, for preview hints. $out is null when the step failed.
+ * Sees every step the loom runs, for preview hints. $out is null when the step failed.
  */
 interface StepObserver
 {

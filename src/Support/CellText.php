@@ -9,7 +9,7 @@ use DateTimeImmutable;
 /**
  * @internal
  */
-final class Text
+final class CellText
 {
     /**
      * The dates a spreadsheet reader puts a time of day on: 1899-12-30, or 1904-01-01 in a 1904-based workbook.

@@ -49,7 +49,7 @@ final readonly class RecipeRules
             'fields.*.pieces'                  => ['required', 'array', 'max:' . $this->limit('max_pieces')],
             'fields.*.pieces.*.type'           => ['required', Rule::in(['source', 'text'])],
             'fields.*.pieces.*.source_key'     => ['exclude_unless:fields.*.pieces.*.type,source', 'required', 'string', "max:{$text}"],
-            'fields.*.pieces.*.text'           => ['exclude_unless:fields.*.pieces.*.type,text', new TextValue($text)],
+            'fields.*.pieces.*.text'           => ['exclude_unless:fields.*.pieces.*.type,text', new NonEmptyText($text)],
             'fields.*.pieces.*.steps'          => ['exclude_unless:fields.*.pieces.*.type,source', 'array', 'max:' . $this->limit('max_piece_steps')],
             ...$this->steps('fields.*.pieces.*.steps', $requireAllRequired, $allowedStepTypes),
             'fields.*.steps'                  => ['array', 'max:' . $this->limit('max_field_steps')],
@@ -70,7 +70,7 @@ final readonly class RecipeRules
         return [
             "{$path}.*.type"         => ['required', $allowedStepTypes === null ? $types : $types->only($allowedStepTypes)],
             "{$path}.*.source_key"   => ["exclude_unless:{$path}.*.type,if_blank_source", 'required', 'string', "max:{$text}"],
-            "{$path}.*.text"         => ["exclude_unless:{$path}.*.type,if_blank_text", new TextValue($text)],
+            "{$path}.*.text"         => ["exclude_unless:{$path}.*.type,if_blank_text", new NonEmptyText($text)],
             "{$path}.*.date_format"  => ["exclude_unless:{$path}.*.type,parse_date,format_date", 'required', Rule::enum(DateFormat::class)],
             "{$path}.*.unmatched"    => ["exclude_unless:{$path}.*.type,map", 'required', Rule::enum(Unmatched::class)],
             "{$path}.*.pairs"        => ["exclude_unless:{$path}.*.type,map", $requireAllRequired ? 'required' : 'present', 'array', 'max:' . $this->limit('max_map_pairs'), $this->distinctFromValues()],

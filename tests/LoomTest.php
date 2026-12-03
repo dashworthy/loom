@@ -1,6 +1,6 @@
 <?php
 
-use Dashworthy\Loom\Mapper;
+use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Recipe\FieldRecipe;
 use Dashworthy\Loom\Recipe\Recipe;
 use Dashworthy\Loom\Recipe\SourcePiece;
@@ -16,7 +16,7 @@ use Dashworthy\Loom\Steps\UpperStep;
 it('stops a field at its first failing step and keeps the failed input', function() {
     $recipe = new Recipe([new FieldRecipe('start', [new SourcePiece('start')], [new ParseDateStep(DateFormat::MonthDayYear), new UpperStep])]);
 
-    $mapped = (new Mapper($recipe))->map(new Row(['start' => '13/45/2024']));
+    $mapped = (new Loom($recipe))->map(new Row(['start' => '13/45/2024']));
 
     expect($mapped->errors['start']->stepType)->toBe(StepType::ParseDate)
         ->and($mapped->errors['start']->message)->toBe('"13/45/2024" isn\'t a MM/DD/YYYY date')
@@ -26,7 +26,7 @@ it('stops a field at its first failing step and keeps the failed input', functio
 
 it('fails the field when a piece step fails', function() {
     $piece  = new SourcePiece('code', [new MapStep([new MapPair('AA', 'Alpha')], Unmatched::Fail)]);
-    $mapped = (new Mapper(new Recipe([new FieldRecipe('code', [$piece])])))->map(new Row(['code' => 'ZZ']));
+    $mapped = (new Loom(new Recipe([new FieldRecipe('code', [$piece])])))->map(new Row(['code' => 'ZZ']));
 
     expect($mapped->errors['code']->stepType)->toBe(StepType::Map)
         ->and($mapped->errors['code']->message)->toBe('"ZZ" isn\'t in the list');
@@ -38,7 +38,7 @@ it('reports every bad field on the row', function() {
         new FieldRecipe('type', [new SourcePiece('type')], [new MapStep([new MapPair('AA', 'Alpha')], Unmatched::Fail)]),
     ]);
 
-    $mapped = (new Mapper($recipe))->map(new Row(['start' => 'nope', 'type' => 'ZZ']));
+    $mapped = (new Loom($recipe))->map(new Row(['start' => 'nope', 'type' => 'ZZ']));
 
     expect(array_keys($mapped->errors))->toBe(['start', 'type'])
         ->and($mapped->failed())->toBeTrue();
@@ -50,7 +50,7 @@ it('keeps mapping other fields after one fails', function() {
         new FieldRecipe('name', [new SourcePiece('name')], [new UpperStep]),
     ]);
 
-    $mapped = (new Mapper($recipe))->map(new Row(['start' => 'nope', 'name' => 'ada']));
+    $mapped = (new Loom($recipe))->map(new Row(['start' => 'nope', 'name' => 'ada']));
 
     expect($mapped->values)->toBe(['start' => 'nope', 'name' => 'ADA'])
         ->and(array_keys($mapped->errors))->toBe(['start']);
@@ -59,7 +59,7 @@ it('keeps mapping other fields after one fails', function() {
 it('leaves the field label out of error messages', function() {
     $recipe = new Recipe([new FieldRecipe('start_date', [new SourcePiece('start')], [new ParseDateStep(DateFormat::YearMonthDay)], label: 'Start date')]);
 
-    $message = (new Mapper($recipe))->map(new Row(['start' => 'nope']))->errors['start_date']->message;
+    $message = (new Loom($recipe))->map(new Row(['start' => 'nope']))->errors['start_date']->message;
 
     expect($message)->toStartWith('"nope"')
         ->not->toContain('start_date')
@@ -67,7 +67,7 @@ it('leaves the field label out of error messages', function() {
 });
 
 it('reports no failure when every field maps', function() {
-    $mapped = (new Mapper(new Recipe([new FieldRecipe('name', [new SourcePiece('name')])])))->map(new Row(['name' => 'Ada']));
+    $mapped = (new Loom(new Recipe([new FieldRecipe('name', [new SourcePiece('name')])])))->map(new Row(['name' => 'Ada']));
 
     expect($mapped->failed())->toBeFalse()
         ->and($mapped->errors)->toBe([]);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Dashworthy\Loom\Steps;
 
 use Dashworthy\Loom\Row;
-use Dashworthy\Loom\Support\Text;
+use Dashworthy\Loom\Support\CellText;
 use Dashworthy\Loom\Value;
 use DateTimeImmutable;
 
@@ -27,7 +27,7 @@ final readonly class ParseDateStep implements Step
             return $value;
         }
 
-        if ($value->cell instanceof DateTimeImmutable && !Text::isTimeOfDay($value->cell)) {
+        if ($value->cell instanceof DateTimeImmutable && !CellText::isTimeOfDay($value->cell)) {
             return $value;
         }
 
