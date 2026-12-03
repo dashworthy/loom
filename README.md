@@ -30,33 +30,13 @@ A pattern is a list of **column patterns**, one per target key, in output order.
    bools become `1` or `0`, dates become `Y-m-d`, and an Excel time of day becomes `H:i:s`.
 4. runs the field's **steps** on the joined value.
 
-The first failing step stops that field. The other fields still run. The built-in steps, by `type` and settings
-(each one, with before and after examples, is under [Steps](#steps)):
+The first failing step stops that field. The other fields still run. Steps come in three kinds, each with its own
+table under [Steps](#steps):
 
-| Kind | Step | Settings | Does | Fails when |
-|---|---|---|---|---|
-| Transform | `if_blank_source` | `source_key` | uses another column when the value is blank | never |
-| | `if_blank_text` | `text` | uses fixed text when the value is blank | never |
-| | `trim` | | removes spaces at both ends; blank if nothing is left | never |
-| | `collapse_spaces` | | turns runs of spaces, tabs and non-breaking spaces into one space | never |
-| | `upper`, `lower` | | changes case | never |
-| | `title_case` | | "ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box" | never |
-| | `replace` | `find`, `with` (default ""), `ignore_case` | plain find and replace, never a regex; an empty `with` removes every match | never |
-| | `keep_digits` | | keeps only digits: "+1 (555) 010-0199" → "15550100199" | never; no digits gives blank |
-| | `split_take` | `delimiter`, `part`, `trim` | "Smith, John" with "," and part 2 → "John"; a negative part counts from the end | never; a missing part gives blank |
-| | `truncate` | `length` | cuts to at most `length` characters | never |
-| | `pad` | `length`, `with` (default "0"), `side` | 42 → "00042" | never |
-| Conversion | `map` | `pairs`, `unmatched` | translates values through a list; unmatched ones are kept, blanked or failed | `unmatched` is `fail` and the value isn't in the list |
-| | `parse_number` | `decimal` ("." or ","), `strip_currency` | "1,234.50", "$12", "(45)", "12%" → 1234.5, 12, -45, 0.12 | the text isn't a number, including a currency sign when `strip_currency` is off |
-| | `format_number` | `decimals`, `decimal`, `thousands` | 1234.5 → "1,234.50" | the value isn't a number or numeric text |
-| | `parse_boolean` | `blank_is_false` | yes/no, y/n, true/false, 1/0, x → true or false | the value isn't one of those words |
-| | `format_boolean` | `true`, `false` | true/false → e.g. "Y"/"N" | the value isn't true, false, 1 or 0 |
-| | `parse_date` | `date_format` | text → date in one of six formats | the text isn't a real date in that format (13/45, extra text, a two-digit year under a four-digit format), or it's an Excel time of day |
-| | `format_date` | `date_format` | date → text in one of six formats | the value isn't a date, or `Y-m-d` / `Y-m-d H:i:s` text |
-| | `parse_datetime` | `datetime_format` | text → date and time | the text isn't a real date and time in that format, or it's an Excel time of day |
-| | `parse_time` | `time_format` | text → time of day; joins as `H:i:s` | the text isn't a real time in that format (25:99) |
-| Check | `require` | | passes the value through | the value is blank |
-| | `matches` | `kind` (digits, letters, alphanumeric, email), `min`, `max` | passes the value through | the value is the wrong kind, or shorter than `min` or longer than `max` |
+- [**Transforms**](#transforms) change a value and never fail: `trim`, `replace`, `split_take` and the like.
+- [**Conversions**](#conversions) turn a value into another type or vocabulary, and fail when they can't:
+  `parse_number`, `map`, `parse_date` and the like.
+- [**Checks**](#checks) never change a value: they pass it, or fail the column. `require` and `matches`.
 
 A blank value passes through every step except `require`, so only `require` can fail on blank.
 
@@ -218,7 +198,29 @@ In the examples, text is in quotes, numbers and true/false are bare, a date is w
 
 ### Transforms
 
-These change a value and never fail.
+A transform takes a value and gives back a changed one, and it always succeeds: whatever it's given, it returns
+something, even if that's blank. Use transforms to tidy and reshape values, usually before a conversion or a check
+reads them. Trim the spaces off a number before `parse_number` sees it, or split a full name before checking the
+part you kept.
+
+- **Contract:** `Transform::transform(Value $value, Row $row): Value`.
+- **Never fails:** a transform must not throw `StepFailed`. An arch rule holds every built-in transform to that.
+- **Values it doesn't apply to pass through:** text transforms leave a number or a date alone (`trim` returns `42`
+  unchanged), and blank stays blank.
+
+| Step | Settings | Does |
+|---|---|---|
+| `if_blank_source` | `source_key` | uses another column when the value is blank |
+| `if_blank_text` | `text` | uses fixed text when the value is blank |
+| `trim` | | removes spaces at both ends; blank if nothing is left |
+| `collapse_spaces` | | turns runs of spaces, tabs and non-breaking spaces into one space |
+| `upper`, `lower` | | changes case |
+| `title_case` | | "ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box" |
+| `replace` | `find`, `with` (default ""), `ignore_case` | plain find and replace, never a regex; an empty `with` removes every match |
+| `keep_digits` | | keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank |
+| `split_take` | `delimiter`, `part`, `trim` | "Smith, John" with "," and part 2 → "John"; a negative part counts from the end; a missing part gives blank |
+| `truncate` | `length` | cuts to at most `length` characters |
+| `pad` | `length`, `with` (default "0"), `side` | 42 → "00042" |
 
 #### Fallbacks
 
@@ -363,7 +365,29 @@ Plain text only, never a regular expression.
 
 ### Conversions
 
-These turn a value into another type or vocabulary, and fail when they can't.
+A conversion turns a value into a different type (text into a number, a date or true/false, or the other way round
+for an export) or into a different vocabulary (`"Active"` into `"A"`). Unlike a transform, it can be handed something
+it can't make sense of, like `"twelve"` for a number or `"13/45/2024"` for a date. When that happens it fails the
+column, with a message naming the input, and the column's remaining steps don't run. The other columns still run.
+
+- **Contract:** `Conversion::convert(Value $value, Row $row): Value`. It throws `StepFailed` with a translation key
+  when it can't convert.
+- **Blank passes through:** a blank value is returned as it is, so an empty cell isn't an error. Add `require` if it
+  should be.
+- **Tidy first:** put transforms before a conversion so it sees clean input, e.g. `trim` and `collapse_spaces` before
+  `parse_date`.
+
+| Step | Settings | Does | Fails when |
+|---|---|---|---|
+| `map` | `pairs`, `unmatched` | translates values through a list; unmatched ones are kept, blanked or failed | `unmatched` is `fail` and the value isn't in the list |
+| `parse_number` | `decimal` ("." or ","), `strip_currency` | "1,234.50", "$12", "(45)", "12%" → 1234.5, 12, -45, 0.12 | the text isn't a number, including a currency sign when `strip_currency` is off |
+| `format_number` | `decimals`, `decimal`, `thousands` | 1234.5 → "1,234.50" | the value isn't a number or numeric text |
+| `parse_boolean` | `blank_is_false` | yes/no, y/n, true/false, 1/0, x → true or false | the value isn't one of those words |
+| `format_boolean` | `true`, `false` | true/false → e.g. "Y"/"N" | the value isn't true, false, 1 or 0 |
+| `parse_date` | `date_format` | text → date in one of six formats | the text isn't a real date in that format (13/45, extra text, a two-digit year under a four-digit format), or it's an Excel time of day |
+| `format_date` | `date_format` | date → text in one of six formats | the value isn't a date, or `Y-m-d` / `Y-m-d H:i:s` text |
+| `parse_datetime` | `datetime_format` | text → date and time | the text isn't a real date and time in that format, or it's an Excel time of day |
+| `parse_time` | `time_format` | text → time of day; joins as `H:i:s` | the text isn't a real time in that format (25:99) |
 
 #### Lists
 
@@ -500,7 +524,20 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
 ### Checks
 
-These never change a value. They pass it through, or fail the column.
+A check looks at the value and either lets it through untouched or fails the column. It never returns a value, so it
+can't change one. Use checks to say what a value must look like at that point in the chain: that a column isn't empty,
+that a cleaned phone number has at least ten digits, or that the part kept from a split is letters only. A check is
+how a pattern catches a vendor changing their file's format, instead of importing the wrong values.
+
+- **Contract:** `Check::check(Value $value, Row $row): void`. It throws `StepFailed` when the value doesn't pass.
+- **Doesn't change anything:** whatever value reached the check carries on to the next step.
+- **Blank:** only `require` fails on a blank value. `matches` lets blank through, so a column can be optional but must
+  be well formed when it's filled in.
+
+| Step | Settings | Fails when |
+|---|---|---|
+| `require` | | the value is blank |
+| `matches` | `kind` (digits, letters, alphanumeric, email), `min`, `max` | the value is the wrong kind, or shorter than `min` or longer than `max` |
 
 #### `require`
 
