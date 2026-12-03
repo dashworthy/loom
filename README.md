@@ -15,7 +15,7 @@ php artisan vendor:publish --tag=column-mapping-config
 ```
 
 `config/column-mapping.php` holds `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`,
-`max_map_pairs` and `max_text_length`. A `RecipeValidator` resolved from the container enforces them.
+`max_map_pairs` and `max_text_length`. `RecipeRules` reads them.
 
 ## Recipes
 
@@ -46,14 +46,25 @@ use Dashworthy\ColumnMapping\Steps\MapStep;
 use Dashworthy\ColumnMapping\Steps\ParseDateStep;
 use Dashworthy\ColumnMapping\Steps\Unmatched;
 
-$recipe = new Recipe([
-    new FieldRecipe('name', [new SourcePiece('First'), new TextPiece(' '), new SourcePiece('Last')]),
-    new FieldRecipe('starts_on', [new SourcePiece('Start')], [new ParseDateStep(DateFormat::MonthDayYear)]),
-    new FieldRecipe('status', [new SourcePiece('Status')], [new MapStep([new MapPair('Active', 'A')], Unmatched::Fail)]),
+$recipe = new Recipe(fields: [
+    new FieldRecipe(
+        targetKey: 'name',
+        pieces: [new SourcePiece(sourceKey: 'First'), new TextPiece(text: ' '), new SourcePiece(sourceKey: 'Last')],
+    ),
+    new FieldRecipe(
+        targetKey: 'starts_on',
+        pieces: [new SourcePiece(sourceKey: 'Start')],
+        steps: [new ParseDateStep(format: DateFormat::MonthDayYear)],
+    ),
+    new FieldRecipe(
+        targetKey: 'status',
+        pieces: [new SourcePiece(sourceKey: 'Status')],
+        steps: [new MapStep(pairs: [new MapPair(from: 'Active', to: 'A')], unmatched: Unmatched::Fail)],
+    ),
 ]);
 
-$mapper = new Mapper($recipe);
-$mapped = $mapper->map(new Row(['First' => 'Ada', 'Last' => 'Lovelace', 'Start' => '03/05/2024', 'Status' => 'Gone']));
+$mapper = new Mapper(recipe: $recipe);
+$mapped = $mapper->map(row: new Row(cells: ['First' => 'Ada', 'Last' => 'Lovelace', 'Start' => '03/05/2024', 'Status' => 'Gone']));
 
 $mapped->values['name'];               // 'Ada Lovelace'
 $mapped->values['starts_on'];          // DateTimeImmutable 2024-03-05
@@ -68,7 +79,7 @@ into a record.
 ## Checking sources before work starts
 
 ```php
-$problems = $mapper->checkSources(['First', 'Start'], new RequiredKeys(['name', 'country']));
+$problems = $mapper->checkSources(availableSourceKeys: ['First', 'Start'], requiredKeys: ['name', 'country']);
 ```
 
 `checkSources()` gives one `SourceProblem` for each of these:
@@ -78,22 +89,48 @@ $problems = $mapper->checkSources(['First', 'Start'], new RequiredKeys(['name', 
 - **`Unmapped`**: a required key has no field in the recipe.
 - **`NoValue`**: a required key can't produce a value. A separator or label next to a missing column is not a value.
 
-## Validating a recipe
+## Stored recipes: validating and loading
 
-```php
-$violations = app(RecipeValidator::class)->validate($recipe, $catalogue, requireAllRequired: true, allowedStepTypes: [StepType::Trim]);
+A recipe is stored as JSON in the stored recipe's snake_case keys:
+
+```json
+{"fields": [{
+    "target_key": "status",
+    "label": "Status",
+    "pieces": [{"type": "source", "source_key": "Status", "steps": [{"type": "trim"}]}],
+    "steps": [{"type": "map", "unmatched": "fail", "pairs": [{"from": "Active", "to": "A"}]}],
+    "drop_text_next_to_blank": false
+}]}
 ```
 
-The validator checks the recipe against a list of `FieldDefinition`s, which come from any `ProvidesFieldCatalogue`.
+`RecipeRules` gives Laravel validation rules for that JSON. Use them in a form request or with `Validator::make()`:
 
-- **Targets:** unknown and duplicate targets, fields with no pieces, and missing required fields (only when
+```php
+use Dashworthy\ColumnMapping\Recipe\RecipeJsonAdapter;
+use Dashworthy\ColumnMapping\Steps\StepType;
+use Dashworthy\ColumnMapping\Validation\RecipeRules;
+
+$rules = app(RecipeRules::class)->rules(
+    targets: $importer->fieldCatalogue(),     // list<FieldDefinition>, from any ProvidesFieldCatalogue
+    requireAllRequired: true,                 // Active mappings; a Draft passes false
+    allowedStepTypes: [StepType::Trim, StepType::Map],
+);
+
+$json   = Validator::make(data: ['fields' => $input['fields']], rules: $rules)->validate();
+$recipe = new RecipeJsonAdapter()->toRecipe(json: $json);
+```
+
+The rules check:
+
+- **Targets:** unknown or duplicate target keys, fields with no pieces, and missing required fields (only when
   `requireAllRequired` is on).
-- **Limits:** the counts in `Limits`.
-- **Text:** empty or overlong text, source keys and labels.
-- **Step settings:** map pairs, including duplicate from-values, and step types the caller doesn't allow.
+- **Limits:** the counts in `config/column-mapping.php`.
+- **Text:** empty or overlong text, source keys and labels. A lone space is a valid separator.
+- **Step settings:** step and date-format types, steps the caller doesn't allow, and map pairs. That includes
+  duplicate from-values, compared the way the map matches: ignoring case and surrounding whitespace.
 
-Each `RecipeViolation` has a dotted path in the stored recipe's snake_case keys, such as
-`fields.0.pieces.1.source_key`.
+Errors come back on dotted paths such as `fields.0.pieces.1.source_key`. `RecipeJsonAdapter::toJson()` turns a
+`Recipe` back into the same JSON.
 
 ## Boundaries
 
