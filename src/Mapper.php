@@ -43,12 +43,13 @@ final readonly class Mapper
      * optional fields too; every required key with no field; and every required key that can produce no value.
      *
      * @param list<string> $availableSourceKeys file headers or grid column keys
+     * @param list<string> $requiredKeys        target keys that must get a value
      *
      * @return list<SourceProblem>
      */
-    public function checkSources(array $availableSourceKeys, RequiredKeys $required): array
+    public function checkSources(array $availableSourceKeys, array $requiredKeys): array
     {
-        return new SourceCheck($this->recipe, $availableSourceKeys)->problems($required);
+        return new SourceCheck($this->recipe, $availableSourceKeys)->problems($requiredKeys);
     }
 
     private function evaluate(FieldRecipe $field, Row $row): Value|FieldError

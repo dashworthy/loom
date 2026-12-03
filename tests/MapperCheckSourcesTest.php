@@ -5,7 +5,6 @@ use Dashworthy\ColumnMapping\Recipe\FieldRecipe;
 use Dashworthy\ColumnMapping\Recipe\Recipe;
 use Dashworthy\ColumnMapping\Recipe\SourcePiece;
 use Dashworthy\ColumnMapping\Recipe\TextPiece;
-use Dashworthy\ColumnMapping\RequiredKeys;
 use Dashworthy\ColumnMapping\SourceProblem;
 use Dashworthy\ColumnMapping\SourceProblemReason;
 use Dashworthy\ColumnMapping\Steps\IfBlankSourceStep;
@@ -15,7 +14,7 @@ function problems(array $fields, array $available, array $required = []): array
 {
     return array_map(
         fn(SourceProblem $problem) => [$problem->targetKey, $problem->sourceKey, $problem->reason],
-        (new Mapper(new Recipe($fields)))->checkSources($available, new RequiredKeys($required)),
+        (new Mapper(new Recipe($fields)))->checkSources(availableSourceKeys: $available, requiredKeys: $required),
     );
 }
 

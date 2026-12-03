@@ -8,12 +8,13 @@ use Dashworthy\ColumnMapping\Recipe\FieldRecipe;
 use Dashworthy\ColumnMapping\Recipe\Recipe;
 use Dashworthy\ColumnMapping\Recipe\SourcePiece;
 use Dashworthy\ColumnMapping\Recipe\TextPiece;
-use Dashworthy\ColumnMapping\RequiredKeys;
 use Dashworthy\ColumnMapping\SourceProblem;
 use Dashworthy\ColumnMapping\SourceProblemReason;
 use Dashworthy\ColumnMapping\Steps\IfBlankSourceStep;
 use Dashworthy\ColumnMapping\Steps\IfBlankTextStep;
 use Dashworthy\ColumnMapping\Steps\Step;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * @internal
@@ -21,7 +22,7 @@ use Dashworthy\ColumnMapping\Steps\Step;
 final readonly class SourceCheck
 {
     /**
-     * @var array<string, true>
+     * @var array<string, int>
      */
     private array $available;
 
@@ -30,58 +31,55 @@ final readonly class SourceCheck
      */
     public function __construct(private Recipe $recipe, array $availableSourceKeys)
     {
-        $this->available = array_fill_keys($availableSourceKeys, true);
+        $this->available = array_flip($availableSourceKeys);
     }
 
     /**
+     * @param list<string> $requiredKeys
+     *
      * @return list<SourceProblem>
      */
-    public function problems(RequiredKeys $required): array
+    public function problems(array $requiredKeys): array
     {
-        $problems = [];
-        $fields   = [];
+        $fields = collect($this->recipe->fields)->keyBy(fn(FieldRecipe $field): string => $field->targetKey);
 
-        foreach ($this->recipe->fields as $field) {
-            $fields[$field->targetKey] = $field;
+        $missing = $fields->flatMap(fn(FieldRecipe $field): Collection => $this->missingWithoutFallback($field)
+            ->map(fn(string $source): SourceProblem => new SourceProblem($field->targetKey, $source, SourceProblemReason::Missing)));
 
-            foreach ($this->missingWithoutFallback($field) as $sourceKey) {
-                $problems[] = new SourceProblem($field->targetKey, $sourceKey, SourceProblemReason::Missing);
-            }
-        }
+        $required = collect($requiredKeys)
+            ->map(function(string $key) use ($fields): ?SourceProblem {
+                $field = $fields->get($key);
 
-        foreach ($required->keys as $key) {
-            $field = $fields[$key] ?? null;
+                return match (true) {
+                    !$field instanceof FieldRecipe     => new SourceProblem($key, null, SourceProblemReason::Unmapped),
+                    !$this->canProduceValue($field)    => new SourceProblem($key, null, SourceProblemReason::NoValue),
+                    default                            => null,
+                };
+            })
+            ->filter();
 
-            if (!$field instanceof FieldRecipe) {
-                $problems[] = new SourceProblem($key, null, SourceProblemReason::Unmapped);
-            } elseif (!$this->canProduceValue($field)) {
-                $problems[] = new SourceProblem($key, null, SourceProblemReason::NoValue);
-            }
-        }
-
-        return $problems;
+        return array_values($missing->concat($required)->all());
     }
 
     /**
-     * @return list<string>
+     * @return Collection<int, string>
      */
-    private function missingWithoutFallback(FieldRecipe $field): array
+    private function missingWithoutFallback(FieldRecipe $field): Collection
     {
         if ($this->hasWorkingFallback($field->steps)) {
-            return [];
+            /** @var Collection<int, string> $none */
+            $none = new Collection;
+
+            return $none;
         }
 
-        $sources = [];
-
-        foreach ($field->pieces as $piece) {
-            if ($piece instanceof SourcePiece && !$this->hasWorkingFallback($piece->steps)) {
-                $sources = [...$sources, $piece->sourceKey, ...$this->ifBlankSources($piece->steps)];
-            }
-        }
-
-        $sources = [...$sources, ...$this->ifBlankSources($field->steps)];
-
-        return array_values(array_unique(array_filter($sources, fn(string $source): bool => !isset($this->available[$source]))));
+        return self::sourcePieces($field)
+            ->reject(fn(SourcePiece $piece): bool => $this->hasWorkingFallback($piece->steps))
+            ->flatMap(fn(SourcePiece $piece): Collection => self::ifBlankSources($piece->steps)->prepend($piece->sourceKey))
+            ->concat(self::ifBlankSources($field->steps))
+            ->reject(fn(string $source): bool => isset($this->available[$source]))
+            ->unique()
+            ->values();
     }
 
     /**
@@ -89,27 +87,11 @@ final readonly class SourceCheck
      */
     private function canProduceValue(FieldRecipe $field): bool
     {
-        foreach ($this->referencedSources($field) as $source) {
-            if (isset($this->available[$source])) {
-                return true;
-            }
-        }
-
-        foreach ($this->allSteps($field) as $step) {
-            if ($step instanceof IfBlankTextStep) {
-                return true;
-            }
-        }
-
-        foreach ($field->pieces as $index => $piece) {
-            $droppable = $field->dropTextNextToBlank && $this->isNextToSourcePiece($field, $index);
-
-            if ($piece instanceof TextPiece && Text::trim($piece->text) !== '' && !$droppable) {
-                return true;
-            }
-        }
-
-        return false;
+        return self::referencedSources($field)->contains(fn(string $source): bool => isset($this->available[$source]))
+            || self::allSteps($field)->contains(fn(Step $step): bool => $step instanceof IfBlankTextStep)
+            || collect($field->pieces)->contains(fn(SourcePiece|TextPiece $piece, int $index): bool => $piece instanceof TextPiece
+                && Str::trim($piece->text) !== ''
+                && !($field->dropTextNextToBlank && self::isNextToSourcePiece($field, $index)));
     }
 
     /**
@@ -117,60 +99,53 @@ final readonly class SourceCheck
      */
     private function hasWorkingFallback(array $steps): bool
     {
-        return array_any($steps, fn(Step $step): bool => $step instanceof IfBlankTextStep || ($step instanceof IfBlankSourceStep && isset($this->available[$step->sourceKey])));
+        return collect($steps)->contains(fn(Step $step): bool => $step instanceof IfBlankTextStep
+            || ($step instanceof IfBlankSourceStep && isset($this->available[$step->sourceKey])));
     }
 
     /**
-     * @param list<Step> $steps
+     * @return Collection<int, SourcePiece>
+     */
+    private static function sourcePieces(FieldRecipe $field): Collection
+    {
+        return collect($field->pieces)->whereInstanceOf(SourcePiece::class)->values();
+    }
+
+    /**
+     * @param array<int, Step> $steps
      *
-     * @return list<string>
+     * @return Collection<int, string>
      */
-    private function ifBlankSources(array $steps): array
+    private static function ifBlankSources(array $steps): Collection
     {
-        $sources = [];
-
-        foreach ($steps as $step) {
-            if ($step instanceof IfBlankSourceStep) {
-                $sources[] = $step->sourceKey;
-            }
-        }
-
-        return $sources;
+        return collect($steps)
+            ->whereInstanceOf(IfBlankSourceStep::class)
+            ->map(fn(IfBlankSourceStep $step): string => $step->sourceKey)
+            ->values();
     }
 
     /**
-     * @return list<string>
+     * @return Collection<int, string>
      */
-    private function referencedSources(FieldRecipe $field): array
+    private static function referencedSources(FieldRecipe $field): Collection
     {
-        $sources = [];
-
-        foreach ($field->pieces as $piece) {
-            if ($piece instanceof SourcePiece) {
-                $sources[] = $piece->sourceKey;
-            }
-        }
-
-        return [...$sources, ...$this->ifBlankSources($this->allSteps($field))];
+        return self::sourcePieces($field)
+            ->map(fn(SourcePiece $piece): string => $piece->sourceKey)
+            ->concat(self::ifBlankSources(self::allSteps($field)->all()));
     }
 
     /**
-     * @return list<Step>
+     * @return Collection<int, Step>
      */
-    private function allSteps(FieldRecipe $field): array
+    private static function allSteps(FieldRecipe $field): Collection
     {
-        $steps = [];
-
-        foreach ($field->pieces as $piece) {
-            if ($piece instanceof SourcePiece) {
-                $steps = [...$steps, ...$piece->steps];
-            }
-        }
-
-        return [...$steps, ...$field->steps];
+        return self::sourcePieces($field)
+            ->flatMap(fn(SourcePiece $piece): array => $piece->steps)
+            ->concat($field->steps)
+            ->values();
     }
 
-    private function isNextToSourcePiece(FieldRecipe $field, int $index): bool
+    private static function isNextToSourcePiece(FieldRecipe $field, int $index): bool
     {
         return ($field->pieces[$index - 1] ?? null) instanceof SourcePiece
             || ($field->pieces[$index + 1] ?? null) instanceof SourcePiece;

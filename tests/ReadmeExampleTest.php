@@ -5,7 +5,6 @@ use Dashworthy\ColumnMapping\Recipe\FieldRecipe;
 use Dashworthy\ColumnMapping\Recipe\Recipe;
 use Dashworthy\ColumnMapping\Recipe\SourcePiece;
 use Dashworthy\ColumnMapping\Recipe\TextPiece;
-use Dashworthy\ColumnMapping\RequiredKeys;
 use Dashworthy\ColumnMapping\Row;
 use Dashworthy\ColumnMapping\SourceProblem;
 use Dashworthy\ColumnMapping\SourceProblemReason;
@@ -29,7 +28,7 @@ it('runs the README example as written', function() {
         ->and($mapped->values['starts_on'])->toEqual(new DateTimeImmutable('2024-03-05 00:00:00'))
         ->and($mapped->errors['status']->message)->toBe('"Gone" isn\'t in the list');
 
-    $problems = $mapper->checkSources(['First', 'Start'], new RequiredKeys(['name', 'country']));
+    $problems = $mapper->checkSources(availableSourceKeys: ['First', 'Start'], requiredKeys: ['name', 'country']);
 
     expect(array_map(fn(SourceProblem $problem) => [$problem->targetKey, $problem->sourceKey, $problem->reason], $problems))->toBe([
         ['name', 'Last', SourceProblemReason::Missing],
