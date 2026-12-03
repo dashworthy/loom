@@ -24,7 +24,15 @@ jobs:
           - { name: Code style (Pint), script: test:lint }
           - { name: Static analysis (Larastan), script: test:types }
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout makes a SHA-1 repository, which can't fetch from this SHA-256 one.
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 --quiet .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" fetch --depth=1 --quiet origin "${{ github.sha }}"
+          git checkout --quiet --detach FETCH_HEAD
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -55,7 +63,15 @@ jobs:
             testbench: '10.*'
             stability: prefer-lowest
     steps:
-      - uses: actions/checkout@v5
+      # actions/checkout makes a SHA-1 repository, which can't fetch from this SHA-256 one.
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 --quiet .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" fetch --depth=1 --quiet origin "${{ github.sha }}"
+          git checkout --quiet --detach FETCH_HEAD
 
       - uses: shivammathur/setup-php@v2
         with:
