@@ -59,42 +59,83 @@ You can add your own steps: see
 
 ## Mapping a row
 
+A vendor's row comes in with untidy names, a padded date, a status code you don't recognise, and a ZIP code that lost
+its leading zero:
+
 ```php
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Enums\DateFormat;
+use Dashworthy\Loom\Enums\TextKind;
 use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
+use Dashworthy\Loom\Steps\Checks\MatchesStep;
+use Dashworthy\Loom\Steps\Checks\RequireStep;
 use Dashworthy\Loom\Steps\Conversions\MapStep;
 use Dashworthy\Loom\Steps\Conversions\ParseDateStep;
+use Dashworthy\Loom\Steps\Transforms\CollapseSpacesStep;
+use Dashworthy\Loom\Steps\Transforms\KeepDigitsStep;
+use Dashworthy\Loom\Steps\Transforms\PadStep;
+use Dashworthy\Loom\Steps\Transforms\TitleCaseStep;
+use Dashworthy\Loom\Steps\Transforms\TrimStep;
 
 $pattern = new Pattern(fields: [
     new ColumnPattern(
         targetKey: 'name',
         pieces: [new SourcePiece(sourceKey: 'First'), new TextPiece(text: ' '), new SourcePiece(sourceKey: 'Last')],
+        transforms: [new CollapseSpacesStep, new TrimStep, new TitleCaseStep],
+        checks: [new RequireStep],
     ),
     new ColumnPattern(
         targetKey: 'starts_on',
         pieces: [new SourcePiece(sourceKey: 'Start')],
+        transforms: [new TrimStep],
         conversions: [new ParseDateStep(format: DateFormat::MonthDayYear)],
     ),
     new ColumnPattern(
         targetKey: 'status',
         pieces: [new SourcePiece(sourceKey: 'Status')],
-        conversions: [new MapStep(pairs: ['Active' => 'A'], unmatched: Unmatched::Fail)],
+        conversions: [new MapStep(pairs: ['Active' => 'A', 'Inactive' => 'I'], unmatched: Unmatched::Fail)],
+    ),
+    new ColumnPattern(
+        targetKey: 'zip',
+        pieces: [new SourcePiece(sourceKey: 'Zip')],
+        transforms: [new KeepDigitsStep, new PadStep(length: 5)],
+        checks: [new MatchesStep(kind: TextKind::Digits, min: 5, max: 5)],
     ),
 ]);
 
-$loom = new Loom(pattern: $pattern);
-$mapped = $loom->map(row: new Row(cells: ['First' => 'Ada', 'Last' => 'Lovelace', 'Start' => '03/05/2024', 'Status' => 'Gone']));
+$loom   = new Loom(pattern: $pattern);
+$mapped = $loom->map(row: new Row(cells: [
+    'First'  => 'ada',
+    'Last'   => 'LOVELACE  ',
+    'Start'  => ' 03/05/2024',
+    'Status' => 'Gone',
+    'Zip'    => '2139',
+]));
 
-$mapped->values['name'];               // 'Ada Lovelace'
-$mapped->values['starts_on'];          // DateTimeImmutable 2024-03-05
+$mapped->values['name'];                 // 'Ada Lovelace'
+$mapped->values['starts_on'];            // a DateTimeImmutable for 2024-03-05
+$mapped->values['zip'];                  // '02139'
+$mapped->failed();                       // true
+$mapped->errors['status']->stepType;     // 'map'
 $mapped->errors['status']->message();    // '"Gone" isn't in the list'
 ```
+
+What happened to each column:
+
+| Column | Came in as | Transforms | Conversions | Checks | Result |
+|---|---|---|---|---|---|
+| `name` | `"ada"` + `" "` + `"LOVELACE  "` | collapse spaces, trim, title case → `"Ada Lovelace"` | | not blank ✓ | `"Ada Lovelace"` |
+| `starts_on` | `" 03/05/2024"` | trim → `"03/05/2024"` | parse as MM/DD/YYYY → 2024-03-05 | | a date |
+| `status` | `"Gone"` | | not in the map → **fails** | | error: `"Gone" isn't in the list` |
+| `zip` | `"2139"` | keep digits, pad to 5 → `"02139"` | | five digits ✓ | `"02139"` |
+
+The failed `status` column doesn't stop the others: every column is mapped, and every failure is reported, so one
+pass over a row tells you everything wrong with it.
 
 Error messages never name the field. The caller adds its own label.
 
