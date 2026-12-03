@@ -1,6 +1,9 @@
 <?php
 
 use Dashworthy\Loom\Contracts\Conversion;
+use Dashworthy\Loom\Conversions\FormatDateStep;
+use Dashworthy\Loom\Conversions\MapStep;
+use Dashworthy\Loom\Conversions\ParseDateStep;
 use Dashworthy\Loom\Data\FieldError;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Enums\DateFormat;
@@ -9,9 +12,6 @@ use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
-use Dashworthy\Loom\Steps\Conversions\FormatDateStep;
-use Dashworthy\Loom\Steps\Conversions\MapStep;
-use Dashworthy\Loom\Steps\Conversions\ParseDateStep;
 
 function failOne(Conversion $step, string $input): FieldError
 {

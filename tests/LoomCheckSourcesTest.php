@@ -7,8 +7,8 @@ use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Steps\Transforms\IfBlankSourceStep;
-use Dashworthy\Loom\Steps\Transforms\IfBlankTextStep;
+use Dashworthy\Loom\Transforms\IfBlankSourceStep;
+use Dashworthy\Loom\Transforms\IfBlankTextStep;
 
 function problems(array $fields, array $available, array $required = []): array
 {

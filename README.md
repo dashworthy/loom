@@ -74,15 +74,15 @@ use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Steps\Checks\MatchesStep;
-use Dashworthy\Loom\Steps\Checks\RequireStep;
-use Dashworthy\Loom\Steps\Conversions\MapStep;
-use Dashworthy\Loom\Steps\Conversions\ParseDateStep;
-use Dashworthy\Loom\Steps\Transforms\CollapseSpacesStep;
-use Dashworthy\Loom\Steps\Transforms\KeepDigitsStep;
-use Dashworthy\Loom\Steps\Transforms\PadStep;
-use Dashworthy\Loom\Steps\Transforms\TitleCaseStep;
-use Dashworthy\Loom\Steps\Transforms\TrimStep;
+use Dashworthy\Loom\Checks\MatchesStep;
+use Dashworthy\Loom\Checks\RequireStep;
+use Dashworthy\Loom\Conversions\MapStep;
+use Dashworthy\Loom\Conversions\ParseDateStep;
+use Dashworthy\Loom\Transforms\CollapseSpacesStep;
+use Dashworthy\Loom\Transforms\KeepDigitsStep;
+use Dashworthy\Loom\Transforms\PadStep;
+use Dashworthy\Loom\Transforms\TitleCaseStep;
+use Dashworthy\Loom\Transforms\TrimStep;
 
 $pattern = new Pattern(fields: [
     new ColumnPattern(

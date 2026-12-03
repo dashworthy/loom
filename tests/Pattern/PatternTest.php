@@ -1,7 +1,11 @@
 <?php
 
+use Dashworthy\Loom\Checks\RequireStep;
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Contracts\Transform;
+use Dashworthy\Loom\Conversions\FormatDateStep;
+use Dashworthy\Loom\Conversions\MapStep;
+use Dashworthy\Loom\Conversions\ParseDateStep;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
@@ -11,15 +15,11 @@ use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Steps\Checks\RequireStep;
-use Dashworthy\Loom\Steps\Conversions\FormatDateStep;
-use Dashworthy\Loom\Steps\Conversions\MapStep;
-use Dashworthy\Loom\Steps\Conversions\ParseDateStep;
-use Dashworthy\Loom\Steps\Transforms\IfBlankSourceStep;
-use Dashworthy\Loom\Steps\Transforms\IfBlankTextStep;
-use Dashworthy\Loom\Steps\Transforms\LowerStep;
-use Dashworthy\Loom\Steps\Transforms\TrimStep;
-use Dashworthy\Loom\Steps\Transforms\UpperStep;
+use Dashworthy\Loom\Transforms\IfBlankSourceStep;
+use Dashworthy\Loom\Transforms\IfBlankTextStep;
+use Dashworthy\Loom\Transforms\LowerStep;
+use Dashworthy\Loom\Transforms\TrimStep;
+use Dashworthy\Loom\Transforms\UpperStep;
 
 it('keeps its columns in output order', function() {
     $name    = new ColumnPattern(targetKey: 'name', pieces: [new TextPiece(text: 'Ada')]);

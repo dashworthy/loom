@@ -1,5 +1,10 @@
 <?php
 
+use Dashworthy\Loom\Checks\MatchesStep;
+use Dashworthy\Loom\Checks\RequireStep;
+use Dashworthy\Loom\Conversions\MapStep;
+use Dashworthy\Loom\Conversions\ParseDateStep;
+use Dashworthy\Loom\Conversions\ParseNumberStep;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Enums\TextKind;
@@ -8,13 +13,8 @@ use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
-use Dashworthy\Loom\Steps\Checks\MatchesStep;
-use Dashworthy\Loom\Steps\Checks\RequireStep;
-use Dashworthy\Loom\Steps\Conversions\MapStep;
-use Dashworthy\Loom\Steps\Conversions\ParseDateStep;
-use Dashworthy\Loom\Steps\Conversions\ParseNumberStep;
-use Dashworthy\Loom\Steps\Transforms\TrimStep;
-use Dashworthy\Loom\Steps\Transforms\UpperStep;
+use Dashworthy\Loom\Transforms\TrimStep;
+use Dashworthy\Loom\Transforms\UpperStep;
 
 it('runs transforms, then conversions, then checks', function() {
     $column = new ColumnPattern(

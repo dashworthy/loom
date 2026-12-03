@@ -4,7 +4,7 @@ use Dashworthy\Loom\Casts\AsPattern;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
-use Dashworthy\Loom\Steps\Transforms\TrimStep;
+use Dashworthy\Loom\Transforms\TrimStep;
 use Illuminate\Database\Eloquent\Model;
 
 function castModel(): Model
