@@ -1,5 +1,10 @@
 <?php
 
+use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Loom;
+use Dashworthy\Loom\LoomServiceProvider;
+use Illuminate\Contracts\Validation\ValidationRule;
+
 arch('the engine uses nothing from the application')
     ->expect('Dashworthy\Loom')
     ->not->toUse('App');
@@ -31,3 +36,48 @@ it('requires PHP, Laravel support and validation, and the package tools only', f
 arch('the engine leaves no debugging calls behind')
     ->expect(['dd', 'dump', 'ray', 'var_dump'])
     ->not->toBeUsed();
+
+arch('every class sits in a directory that holds only its kind')
+    ->expect('Dashworthy\Loom')
+    ->toUseApprovedDirectories(
+        [
+            'Contracts'  => fn(string $class): bool|string => interface_exists($class) ?: 'only interfaces belong in Contracts',
+            'Data'       => fn(string $class): bool|string => new ReflectionClass($class)->isReadOnly() ?: 'only readonly data classes belong in Data',
+            'Enums'      => UnitEnum::class,
+            'Exceptions' => Throwable::class,
+            'Rules'      => ValidationRule::class,
+            'Steps'      => Step::class,
+            'Pattern',
+            'Support',
+            'Validation',
+        ],
+        beneath: 'Dashworthy\Loom',
+    )
+    ->ignoring([Loom::class, LoomServiceProvider::class]);
+
+arch('every step is named for the Steps directory')
+    ->expect('Dashworthy\Loom')
+    ->toUseDirectorySuffixes(['Steps' => 'Step'], beneath: 'Dashworthy\Loom');
+
+it('keeps every interface in Contracts, every enum in Enums and every exception in Exceptions', function() {
+    $files     = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../src', FilesystemIterator::SKIP_DOTS));
+    $misplaced = [];
+
+    foreach ($files as $file) {
+        $relative = substr($file->getPathname(), strlen(__DIR__ . '/../src/'), -4);
+        $class    = 'Dashworthy\\Loom\\' . str_replace('/', '\\', $relative);
+
+        $home = match (true) {
+            interface_exists($class)                => 'Contracts',
+            enum_exists($class)                     => 'Enums',
+            is_a($class, Throwable::class, true)    => 'Exceptions',
+            default                                 => null,
+        };
+
+        if ($home !== null && !str_starts_with($class, "Dashworthy\\Loom\\{$home}\\")) {
+            $misplaced[] = "{$class} belongs in {$home}";
+        }
+    }
+
+    expect($misplaced)->toBe([]);
+});

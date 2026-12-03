@@ -153,6 +153,20 @@ Errors come back on dotted paths such as `fields.0.pieces.1.source_key`. `Patter
 The package may use Laravel. It never uses anything under `App\`, so it doesn't depend on the app's data model.
 `tests/ArchTest.php` enforces this.
 
+Classes live by kind, and the same file enforces that with `dashworthy/pest-plugin-arch-rails`:
+
+| Directory | Holds only |
+|---|---|
+| `Contracts/` | interfaces (and every interface lives here) |
+| `Enums/` | enums (and every enum lives here) |
+| `Exceptions/` | exceptions (and every exception lives here) |
+| `Data/` | readonly data classes |
+| `Rules/` | Laravel validation rules |
+| `Steps/` | `Step` implementations, each named `…Step` |
+| `Pattern/`, `Support/`, `Validation/` | the pattern classes, internal helpers, and `PatternRules` |
+
+`Loom` and `LoomServiceProvider` are the only classes at the root.
+
 ## Testing
 
 ```bash
