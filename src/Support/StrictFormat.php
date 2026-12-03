@@ -40,7 +40,7 @@ trait StrictFormat
      */
     public static function suggestFor(string $locale): ?static
     {
-        $formats = CarbonImmutable::now()->locale($locale)->getIsoFormats();
+        $formats = CarbonImmutable::now()->settings(['locale' => $locale])->getIsoFormats();
         $iso     = implode(' ', array_map(fn(string $token): string => is_string($formats[$token] ?? null) ? $formats[$token] : '', explode(' ', static::localeFormat())));
 
         return static::tryFrom(self::isoToPhp($iso));
