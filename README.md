@@ -1,4 +1,4 @@
-![loom — Weave messy spreadsheet rows into clean, typed values.](art/banner.svg)
+![Loom — Weave messy spreadsheet rows into clean, typed values.](art/banner.svg)
 
 # Loom
 
