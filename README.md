@@ -8,15 +8,15 @@ and errors back.
 
 ## Installation
 
-Laravel discovers `LoomServiceProvider` automatically. Publish the config to register your own steps or change the
+Laravel discovers `LoomServiceProvider` automatically. Publish the config to register your own transforms, conversions and checks, or change the
 pattern limits:
 
 ```bash
 php artisan vendor:publish --tag=loom-config
 ```
 
-`config/loom.php` holds three lists of step classes a stored pattern may use, `transforms`, `conversions` and `checks`
-(every built-in step, listed in full, plus any you add), and `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`, `max_map_pairs` and
+`config/loom.php` holds the classes a stored pattern may use, in three lists, `transforms`, `conversions` and `checks`
+(every built-in one, listed in full, plus any you add), and `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`, `max_map_pairs` and
 `max_text_length`. `PatternRules` reads both.
 
 ## Patterns
@@ -30,15 +30,18 @@ A pattern is a list of **column patterns**, one per target key, in output order.
 4. runs the column's **transforms**, then its **conversions**, then its **checks** on the joined value.
 
 The three kinds are kept in separate lists and always run in that order: tidy first, convert next, check last. The
-first conversion or check that fails stops that column. The other columns still run. Each kind has its own table
-under [Steps](#steps):
+first conversion or check that fails stops that column. The other columns still run. Each kind has its own section:
 
 - [**Transforms**](#transforms) change a value and never fail: `trim`, `replace`, `split_take` and the like.
 - [**Conversions**](#conversions) turn a value into another type or vocabulary, and fail when they can't:
   `parse_number`, `map`, `parse_date` and the like.
 - [**Checks**](#checks) never change a value: they pass it, or fail the column. `require` and `matches`.
 
-A blank value passes through every step except `require`, so only `require` can fail on blank.
+A blank value passes through every transform, conversion and check except `require`, so only `require` can fail on
+blank.
+
+In the examples under each kind, text is in quotes, numbers and true/false are bare, a date is written as it would
+print, and **fails** shows the error the column reports.
 
 Date, date-and-time and time parsing are strict, through Carbon: a date that doesn't exist (13/45), trailing or
 partial input, or a two-digit year under a four-digit format fails.
@@ -54,8 +57,7 @@ TimeFormat::suggestFor('de');         // TimeFormat::TwentyFourHour (HH:MM)
 DateFormat::suggestFor('de');         // null: none of the package's date formats is DD.MM.YYYY
 ```
 
-You can add your own steps: see
-[Writing your own step](#writing-your-own-step).
+You can add your own: see [Writing your own transform, conversion or check](#writing-your-own-transform-conversion-or-check).
 
 ## Mapping a row
 
@@ -141,10 +143,10 @@ Error messages never name the field. The caller adds its own label.
 
 ### Errors
 
-A column that fails gives a `FieldError` with the failing step's type, a `messageKey` (a translation key), the
+A column that fails gives a `FieldError` with the type of the conversion or check that failed (`stepType`), a `messageKey` (a translation key), the
 `parameters` its message needs, and the `failedInput`:
 
-| Step | `messageKey` | English message |
+| Conversion or check | `messageKey` | English message |
 |---|---|---|
 | `parse_date` | `loom::errors.not_a_date_in_format` | `"13/45/2024" isn't a MM/DD/YYYY date` |
 | `parse_datetime` | `loom::errors.not_a_datetime_in_format` | `"13/45/2024 14:30" isn't a MM/DD/YYYY HH:MM date and time` |
@@ -175,7 +177,7 @@ $problems = $loom->checkSources(availableSourceKeys: ['First', 'Start'], require
 `checkSources()` gives one `SourceProblem` for each of these:
 
 - **`Missing`**: a source the pattern uses isn't available and has no fallback. This applies to optional fields too.
-  An if-blank text step, or an if-blank source step whose source is available, counts as a fallback.
+  An `if_blank_text` transform, or an `if_blank_source` transform whose source is available, counts as a fallback.
 - **`Unmapped`**: a required key has no field in the pattern.
 - **`NoValue`**: a required key can't produce a value. A separator or label next to a missing column is not a value.
 
@@ -225,7 +227,7 @@ A pattern is stored as JSON in snake_case keys:
 ```
 
 `PatternRules::for($pattern)->toArray()` gives Laravel validation rules for that JSON. It takes the pattern being
-validated, so each step is checked by its own type's rules:
+validated, so each transform, conversion and check is validated by its own rules:
 
 ```php
 use Dashworthy\Loom\Pattern\Pattern;
@@ -238,10 +240,11 @@ $pattern = Pattern::fromArray(json: $json);
 
 The rules check the pattern's own shape:
 
-- **Structure:** every column has a unique `target_key` and at least one piece; piece and step types are known.
+- **Structure:** every column has a unique `target_key` and at least one piece; every piece, transform, conversion and
+  check type is known, and each sits in its own kind's list.
 - **Limits:** the counts in `config/loom.php`.
 - **Text:** empty or overlong text, source keys and labels. A lone space is a valid separator.
-- **Step settings:** each step's `rules()`, such as a valid `date_format`, or a map with no repeated from-value.
+- **Settings:** each one's own `rules()`, such as a valid `date_format`, or a map with no repeated from-value.
 
 What your app allows, you add as values, and the builder turns them into rules:
 
@@ -250,26 +253,14 @@ What your app allows, you add as values, and the builder turns them into rules:
 | `at('pattern')` | the pattern sits under that key in the request; every rule and error path is prefixed with it |
 | `targets(['name', 'email'])` | a column's target key must be one of these (`Rules\KnownTarget`) |
 | `require(['name'])` | each of these must have a column (`Rules\RequiredTargets`), naming every one that's missing |
-| `steps(['trim', 'map'])` | only these step types may be used here, whatever their kind |
+| `steps(['trim', 'map'])` | only these types may be used here, whatever their kind |
 
 Their messages are translatable under `loom::validation`.
 
 Errors come back on dotted paths such as `fields.0.pieces.1.source_key`. `$pattern->toArray()` turns a `Pattern`
 back into the same JSON (`Pattern` is `Arrayable`).
 
-## Steps
-
-Every built-in step with its settings, and what it does to a value. Steps come in three kinds:
-
-- **Transforms** change a value and never fail.
-- **Conversions** turn a value into another type or vocabulary, and fail when they can't.
-- **Checks** never change a value: they pass it, or fail the column.
-
-In a stored pattern each step goes in its kind's list (`transforms`, `conversions` or `checks`), on a column or on a
-source piece. In the examples, text is in quotes, numbers and true/false are bare, a date is written as it would print, and
-**fails** shows the error the column reports.
-
-### Transforms
+## Transforms
 
 A transform takes a value and gives back a changed one, and it always succeeds: whatever it's given, it returns
 something, even if that's blank. Use transforms to tidy and reshape values. They always run before a column's
@@ -281,9 +272,9 @@ part you kept.
 - **Values it doesn't apply to pass through:** text transforms leave a number or a date alone (`trim` returns `42`
   unchanged), and blank stays blank.
 
-#### Fallbacks
+### Fallbacks
 
-##### `if_blank_source`
+#### `if_blank_source`
 
 - **Does:** Uses another column when the value is blank.
 - **Settings:** `source_key`
@@ -301,7 +292,7 @@ part you kept.
 | blank (the row's `Phone` is `"555-0199"`) | `"555-0199"` | the mobile column is empty, so fall back to the landline |
 | `"555-0101"` | `"555-0101"` | a mobile number is there, so it is kept |
 
-##### `if_blank_text`
+#### `if_blank_text`
 
 - **Does:** Uses fixed text when the value is blank.
 - **Settings:** `text`
@@ -319,9 +310,9 @@ part you kept.
 | blank | `"Unknown"` | the vendor left the country empty, so fill in a default |
 | `"Ada"` | `"Ada"` | a real value is never overwritten |
 
-#### Text
+### Text
 
-##### `trim`
+#### `trim`
 
 - **Does:** Removes spaces at both ends; blank if nothing is left.
 - **Settings:** none
@@ -339,7 +330,7 @@ part you kept.
 | `"   "` | blank | a cell holding only spaces counts as empty |
 | `42` | `42` | numbers are not text, so they are left alone |
 
-##### `collapse_spaces`
+#### `collapse_spaces`
 
 - **Does:** Turns runs of spaces, tabs and non-breaking spaces into one space.
 - **Settings:** none
@@ -356,7 +347,7 @@ part you kept.
 | `"12  Main    St"` | `"12 Main St"` | addresses typed by hand with double spaces |
 | `"North⇥⇥Street"` (two tabs) | `"North Street"` | tabs pasted in from another spreadsheet |
 
-##### `upper` and `lower`
+#### `upper` and `lower`
 
 - **Does:** Changes case.
 - **Settings:** none
@@ -374,7 +365,7 @@ part you kept.
 | `lower` | `"ÉLAN"` | `"élan"` | emails or usernames compared in lower case |
 | either | `42` | `42` | only text changes case |
 
-##### `title_case`
+#### `title_case`
 
 - **Does:** Title-cases names and addresses: "ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box".
 - **Settings:** none
@@ -394,7 +385,7 @@ part you kept.
 | `"mary-jane watson"` | `"Mary-Jane Watson"` | double-barrelled names |
 | `"po box 12"` | `"PO Box 12"` | PO Box stays in capitals |
 
-##### `replace`
+#### `replace`
 
 - **Does:** Plain find and replace, never a regex; an empty `with` removes every match.
 - **Settings:** `find`, `with` (default ""), `ignore_case`
@@ -418,7 +409,7 @@ part you kept.
 
 Plain text only, never a regular expression.
 
-##### `keep_digits`
+#### `keep_digits`
 
 - **Does:** Keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank.
 - **Settings:** none
@@ -436,9 +427,9 @@ Plain text only, never a regular expression.
 | `12345` | `"12345"` | a number becomes text, so leading zeros can be added after |
 | `"none"` | blank | a cell with no digits counts as empty |
 
-#### Shape
+### Shape
 
-##### `split_take`
+#### `split_take`
 
 - **Does:** Splits on a delimiter and keeps one part: "Smith, John" with "," and part 2 → "John". A negative part counts from the end; a missing part gives blank.
 - **Settings:** `delimiter`, `part`, `trim`
@@ -461,7 +452,7 @@ Plain text only, never a regular expression.
 | `","`, part 2, trim off | `"Smith, John"` | `" John"` | keep the spaces when they matter |
 | `","`, part 2 | `"Smith"` | blank | a row without the separator gives blank, not a wrong value |
 
-##### `truncate`
+#### `truncate`
 
 - **Does:** Cuts to at most `length` characters.
 - **Settings:** `length`
@@ -479,7 +470,7 @@ Plain text only, never a regular expression.
 | `"Crème brûlée"` | `"Crèm"` | the target field holds 4 characters; accented letters count as one |
 | `"Ada"` | `"Ada"` | shorter text is left as it is |
 
-##### `pad`
+#### `pad`
 
 - **Does:** Pads to a length, e.g. 42 → "00042".
 - **Settings:** `length`, `with` (default "0"), `side`
@@ -500,7 +491,7 @@ Plain text only, never a regular expression.
 | length 6, with `"."`, right | `"ab"` | `"ab...."` | fixed-width export files padded on the right |
 | length 2 | `"12345"` | `"12345"` | text already long enough is not cut |
 
-### Conversions
+## Conversions
 
 A conversion turns a value into a different type (text into a number, a date or true/false, or the other way round
 for an export) or into a different vocabulary (`"Active"` into `"A"`). Unlike a transform, it can be handed something
@@ -515,9 +506,9 @@ columns still run.
 - **Tidy first:** a column's transforms always run before its conversions, so `trim` and `collapse_spaces` clean the
   input `parse_date` reads.
 
-#### Lists
+### Lists
 
-##### `map`
+#### `map`
 
 - **Does:** Translates values through a list; unmatched ones are kept, blanked or failed.
 - **Settings:** `pairs`, `unmatched`
@@ -548,9 +539,9 @@ columns still run.
 | `fail` | `"ZZ"` | **fails:** `"ZZ" isn't in the list` | unknown values stop the row, so nothing wrong is imported |
 | any | blank | blank | an empty cell is not an error |
 
-#### Numbers
+### Numbers
 
-##### `parse_number`
+#### `parse_number`
 
 - **Does:** Reads text as a number: "1,234.50", "$12", "(45)", "12%" → 1234.5, 12, -45, 0.12.
 - **Settings:** `decimal` ("." or ","), `strip_currency`
@@ -574,7 +565,7 @@ columns still run.
 | strip currency off | `"$12"` | **fails:** `"$12" isn't a number` | refuse currency signs when the column must be plain numbers |
 | defaults | `"twelve"` | **fails:** `"twelve" isn't a number` | a word where a number should be stops the row |
 
-##### `format_number`
+#### `format_number`
 
 - **Does:** Writes a number as text with fixed decimals, e.g. 1234.5 → "1,234.50".
 - **Settings:** `decimals`, `decimal`, `thousands`
@@ -597,9 +588,9 @@ columns still run.
 | 0 decimals | `"42"` | `"42"` | numbers a database stored as text |
 | any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the export row |
 
-#### Yes and no
+### Yes and no
 
-##### `parse_boolean`
+#### `parse_boolean`
 
 - **Does:** Reads yes/no, y/n, true/false, 1/0 and x as true or false.
 - **Settings:** `blank_is_false`
@@ -619,7 +610,7 @@ columns still run.
 | blank | blank (or `false` with `blank_is_false`) | an unticked checkbox column exports as an empty cell |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything ambiguous stops the row |
 
-##### `format_boolean`
+#### `format_boolean`
 
 - **Does:** Writes true or false as the text the other system expects, e.g. "Y" / "N".
 - **Settings:** `true`, `false`
@@ -639,9 +630,9 @@ columns still run.
 | `false` or `"0"` | `"N"` | …and N for no |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything that is not yes or no stops the export row |
 
-#### Dates and times
+### Dates and times
 
-##### `parse_date`
+#### `parse_date`
 
 - **Does:** Reads text as a date, in one of six formats.
 - **Settings:** `date_format`
@@ -663,7 +654,7 @@ columns still run.
 
 Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
-##### `format_date`
+#### `format_date`
 
 - **Does:** Writes a date as text, in one of six formats.
 - **Settings:** `date_format`
@@ -682,7 +673,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 | `"2024-03-05 10:15:00"` (database text) | `"03/05/2024"` | dates straight from the database |
 | `"soon"` | **fails:** `"soon" isn't a date` | text that is not a date stops the export row |
 
-##### `parse_datetime`
+#### `parse_datetime`
 
 - **Does:** Reads text as a date and time.
 - **Settings:** `datetime_format`
@@ -703,7 +694,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
-##### `parse_time`
+#### `parse_time`
 
 - **Does:** Reads text as a time of day, which joins as `H:i:s`.
 - **Settings:** `time_format`
@@ -725,7 +716,7 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
 Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
-### Checks
+## Checks
 
 A check looks at the value and either lets it through untouched or fails the column. It never returns a value, so it
 can't change one. Checks run last, after the transforms and conversions, so they say what the finished value must look
@@ -734,11 +725,11 @@ split is letters only. A check is
 how a pattern catches a vendor changing their file's format, instead of importing the wrong values.
 
 - **Contract:** `Check::check(Value $value, Row $row): void`. It throws `StepFailed` when the value doesn't pass.
-- **Doesn't change anything:** whatever value reached the check carries on to the next step.
+- **Doesn't change anything:** whatever value reached the check carries on unchanged.
 - **Blank:** only `require` fails on a blank value. `matches` lets blank through, so a column can be optional but must
   be well formed when it's filled in.
 
-#### `require`
+### `require`
 
 - **Does:** Passes the value through unchanged.
 - **Settings:** none
@@ -755,7 +746,7 @@ how a pattern catches a vendor changing their file's format, instead of importin
 | `"0"` | `"0"` | zero is a value, not blank |
 | blank | **fails:** `A value is required` | a missing value stops the row with a clear message |
 
-#### `matches`
+### `matches`
 
 - **Does:** Passes the value through unchanged.
 - **Settings:** `kind` (digits, letters, alphanumeric, email), `min`, `max`
@@ -782,11 +773,11 @@ how a pattern catches a vendor changing their file's format, instead of importin
 | any | blank | blank (put `require` first to reject blanks) | an empty optional column passes |
 
 
-## Writing your own step
+## Writing your own transform, conversion or check
 
-A step is a class that implements one of three contracts in `Dashworthy\Loom\Contracts`: `Transform` (changes a
+Each is a class that implements one of three contracts in `Dashworthy\Loom\Contracts`: `Transform` (changes a
 value, never fails), `Conversion` (changes a value, may fail) or `Check` (never changes a value, may fail). Each
-describes itself, so Loom can validate, store and load it like a built-in step. This one shouts the value, with a configurable number of exclamation marks, and
+describes itself, so Loom can validate, store and load it like a built-in one. This one shouts the value, with a configurable number of exclamation marks, and
 refuses to shout a question, so it's a `Conversion`:
 
 ```php
@@ -807,7 +798,7 @@ final readonly class ShoutStep implements Conversion
         return 'shout';
     }
 
-    // Laravel rules for the step's settings, keyed relative to the step
+    // Laravel rules for its settings, keyed relative to it
     public static function rules(): array
     {
         return ['times' => ['required', 'integer', 'min:1', 'max:5']];
@@ -849,14 +840,14 @@ Publish the config (`php artisan vendor:publish --tag=loom-config`) and add it t
 That's all. `PatternRules` now checks `{"type": "shout", "times": 9}` in a column's `conversions` against `max:5`
 and reports `fields.0.conversions.0.times`, `Pattern::fromArray()` and `toArray()` load and save it, and a failure reports your own message through
 `FieldError::message()`. Load a translation file for the `shout::` namespace in your app, or use any key your app
-already translates. `tests/CustomStepTest.php` runs this exact step (`tests/Fixtures/ShoutStep.php`) through the whole cycle.
+already translates. `tests/CustomStepTest.php` runs this exact conversion (`tests/Fixtures/ShoutStep.php`) through the whole cycle.
 
 Two things to know:
 
 - **Types are unique within a kind.** Two classes in the same list claiming the same `type()` fail as soon as patterns
   are loaded or validated.
 - **The source check only knows the built-in fallbacks.** `checkSources()` treats `if_blank_source` and
-  `if_blank_text` as fallbacks for a missing column. A custom step that supplies a fallback isn't counted.
+  `if_blank_text` as fallbacks for a missing column. A custom transform that supplies a fallback isn't counted.
 
 ## Testing
 
