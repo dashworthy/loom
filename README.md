@@ -33,29 +33,29 @@ A pattern is a list of **column patterns**, one per target key, in output order.
 The first failing step stops that field. The other fields still run. The built-in steps, by `type` and settings
 (each one, with before and after examples, is under [Steps](#steps)):
 
-| Group | Step | Settings | Does | Fails when |
+| Kind | Step | Settings | Does | Fails when |
 |---|---|---|---|---|
-| Fallbacks | `if_blank_source` | `source_key` | uses another column when the value is blank | never |
+| Transform | `if_blank_source` | `source_key` | uses another column when the value is blank | never |
 | | `if_blank_text` | `text` | uses fixed text when the value is blank | never |
-| Text | `trim` | | removes spaces at both ends; blank if nothing is left | never |
+| | `trim` | | removes spaces at both ends; blank if nothing is left | never |
 | | `collapse_spaces` | | turns runs of spaces, tabs and non-breaking spaces into one space | never |
 | | `upper`, `lower` | | changes case | never |
 | | `title_case` | | "ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box" | never |
 | | `replace` | `find`, `with` (default ""), `ignore_case` | plain find and replace, never a regex; an empty `with` removes every match | never |
 | | `keep_digits` | | keeps only digits: "+1 (555) 010-0199" → "15550100199" | never; no digits gives blank |
-| Shape | `split_take` | `delimiter`, `part`, `trim` | "Smith, John" with "," and part 2 → "John"; a negative part counts from the end | never; a missing part gives blank |
+| | `split_take` | `delimiter`, `part`, `trim` | "Smith, John" with "," and part 2 → "John"; a negative part counts from the end | never; a missing part gives blank |
 | | `truncate` | `length` | cuts to at most `length` characters | never |
 | | `pad` | `length`, `with` (default "0"), `side` | 42 → "00042" | never |
-| | `map` | `pairs`, `unmatched` | translates values through a list; unmatched ones are kept, blanked or failed | `unmatched` is `fail` and the value isn't in the list |
-| Numbers | `parse_number` | `decimal` ("." or ","), `strip_currency` | "1,234.50", "$12", "(45)", "12%" → 1234.5, 12, -45, 0.12 | the text isn't a number, including a currency sign when `strip_currency` is off |
+| Conversion | `map` | `pairs`, `unmatched` | translates values through a list; unmatched ones are kept, blanked or failed | `unmatched` is `fail` and the value isn't in the list |
+| | `parse_number` | `decimal` ("." or ","), `strip_currency` | "1,234.50", "$12", "(45)", "12%" → 1234.5, 12, -45, 0.12 | the text isn't a number, including a currency sign when `strip_currency` is off |
 | | `format_number` | `decimals`, `decimal`, `thousands` | 1234.5 → "1,234.50" | the value isn't a number or numeric text |
-| Yes/no | `parse_boolean` | `blank_is_false` | yes/no, y/n, true/false, 1/0, x → true or false | the value isn't one of those words |
+| | `parse_boolean` | `blank_is_false` | yes/no, y/n, true/false, 1/0, x → true or false | the value isn't one of those words |
 | | `format_boolean` | `true`, `false` | true/false → e.g. "Y"/"N" | the value isn't true, false, 1 or 0 |
-| Dates | `parse_date` | `date_format` | text → date in one of six formats | the text isn't a real date in that format (13/45, extra text, a two-digit year under a four-digit format), or it's an Excel time of day |
+| | `parse_date` | `date_format` | text → date in one of six formats | the text isn't a real date in that format (13/45, extra text, a two-digit year under a four-digit format), or it's an Excel time of day |
 | | `format_date` | `date_format` | date → text in one of six formats | the value isn't a date, or `Y-m-d` / `Y-m-d H:i:s` text |
 | | `parse_datetime` | `datetime_format` | text → date and time | the text isn't a real date and time in that format, or it's an Excel time of day |
 | | `parse_time` | `time_format` | text → time of day; joins as `H:i:s` | the text isn't a real time in that format (25:99) |
-| Checks | `require` | | passes the value through | the value is blank |
+| Check | `require` | | passes the value through | the value is blank |
 | | `matches` | `kind` (digits, letters, alphanumeric, email), `min`, `max` | passes the value through | the value is the wrong kind, or shorter than `min` or longer than `max` |
 
 A blank value passes through every step except `require`, so only `require` can fail on blank.
@@ -88,8 +88,8 @@ use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Steps\MapStep;
-use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\Conversions\MapStep;
+use Dashworthy\Loom\Steps\Conversions\ParseDateStep;
 
 $pattern = new Pattern(fields: [
     new ColumnPattern(
@@ -207,12 +207,22 @@ back into the same JSON (`Pattern` is `Arrayable`).
 
 ## Steps
 
-Every built-in step with its settings, and what it does to a value. Text is in quotes, numbers and true/false are
+Every built-in step with its settings, and what it does to a value. Steps come in three kinds:
+
+- **Transforms** change a value and never fail.
+- **Conversions** turn a value into another type or vocabulary, and fail when they can't.
+- **Checks** never change a value: they pass it, or fail the column.
+
+ Text is in quotes, numbers and true/false are
 bare, a date is written as it would print, and **fails** shows the error the column reports.
 
-### Fallbacks
+### Transforms
 
-#### `if_blank_source`
+These change a value and never fail.
+
+#### Fallbacks
+
+##### `if_blank_source`
 
 ```json
 {"type": "if_blank_source", "source_key": "Phone"}
@@ -223,7 +233,7 @@ bare, a date is written as it would print, and **fails** shows the error the col
 | blank (the row's `Phone` is `"555-0199"`) | `"555-0199"` |
 | `"555-0101"` | `"555-0101"` |
 
-#### `if_blank_text`
+##### `if_blank_text`
 
 ```json
 {"type": "if_blank_text", "text": "Unknown"}
@@ -234,9 +244,9 @@ bare, a date is written as it would print, and **fails** shows the error the col
 | blank | `"Unknown"` |
 | `"Ada"` | `"Ada"` |
 
-### Text
+#### Text
 
-#### `trim`
+##### `trim`
 
 ```json
 {"type": "trim"}
@@ -248,7 +258,7 @@ bare, a date is written as it would print, and **fails** shows the error the col
 | `"   "` | blank |
 | `42` | `42` |
 
-#### `collapse_spaces`
+##### `collapse_spaces`
 
 ```json
 {"type": "collapse_spaces"}
@@ -259,7 +269,7 @@ bare, a date is written as it would print, and **fails** shows the error the col
 | `"12  Main    St"` | `"12 Main St"` |
 | `"North⇥⇥Street"` (two tabs) | `"North Street"` |
 
-#### `upper` and `lower`
+##### `upper` and `lower`
 
 ```json
 {"type": "upper"}
@@ -271,7 +281,7 @@ bare, a date is written as it would print, and **fails** shows the error the col
 | `lower` | `"ÉLAN"` | `"élan"` |
 | either | `42` | `42` |
 
-#### `title_case`
+##### `title_case`
 
 ```json
 {"type": "title_case"}
@@ -285,7 +295,7 @@ bare, a date is written as it would print, and **fails** shows the error the col
 | `"mary-jane watson"` | `"Mary-Jane Watson"` |
 | `"po box 12"` | `"PO Box 12"` |
 
-#### `replace`
+##### `replace`
 
 ```json
 {"type": "replace", "find": " Ltd.", "with": "", "ignore_case": false}
@@ -300,7 +310,7 @@ bare, a date is written as it would print, and **fails** shows the error the col
 
 Plain text only, never a regular expression.
 
-#### `keep_digits`
+##### `keep_digits`
 
 ```json
 {"type": "keep_digits"}
@@ -312,9 +322,9 @@ Plain text only, never a regular expression.
 | `12345` | `"12345"` |
 | `"none"` | blank |
 
-### Shape
+#### Shape
 
-#### `split_take`
+##### `split_take`
 
 ```json
 {"type": "split_take", "delimiter": ",", "part": 2, "trim": true}
@@ -328,7 +338,7 @@ Plain text only, never a regular expression.
 | `","`, part 2, trim off | `"Smith, John"` | `" John"` |
 | `","`, part 2 | `"Smith"` | blank |
 
-#### `truncate`
+##### `truncate`
 
 ```json
 {"type": "truncate", "length": 4}
@@ -339,7 +349,7 @@ Plain text only, never a regular expression.
 | `"Crème brûlée"` | `"Crèm"` |
 | `"Ada"` | `"Ada"` |
 
-#### `pad`
+##### `pad`
 
 ```json
 {"type": "pad", "length": 5, "with": "0", "side": "left"}
@@ -351,7 +361,13 @@ Plain text only, never a regular expression.
 | length 6, with `"."`, right | `"ab"` | `"ab...."` |
 | length 2 | `"12345"` | `"12345"` |
 
-#### `map`
+### Conversions
+
+These turn a value into another type or vocabulary, and fail when they can't.
+
+#### Lists
+
+##### `map`
 
 ```json
 {"type": "map", "unmatched": "fail", "pairs": [{"from": "Active", "to": "A"}, {"from": "Inactive", "to": "I"}]}
@@ -365,9 +381,9 @@ Plain text only, never a regular expression.
 | `fail` | `"ZZ"` | **fails:** `"ZZ" isn't in the list` |
 | any | blank | blank |
 
-### Numbers
+#### Numbers
 
-#### `parse_number`
+##### `parse_number`
 
 ```json
 {"type": "parse_number", "decimal": ".", "strip_currency": true}
@@ -383,7 +399,7 @@ Plain text only, never a regular expression.
 | strip currency off | `"$12"` | **fails:** `"$12" isn't a number` |
 | defaults | `"twelve"` | **fails:** `"twelve" isn't a number` |
 
-#### `format_number`
+##### `format_number`
 
 ```json
 {"type": "format_number", "decimals": 2, "decimal": ".", "thousands": true}
@@ -397,9 +413,9 @@ Plain text only, never a regular expression.
 | 0 decimals | `"42"` | `"42"` |
 | any | `"lots"` | **fails:** `"lots" isn't a number` |
 
-### Yes and no
+#### Yes and no
 
-#### `parse_boolean`
+##### `parse_boolean`
 
 ```json
 {"type": "parse_boolean", "blank_is_false": false}
@@ -412,7 +428,7 @@ Plain text only, never a regular expression.
 | blank | blank (or `false` with `blank_is_false`) |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` |
 
-#### `format_boolean`
+##### `format_boolean`
 
 ```json
 {"type": "format_boolean", "true": "Y", "false": "N"}
@@ -424,9 +440,9 @@ Plain text only, never a regular expression.
 | `false` or `"0"` | `"N"` |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` |
 
-### Dates and times
+#### Dates and times
 
-#### `parse_date`
+##### `parse_date`
 
 ```json
 {"type": "parse_date", "date_format": "d/m/Y"}
@@ -441,7 +457,7 @@ Plain text only, never a regular expression.
 
 Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
-#### `format_date`
+##### `format_date`
 
 ```json
 {"type": "format_date", "date_format": "m/d/Y"}
@@ -453,7 +469,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 | `"2024-03-05 10:15:00"` (database text) | `"03/05/2024"` |
 | `"soon"` | **fails:** `"soon" isn't a date` |
 
-#### `parse_datetime`
+##### `parse_datetime`
 
 ```json
 {"type": "parse_datetime", "datetime_format": "m/d/Y g:i A"}
@@ -467,7 +483,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
-#### `parse_time`
+##### `parse_time`
 
 ```json
 {"type": "parse_time", "time_format": "g:i A"}
@@ -517,19 +533,20 @@ These never change a value. They pass it through, or fail the column.
 
 ## Writing your own step
 
-A step is a class that implements `Dashworthy\Loom\Contracts\Step`. It describes itself, so Loom can validate, store
-and load it like a built-in step. This one shouts the value, with a configurable number of exclamation marks, and
-refuses to shout a question:
+A step is a class that implements one of three contracts in `Dashworthy\Loom\Contracts`: `Transform` (changes a
+value, never fails), `Conversion` (changes a value, may fail) or `Check` (never changes a value, may fail). Each
+describes itself, so Loom can validate, store and load it like a built-in step. This one shouts the value, with a configurable number of exclamation marks, and
+refuses to shout a question, so it's a `Conversion`:
 
 ```php
 namespace App\Loom;
 
-use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Contracts\Conversion;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
 
-final readonly class ShoutStep implements Step
+final readonly class ShoutStep implements Conversion
 {
     public function __construct(public int $times) {}
 
@@ -555,7 +572,7 @@ final readonly class ShoutStep implements Step
         return ['times' => $this->times];
     }
 
-    public function apply(Value $value, Row $row): Value
+    public function convert(Value $value, Row $row): Value
     {
         if (str_contains($value->asText(), '?')) {
             throw new StepFailed(messageKey: 'shout::errors.question', parameters: ['input' => $value->asText()], input: $value->cell);
@@ -679,7 +696,9 @@ Classes live by kind, and the same file enforces that with `dashworthy/pest-plug
 | `Casts/` | Eloquent casts |
 | `Data/` | readonly data classes |
 | `Rules/` | Laravel validation rules |
-| `Steps/` | `Step` implementations, each named `…Step` |
+| `Steps/Transforms/` | `Transform` steps, each named `…Step`, none of which may throw `StepFailed` |
+| `Steps/Conversions/` | `Conversion` steps, each named `…Step` |
+| `Steps/Checks/` | `Check` steps, each named `…Step` |
 | `Pattern/`, `Support/`, `Validation/` | the pattern classes, internal helpers, and `PatternRules` |
 
 `Loom` and `LoomServiceProvider` are the only classes at the root.

@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Pattern;
 
+use Dashworthy\Loom\Contracts\Check;
+use Dashworthy\Loom\Contracts\Conversion;
 use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Contracts\Transform;
 use Dashworthy\Loom\Support\Settings;
+use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Facades\Config;
 use InvalidArgumentException;
@@ -84,6 +88,10 @@ final readonly class Pattern implements Arrayable
         foreach (is_array($listed) ? $listed : [] as $class) {
             if (!is_string($class) || !is_a($class, Step::class, true)) {
                 throw new InvalidArgumentException(sprintf("%s in config('loom.steps') is not a %s", is_string($class) ? $class : get_debug_type($class), Step::class));
+            }
+
+            if (!is_a($class, Transform::class, true) && !is_a($class, Conversion::class, true) && !is_a($class, Check::class, true)) {
+                throw new InvalidArgumentException(sprintf("%s in config('loom.steps') is not a %s, Conversion or Check", $class, Transform::class));
             }
 
             $type     = $class::type();

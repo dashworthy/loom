@@ -1,6 +1,7 @@
 <?php
 
 use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Contracts\Transform;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
@@ -9,14 +10,14 @@ use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Steps\FormatDateStep;
-use Dashworthy\Loom\Steps\IfBlankSourceStep;
-use Dashworthy\Loom\Steps\IfBlankTextStep;
-use Dashworthy\Loom\Steps\LowerStep;
-use Dashworthy\Loom\Steps\MapStep;
-use Dashworthy\Loom\Steps\ParseDateStep;
-use Dashworthy\Loom\Steps\TrimStep;
-use Dashworthy\Loom\Steps\UpperStep;
+use Dashworthy\Loom\Steps\Conversions\FormatDateStep;
+use Dashworthy\Loom\Steps\Conversions\MapStep;
+use Dashworthy\Loom\Steps\Conversions\ParseDateStep;
+use Dashworthy\Loom\Steps\Transforms\IfBlankSourceStep;
+use Dashworthy\Loom\Steps\Transforms\IfBlankTextStep;
+use Dashworthy\Loom\Steps\Transforms\LowerStep;
+use Dashworthy\Loom\Steps\Transforms\TrimStep;
+use Dashworthy\Loom\Steps\Transforms\UpperStep;
 
 it('keeps its columns in output order', function() {
     $name    = new ColumnPattern(targetKey: 'name', pieces: [new TextPiece(text: 'Ada')]);
@@ -138,7 +139,7 @@ it('refuses a config entry that is not a step', function() {
 })->throws(InvalidArgumentException::class, 'stdClass in config(\'loom.steps\') is not a Dashworthy\Loom\Contracts\Step');
 
 it('refuses two steps in config that claim the same type', function() {
-    $impostor = new class implements Step
+    $impostor = new class implements Transform
     {
         public static function type(): string
         {
@@ -160,7 +161,7 @@ it('refuses two steps in config that claim the same type', function() {
             return [];
         }
 
-        public function apply(Value $value, Row $row): Value
+        public function transform(Value $value, Row $row): Value
         {
             return $value;
         }
@@ -170,3 +171,32 @@ it('refuses two steps in config that claim the same type', function() {
 
     Pattern::stepTypes();
 })->throws(InvalidArgumentException::class, 'Step type "lower" is claimed by both');
+
+it('refuses a step in config that is not a transform, conversion or check', function() {
+    $plain = new class implements Step
+    {
+        public static function type(): string
+        {
+            return 'plain';
+        }
+
+        public static function rules(): array
+        {
+            return [];
+        }
+
+        public static function fromSettings(array $settings): static
+        {
+            return new self;
+        }
+
+        public function settings(): array
+        {
+            return [];
+        }
+    };
+
+    config()->set('loom.steps', [$plain::class]);
+
+    Pattern::stepTypes();
+})->throws(InvalidArgumentException::class, 'is not a Dashworthy\Loom\Contracts\Transform, Conversion or Check');

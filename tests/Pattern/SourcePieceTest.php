@@ -1,7 +1,7 @@
 <?php
 
 use Dashworthy\Loom\Pattern\SourcePiece;
-use Dashworthy\Loom\Steps\TrimStep;
+use Dashworthy\Loom\Steps\Transforms\TrimStep;
 
 it('names the source it reads and has no steps unless told', function() {
     $piece = new SourcePiece(sourceKey: 'First');

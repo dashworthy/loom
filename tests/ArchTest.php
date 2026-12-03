@@ -1,6 +1,10 @@
 <?php
 
+use Dashworthy\Loom\Contracts\Check;
+use Dashworthy\Loom\Contracts\Conversion;
 use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Contracts\Transform;
+use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\LoomServiceProvider;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
@@ -87,3 +91,16 @@ it('keeps every interface in Contracts, every enum in Enums and every exception 
 arch('every class has a test at the mirrored path')
     ->expect('Dashworthy\Loom')
     ->toHaveTests([__DIR__ . '/../src' => __DIR__]);
+
+arch('every transform is a Transform, and never fails')
+    ->expect('Dashworthy\Loom\Steps\Transforms')
+    ->toImplement(Transform::class)
+    ->not->toUse(StepFailed::class);
+
+arch('every conversion is a Conversion')
+    ->expect('Dashworthy\Loom\Steps\Conversions')
+    ->toImplement(Conversion::class);
+
+arch('every check is a Check')
+    ->expect('Dashworthy\Loom\Steps\Checks')
+    ->toImplement(Check::class);

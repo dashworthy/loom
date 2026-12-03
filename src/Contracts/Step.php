@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Contracts;
 
-use Dashworthy\Loom\Data\Row;
-use Dashworthy\Loom\Data\Value;
-use Dashworthy\Loom\Exceptions\StepFailed;
 use InvalidArgumentException;
 
 /**
- * One clean-up step. A step describes itself, so the package can validate, store and load steps it has never seen:
- * register the class in config('loom.steps').
+ * What every step has: a type, settings rules, and a way to load and save its settings, so the package can validate,
+ * store and load steps it has never seen. A step is one of three kinds: a Transform, a Conversion or a Check.
+ * Register the class in config('loom.steps').
  */
 interface Step
 {
@@ -42,9 +40,4 @@ interface Step
      * @return array<string, mixed>
      */
     public function settings(): array;
-
-    /**
-     * @throws StepFailed when the value can't be cleaned; the column stops here
-     */
-    public function apply(Value $value, Row $row): Value;
 }

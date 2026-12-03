@@ -9,9 +9,9 @@ use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
-use Dashworthy\Loom\Steps\FormatDateStep;
-use Dashworthy\Loom\Steps\MapStep;
-use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\Conversions\FormatDateStep;
+use Dashworthy\Loom\Steps\Conversions\MapStep;
+use Dashworthy\Loom\Steps\Conversions\ParseDateStep;
 
 function failOne(Step $step, string $input): FieldError
 {

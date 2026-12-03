@@ -1,28 +1,28 @@
 <?php
 
-use Dashworthy\Loom\Steps\CollapseSpacesStep;
-use Dashworthy\Loom\Steps\FormatBooleanStep;
-use Dashworthy\Loom\Steps\FormatDateStep;
-use Dashworthy\Loom\Steps\FormatNumberStep;
-use Dashworthy\Loom\Steps\IfBlankSourceStep;
-use Dashworthy\Loom\Steps\IfBlankTextStep;
-use Dashworthy\Loom\Steps\KeepDigitsStep;
-use Dashworthy\Loom\Steps\LowerStep;
-use Dashworthy\Loom\Steps\MapStep;
-use Dashworthy\Loom\Steps\MatchesStep;
-use Dashworthy\Loom\Steps\PadStep;
-use Dashworthy\Loom\Steps\ParseBooleanStep;
-use Dashworthy\Loom\Steps\ParseDateStep;
-use Dashworthy\Loom\Steps\ParseDateTimeStep;
-use Dashworthy\Loom\Steps\ParseNumberStep;
-use Dashworthy\Loom\Steps\ParseTimeStep;
-use Dashworthy\Loom\Steps\ReplaceStep;
-use Dashworthy\Loom\Steps\RequireStep;
-use Dashworthy\Loom\Steps\SplitTakeStep;
-use Dashworthy\Loom\Steps\TitleCaseStep;
-use Dashworthy\Loom\Steps\TrimStep;
-use Dashworthy\Loom\Steps\TruncateStep;
-use Dashworthy\Loom\Steps\UpperStep;
+use Dashworthy\Loom\Steps\Checks\MatchesStep;
+use Dashworthy\Loom\Steps\Checks\RequireStep;
+use Dashworthy\Loom\Steps\Conversions\FormatBooleanStep;
+use Dashworthy\Loom\Steps\Conversions\FormatDateStep;
+use Dashworthy\Loom\Steps\Conversions\FormatNumberStep;
+use Dashworthy\Loom\Steps\Conversions\MapStep;
+use Dashworthy\Loom\Steps\Conversions\ParseBooleanStep;
+use Dashworthy\Loom\Steps\Conversions\ParseDateStep;
+use Dashworthy\Loom\Steps\Conversions\ParseDateTimeStep;
+use Dashworthy\Loom\Steps\Conversions\ParseNumberStep;
+use Dashworthy\Loom\Steps\Conversions\ParseTimeStep;
+use Dashworthy\Loom\Steps\Transforms\CollapseSpacesStep;
+use Dashworthy\Loom\Steps\Transforms\IfBlankSourceStep;
+use Dashworthy\Loom\Steps\Transforms\IfBlankTextStep;
+use Dashworthy\Loom\Steps\Transforms\KeepDigitsStep;
+use Dashworthy\Loom\Steps\Transforms\LowerStep;
+use Dashworthy\Loom\Steps\Transforms\PadStep;
+use Dashworthy\Loom\Steps\Transforms\ReplaceStep;
+use Dashworthy\Loom\Steps\Transforms\SplitTakeStep;
+use Dashworthy\Loom\Steps\Transforms\TitleCaseStep;
+use Dashworthy\Loom\Steps\Transforms\TrimStep;
+use Dashworthy\Loom\Steps\Transforms\TruncateStep;
+use Dashworthy\Loom\Steps\Transforms\UpperStep;
 
 return [
 

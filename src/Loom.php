@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom;
 
+use Dashworthy\Loom\Contracts\Check;
+use Dashworthy\Loom\Contracts\Conversion;
 use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Contracts\Transform;
 use Dashworthy\Loom\Data\FieldError;
 use Dashworthy\Loom\Data\MappedRow;
 use Dashworthy\Loom\Data\Row;
@@ -16,6 +19,7 @@ use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
 use Dashworthy\Loom\Support\SourceCheck;
+use InvalidArgumentException;
 
 final readonly class Loom
 {
@@ -83,11 +87,26 @@ final readonly class Loom
     {
         foreach ($steps as $step) {
             try {
-                $value = $step->apply($value, $row);
+                $value = match (true) {
+                    $step instanceof Transform  => $step->transform($value, $row),
+                    $step instanceof Conversion => $step->convert($value, $row),
+                    $step instanceof Check      => $this->checked($step, $value, $row),
+                    default                     => throw new InvalidArgumentException(sprintf('%s is not a Transform, Conversion or Check', $step::class)),
+                };
             } catch (StepFailed $failure) {
                 return new FieldError($targetKey, $step::type(), $failure->messageKey, $failure->parameters, $failure->input);
             }
         }
+
+        return $value;
+    }
+
+    /**
+     * A check never changes the value: it passes it, or throws.
+     */
+    private function checked(Check $check, Value $value, Row $row): Value
+    {
+        $check->check($value, $row);
 
         return $value;
     }

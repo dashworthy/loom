@@ -7,9 +7,9 @@ use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
-use Dashworthy\Loom\Steps\MapStep;
-use Dashworthy\Loom\Steps\ParseDateStep;
-use Dashworthy\Loom\Steps\UpperStep;
+use Dashworthy\Loom\Steps\Conversions\MapStep;
+use Dashworthy\Loom\Steps\Conversions\ParseDateStep;
+use Dashworthy\Loom\Steps\Transforms\UpperStep;
 
 it('stops a field at its first failing step and keeps the failed input', function() {
     $pattern = new Pattern([new ColumnPattern('start', [new SourcePiece('start')], [new ParseDateStep(DateFormat::MonthDayYear), new UpperStep])]);

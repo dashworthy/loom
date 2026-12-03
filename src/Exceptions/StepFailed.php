@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Exceptions;
 
+use Dashworthy\Loom\Data\FieldError;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Lang;
 use RuntimeException;
