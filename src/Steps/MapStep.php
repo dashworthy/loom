@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Steps;
 
-use Dashworthy\Loom\FieldErrorCode;
-use Dashworthy\Loom\Row;
-use Dashworthy\Loom\Value;
+use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Enums\FieldErrorCode;
+use Dashworthy\Loom\Enums\StepType;
+use Dashworthy\Loom\Enums\Unmatched;
+use Dashworthy\Loom\Exceptions\StepFailed;
 use Illuminate\Support\Str;
 
 final readonly class MapStep implements Step

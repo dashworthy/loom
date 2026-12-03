@@ -1,11 +1,11 @@
 <?php
 
+use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Row;
 
 function mapOne(ColumnPattern $field, array $cells): mixed
 {

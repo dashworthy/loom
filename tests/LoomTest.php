@@ -1,15 +1,15 @@
 <?php
 
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Enums\DateFormat;
+use Dashworthy\Loom\Enums\StepType;
+use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
-use Dashworthy\Loom\Row;
-use Dashworthy\Loom\Steps\DateFormat;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
-use Dashworthy\Loom\Steps\StepType;
-use Dashworthy\Loom\Steps\Unmatched;
 use Dashworthy\Loom\Steps\UpperStep;
 
 it('stops a field at its first failing step and keeps the failed input', function() {

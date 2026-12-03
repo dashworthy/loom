@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\Loom;
+namespace Dashworthy\Loom\Enums;
 
 /**
  * Why a column failed. Each value is the key of its message in the loom::errors translations.

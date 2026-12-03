@@ -1,6 +1,6 @@
 <?php
 
-use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Enums\DateFormat;
 
 it('offers the six date formats with their labels', function() {
     $labels = array_combine(

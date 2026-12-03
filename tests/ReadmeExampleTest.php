@@ -1,21 +1,21 @@
 <?php
 
-use Dashworthy\Loom\Fields\FieldDefinition;
+use Dashworthy\Loom\Data\FieldDefinition;
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Data\SourceProblem;
+use Dashworthy\Loom\Enums\DateFormat;
+use Dashworthy\Loom\Enums\SourceProblemReason;
+use Dashworthy\Loom\Enums\StepType;
+use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\PatternJsonAdapter;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Row;
-use Dashworthy\Loom\SourceProblem;
-use Dashworthy\Loom\SourceProblemReason;
-use Dashworthy\Loom\Steps\DateFormat;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
-use Dashworthy\Loom\Steps\StepType;
 use Dashworthy\Loom\Steps\TrimStep;
-use Dashworthy\Loom\Steps\Unmatched;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Pattern;
 
-use Dashworthy\Loom\Steps\Step;
+use Dashworthy\Loom\Contracts\Step;
 
 final readonly class ColumnPattern
 {

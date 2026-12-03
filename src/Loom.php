@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom;
 
+use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Data\FieldError;
+use Dashworthy\Loom\Data\MappedRow;
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Data\SourceProblem;
+use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Steps\Step;
-use Dashworthy\Loom\Steps\StepFailed;
 use Dashworthy\Loom\Support\SourceCheck;
 
 final readonly class Loom

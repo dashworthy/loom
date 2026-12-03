@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Support;
 
+use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Data\SourceProblem;
+use Dashworthy\Loom\Enums\SourceProblemReason;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\SourceProblem;
-use Dashworthy\Loom\SourceProblemReason;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 use Dashworthy\Loom\Steps\IfBlankTextStep;
-use Dashworthy\Loom\Steps\Step;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 

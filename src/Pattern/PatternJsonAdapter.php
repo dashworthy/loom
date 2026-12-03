@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Pattern;
 
-use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Enums\DateFormat;
+use Dashworthy\Loom\Enums\StepType;
+use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Steps\FormatDateStep;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 use Dashworthy\Loom\Steps\IfBlankTextStep;
 use Dashworthy\Loom\Steps\LowerStep;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
-use Dashworthy\Loom\Steps\Step;
-use Dashworthy\Loom\Steps\StepType;
 use Dashworthy\Loom\Steps\TrimStep;
-use Dashworthy\Loom\Steps\Unmatched;
 use Dashworthy\Loom\Steps\UpperStep;
+use Dashworthy\Loom\Validation\PatternRules;
 use InvalidArgumentException;
 
 /**

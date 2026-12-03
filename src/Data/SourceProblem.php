@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\Loom;
+namespace Dashworthy\Loom\Data;
+
+use Dashworthy\Loom\Enums\SourceProblemReason;
 
 final readonly class SourceProblem
 {

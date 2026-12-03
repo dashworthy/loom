@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\Loom\Fields;
+namespace Dashworthy\Loom\Data;
 
 /**
  * One field a pattern can map to: an importer's field, or a grid's column.

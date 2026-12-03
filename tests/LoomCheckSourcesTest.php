@@ -1,12 +1,12 @@
 <?php
 
+use Dashworthy\Loom\Data\SourceProblem;
+use Dashworthy\Loom\Enums\SourceProblemReason;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\SourceProblem;
-use Dashworthy\Loom\SourceProblemReason;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 use Dashworthy\Loom\Steps\IfBlankTextStep;
 

@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Dashworthy\Loom\Validation;
 
 use Closure;
-use Dashworthy\Loom\Fields\FieldDefinition;
-use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Data\FieldDefinition;
+use Dashworthy\Loom\Enums\DateFormat;
+use Dashworthy\Loom\Enums\StepType;
+use Dashworthy\Loom\Enums\Unmatched;
+use Dashworthy\Loom\Rules\NonEmptyText;
 use Dashworthy\Loom\Steps\MapStep;
-use Dashworthy\Loom\Steps\StepType;
-use Dashworthy\Loom\Steps\Unmatched;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Validation\Rule;
 

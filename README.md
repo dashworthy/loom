@@ -34,16 +34,16 @@ The first failing step stops that field. The other fields still run.
 ## Mapping a row
 
 ```php
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Enums\DateFormat;
+use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Row;
-use Dashworthy\Loom\Steps\DateFormat;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
-use Dashworthy\Loom\Steps\Unmatched;
 
 $pattern = new Pattern(fields: [
     new ColumnPattern(
@@ -122,8 +122,8 @@ A pattern is stored as JSON in the stored pattern's snake_case keys:
 `PatternRules` gives Laravel validation rules for that JSON. Use them in a form request or with `Validator::make()`:
 
 ```php
+use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Pattern\PatternJsonAdapter;
-use Dashworthy\Loom\Steps\StepType;
 use Dashworthy\Loom\Validation\PatternRules;
 
 $rules = app(PatternRules::class)->rules(

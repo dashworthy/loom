@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\Loom\Steps;
+namespace Dashworthy\Loom\Enums;
 
 enum Unmatched: string
 {

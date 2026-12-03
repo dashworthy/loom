@@ -1,11 +1,11 @@
 <?php
 
-use Dashworthy\Loom\Row;
-use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Enums\DateFormat;
+use Dashworthy\Loom\Enums\StepType;
+use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\ParseDateStep;
-use Dashworthy\Loom\Steps\StepFailed;
-use Dashworthy\Loom\Steps\StepType;
-use Dashworthy\Loom\Value;
 
 it('parses valid text into a date', function() {
     $value = (new ParseDateStep(DateFormat::DayMonthYear))->apply(new Value('05/03/2024'), new Row([]));

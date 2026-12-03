@@ -1,6 +1,6 @@
 <?php
 
-use Dashworthy\Loom\Fields\FieldDefinition;
+use Dashworthy\Loom\Data\FieldDefinition;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
 

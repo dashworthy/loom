@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\Loom\Steps;
+namespace Dashworthy\Loom\Contracts;
 
-use Dashworthy\Loom\Row;
-use Dashworthy\Loom\Value;
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Enums\StepType;
+use Dashworthy\Loom\Exceptions\StepFailed;
 
 interface Step
 {

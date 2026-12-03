@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\Loom\Validation;
+namespace Dashworthy\Loom\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;

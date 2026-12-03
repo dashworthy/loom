@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\Loom\Steps;
+namespace Dashworthy\Loom\Exceptions;
 
-use Dashworthy\Loom\FieldErrorCode;
+use Dashworthy\Loom\Enums\FieldErrorCode;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Lang;
 use RuntimeException;

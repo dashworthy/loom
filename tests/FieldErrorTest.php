@@ -1,18 +1,18 @@
 <?php
 
-use Dashworthy\Loom\FieldError;
-use Dashworthy\Loom\FieldErrorCode;
+use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Data\FieldError;
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Enums\DateFormat;
+use Dashworthy\Loom\Enums\FieldErrorCode;
+use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
-use Dashworthy\Loom\Row;
-use Dashworthy\Loom\Steps\DateFormat;
 use Dashworthy\Loom\Steps\FormatDateStep;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
-use Dashworthy\Loom\Steps\Step;
-use Dashworthy\Loom\Steps\Unmatched;
 
 function failOne(Step $step, string $input): FieldError
 {

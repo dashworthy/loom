@@ -1,7 +1,7 @@
 <?php
 
-use Dashworthy\Loom\Fields\FieldDefinition;
-use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Data\FieldDefinition;
+use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
 

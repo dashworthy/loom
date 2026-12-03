@@ -1,11 +1,11 @@
 <?php
 
-use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Enums\StepType;
+use Dashworthy\Loom\Enums\Unmatched;
+use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\MapStep;
-use Dashworthy\Loom\Steps\StepFailed;
-use Dashworthy\Loom\Steps\StepType;
-use Dashworthy\Loom\Steps\Unmatched;
-use Dashworthy\Loom\Value;
 
 it('matches ignoring case and surrounding whitespace', function() {
     $step = new MapStep(['Active' => 'A'], Unmatched::Fail);

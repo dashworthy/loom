@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Steps;
 
-use Dashworthy\Loom\FieldErrorCode;
-use Dashworthy\Loom\Row;
-use Dashworthy\Loom\Value;
+use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Enums\DateFormat;
+use Dashworthy\Loom\Enums\FieldErrorCode;
+use Dashworthy\Loom\Enums\StepType;
+use Dashworthy\Loom\Exceptions\StepFailed;
 use DateTimeImmutable;
 use Illuminate\Support\Str;
 
