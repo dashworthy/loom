@@ -26,7 +26,7 @@ final class PatternJsonAdapter
     /**
      * @param array<array-key, mixed> $json
      *
-     * @throws InvalidArgumentException when a piece or step type is unknown, or a required key is missing
+     * @throws InvalidArgumentException when a piece type, step type, date format or unmatched behaviour is unknown, or a required key is missing
      */
     public function toPattern(array $json): Pattern
     {
@@ -86,14 +86,34 @@ final class PatternJsonAdapter
             StepType::Trim          => new TrimStep,
             StepType::Upper         => new UpperStep,
             StepType::Lower         => new LowerStep,
-            StepType::ParseDate     => new ParseDateStep(format: DateFormat::from($this->string($json, 'date_format'))),
-            StepType::FormatDate    => new FormatDateStep(format: DateFormat::from($this->string($json, 'date_format'))),
+            StepType::ParseDate     => new ParseDateStep(format: $this->dateFormat($json)),
+            StepType::FormatDate    => new FormatDateStep(format: $this->dateFormat($json)),
             StepType::Map           => new MapStep(
                 pairs: $this->pairs($this->list($json, 'pairs')),
-                unmatched: Unmatched::from($this->string($json, 'unmatched')),
+                unmatched: $this->unmatched($json),
             ),
             null => throw new InvalidArgumentException(sprintf('Unknown step type "%s"', $this->describe($json['type'] ?? null))),
         };
+    }
+
+    /**
+     * @param array<array-key, mixed> $json
+     */
+    private function dateFormat(array $json): DateFormat
+    {
+        $value = $this->string($json, 'date_format');
+
+        return DateFormat::tryFrom($value) ?? throw new InvalidArgumentException(sprintf('Unknown date format "%s"', $value));
+    }
+
+    /**
+     * @param array<array-key, mixed> $json
+     */
+    private function unmatched(array $json): Unmatched
+    {
+        $value = $this->string($json, 'unmatched');
+
+        return Unmatched::tryFrom($value) ?? throw new InvalidArgumentException(sprintf('Unknown unmatched behaviour "%s"', $value));
     }
 
     /**

@@ -88,3 +88,19 @@ it('refuses an unknown step type', function() {
         'steps'      => [['type' => 'shout']],
     ]]]);
 })->throws(InvalidArgumentException::class, 'Unknown step type "shout"');
+
+it('refuses an unknown date format with the same exception as other bad JSON', function() {
+    new PatternJsonAdapter()->toPattern(json: ['fields' => [[
+        'target_key' => 'starts_on',
+        'pieces'     => [['type' => 'source', 'source_key' => 'Start', 'steps' => []]],
+        'steps'      => [['type' => 'parse_date', 'date_format' => 'Y/m']],
+    ]]]);
+})->throws(InvalidArgumentException::class, 'Unknown date format "Y/m"');
+
+it('refuses an unknown unmatched behaviour with the same exception as other bad JSON', function() {
+    new PatternJsonAdapter()->toPattern(json: ['fields' => [[
+        'target_key' => 'status',
+        'pieces'     => [['type' => 'source', 'source_key' => 'Status', 'steps' => []]],
+        'steps'      => [['type' => 'map', 'unmatched' => 'shrug', 'pairs' => []]],
+    ]]]);
+})->throws(InvalidArgumentException::class, 'Unknown unmatched behaviour "shrug"');
