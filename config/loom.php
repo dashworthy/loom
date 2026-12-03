@@ -9,14 +9,19 @@ use Dashworthy\Loom\Steps\IfBlankTextStep;
 use Dashworthy\Loom\Steps\KeepDigitsStep;
 use Dashworthy\Loom\Steps\LowerStep;
 use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\MatchesStep;
+use Dashworthy\Loom\Steps\PadStep;
 use Dashworthy\Loom\Steps\ParseBooleanStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
 use Dashworthy\Loom\Steps\ParseDateTimeStep;
 use Dashworthy\Loom\Steps\ParseNumberStep;
 use Dashworthy\Loom\Steps\ParseTimeStep;
 use Dashworthy\Loom\Steps\ReplaceStep;
+use Dashworthy\Loom\Steps\RequireStep;
+use Dashworthy\Loom\Steps\SplitTakeStep;
 use Dashworthy\Loom\Steps\TitleCaseStep;
 use Dashworthy\Loom\Steps\TrimStep;
+use Dashworthy\Loom\Steps\TruncateStep;
 use Dashworthy\Loom\Steps\UpperStep;
 
 return [
@@ -44,6 +49,11 @@ return [
         TitleCaseStep::class,
         ReplaceStep::class,
         KeepDigitsStep::class,
+        SplitTakeStep::class,
+        TruncateStep::class,
+        PadStep::class,
+        RequireStep::class,
+        MatchesStep::class,
     ],
 
     /*

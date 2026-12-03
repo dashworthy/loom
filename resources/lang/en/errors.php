@@ -8,4 +8,11 @@ return [
     'not_a_number'             => '":input" isn\'t a number',
     'not_a_boolean'            => '":input" isn\'t yes or no',
     'not_in_list'              => '":input" isn\'t in the list',
+    'required'                 => 'A value is required',
+    'not_digits'               => '":input" must be digits only',
+    'not_letters'              => '":input" must be letters only',
+    'not_alphanumeric'         => '":input" must be letters and digits only',
+    'not_email'                => '":input" isn\'t an email address',
+    'too_short'                => '":input" must be at least :min characters',
+    'too_long'                 => '":input" must be at most :max characters',
 ];

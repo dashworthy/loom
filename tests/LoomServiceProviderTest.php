@@ -35,5 +35,5 @@ it('ships the default limits in its config file', function() {
 });
 
 it('ships the built-in steps in its config', function() {
-    expect(Pattern::stepTypes())->toBe(['if_blank_source', 'if_blank_text', 'trim', 'upper', 'lower', 'parse_date', 'format_date', 'map', 'parse_number', 'format_number', 'parse_boolean', 'format_boolean', 'parse_datetime', 'parse_time', 'collapse_spaces', 'title_case', 'replace', 'keep_digits']);
+    expect(Pattern::stepTypes())->toBe(['if_blank_source', 'if_blank_text', 'trim', 'upper', 'lower', 'parse_date', 'format_date', 'map', 'parse_number', 'format_number', 'parse_boolean', 'format_boolean', 'parse_datetime', 'parse_time', 'collapse_spaces', 'title_case', 'replace', 'keep_digits', 'split_take', 'truncate', 'pad', 'require', 'matches']);
 });
