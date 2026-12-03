@@ -33,7 +33,6 @@ and errors back.
     - [`format_number`](#format_number)
     - [`format_currency`](#format_currency)
     - [`parse_boolean`](#parse_boolean)
-    - [`format_boolean`](#format_boolean)
     - [`if_bool`](#if_bool)
     - [`parse_date`](#parse_date)
     - [`format_date`](#format_date)
@@ -196,7 +195,7 @@ A column that fails gives a `FieldError` with the type of the step that failed (
 | `parse_time` | `loom::errors.not_a_time_in_format` | `"25:99" isn't a HH:MM time` |
 | `format_date` | `loom::errors.not_a_date` | `"soon" isn't a date` |
 | `parse_number`, `format_number`, `format_currency` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
-| `parse_boolean`, `format_boolean` | `loom::errors.not_a_boolean` | `"maybe" isn't yes or no` |
+| `parse_boolean` | `loom::errors.not_a_boolean` | `"maybe" isn't yes or no` |
 | `one_of` | `loom::errors.not_in_list` | `"ZZ" isn't in the list` |
 | `require` | `loom::errors.required` | `A value is required` |
 | `matches` | `loom::errors.not_digits`, `not_letters`, `not_alphanumeric`, `not_email`, `too_short`, `too_long` | `"12a" must be digits only` |
@@ -683,26 +682,6 @@ space, as the locale writes it.
 | blank | blank (or `false` with `blank_is_false`) | an unticked checkbox column exports as an empty cell |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything ambiguous stops the row |
 
-### `format_boolean`
-
-- **Does:** Writes true or false as the text the other system expects, e.g. "Y" / "N".
-- **Settings:** `true`, `false`
-- **Fails when:** The value isn't true, false, 1 or 0.
-
-```json
-{
-    "step": "format_boolean",
-    "true": "Y",
-    "false": "N"
-}
-```
-
-| Before | After | Why |
-|---|---|---|
-| `true` or `1` | `"Y"` | the other system wants Y for yes |
-| `false` or `"0"` | `"N"` | …and N for no |
-| `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything that is not yes or no stops the export row |
-
 ### `if_bool`
 
 - **Does:** Replaces the value with text when a yes or no is true or false. The yes or no is the value itself, or
@@ -721,8 +700,8 @@ space, as the locale writes it.
 
 | Settings | Before | After | Why |
 |---|---|---|---|
-| true `"Y"`, false `"N"` | `true` or `" yes "` | `"Y"` | a yes or no written the way the other system wants, like `format_boolean` |
-| true `"Y"`, false `"N"` | `"maybe"` | `"maybe"` | unlike `format_boolean`, anything else passes through instead of failing |
+| true `"Y"`, false `"N"` | `true` or `" yes "` | `"Y"` | a yes or no written the way the other system wants |
+| true `"Y"`, false `"N"` | `"maybe"` | `"maybe"` | anything else passes through; add `one_of` with `["Y", "N"]` after it to fail the row instead |
 | true `"Current"`, false `"Former"`, source_key `Active` | `"Ada"` (the row's `Active` is `"N"`) | `"Former"` | the value is picked from another column's yes or no |
 | true `"Yes"` only | `false` | `false` | only the true side is replaced |
 

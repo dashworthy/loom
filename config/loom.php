@@ -1,7 +1,6 @@
 <?php
 
 use Dashworthy\Loom\Steps\CollapseSpacesStep;
-use Dashworthy\Loom\Steps\FormatBooleanStep;
 use Dashworthy\Loom\Steps\FormatCurrencyStep;
 use Dashworthy\Loom\Steps\FormatDateStep;
 use Dashworthy\Loom\Steps\FormatNumberStep;
@@ -50,7 +49,6 @@ return [
         FormatNumberStep::class,
         FormatCurrencyStep::class,
         ParseBooleanStep::class,
-        FormatBooleanStep::class,
         IfBoolStep::class,
         ParseDateStep::class,
         FormatDateStep::class,
