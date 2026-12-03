@@ -1,5 +1,8 @@
 <?php
 
+use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Pattern\ColumnPattern;
@@ -104,3 +107,64 @@ it('refuses an unknown unmatched behaviour with the same exception as other bad 
         'steps'      => [['type' => 'map', 'unmatched' => 'shrug', 'pairs' => []]],
     ]]]);
 })->throws(InvalidArgumentException::class, 'Unknown unmatched behaviour "shrug"');
+
+it('knows the steps listed in config', function() {
+    config()->set('loom.steps', [TrimStep::class, MapStep::class]);
+
+    $adapter = app(PatternJsonAdapter::class);
+
+    expect($adapter->stepTypes())->toBe(['trim', 'map'])
+        ->and($adapter->stepClass('map'))->toBe(MapStep::class);
+});
+
+it('accepts the same step listed twice', function() {
+    config()->set('loom.steps', [TrimStep::class, TrimStep::class]);
+
+    expect(app(PatternJsonAdapter::class)->stepTypes())->toBe(['trim']);
+});
+
+it('refuses a step type that is not in config', function() {
+    config()->set('loom.steps', [TrimStep::class]);
+
+    app(PatternJsonAdapter::class)->stepClass('map');
+})->throws(InvalidArgumentException::class, 'Unknown step type "map"');
+
+it('refuses a config entry that is not a step', function() {
+    config()->set('loom.steps', [stdClass::class]);
+
+    app(PatternJsonAdapter::class);
+})->throws(InvalidArgumentException::class, 'stdClass in config(\'loom.steps\') is not a Dashworthy\Loom\Contracts\Step');
+
+it('refuses two steps in config that claim the same type', function() {
+    $impostor = new class implements Step
+    {
+        public static function type(): string
+        {
+            return 'lower';
+        }
+
+        public static function rules(): array
+        {
+            return [];
+        }
+
+        public static function fromSettings(array $settings): static
+        {
+            return new self;
+        }
+
+        public function settings(): array
+        {
+            return [];
+        }
+
+        public function apply(Value $value, Row $row): Value
+        {
+            return $value;
+        }
+    };
+
+    config()->set('loom.steps', [LowerStep::class, $impostor::class]);
+
+    app(PatternJsonAdapter::class);
+})->throws(InvalidArgumentException::class, 'Step type "lower" is claimed by both');

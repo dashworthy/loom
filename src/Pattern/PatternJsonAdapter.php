@@ -6,18 +6,65 @@ namespace Dashworthy\Loom\Pattern;
 
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Support\Settings;
-use Dashworthy\Loom\Support\StepRegistry;
 use Dashworthy\Loom\Validation\PatternRules;
+use Illuminate\Contracts\Config\Repository;
 use InvalidArgumentException;
 
 /**
- * Stored pattern JSON ↔ engine objects. Steps are looked up by type in the step registry, so a registered custom
- * step loads and saves like a built-in one. Validate the JSON with PatternRules first; this only refuses what it
- * can't build.
+ * Stored pattern JSON ↔ engine objects. Steps are looked up by type among the classes in config('loom.steps'), so a
+ * custom step listed there loads and saves like a built-in one. Validate the JSON with PatternRules first; this only
+ * refuses what it can't build.
  */
 final readonly class PatternJsonAdapter
 {
-    public function __construct(private StepRegistry $steps) {}
+    /**
+     * @var array<string, class-string<Step>>
+     */
+    private array $steps;
+
+    /**
+     * @throws InvalidArgumentException when a config('loom.steps') entry isn't a Step, or two claim the same type
+     */
+    public function __construct(Repository $config)
+    {
+        $listed = $config->get('loom.steps', []);
+        $steps  = [];
+
+        foreach (is_array($listed) ? $listed : [] as $class) {
+            if (!is_string($class) || !is_a($class, Step::class, true)) {
+                throw new InvalidArgumentException(sprintf("%s in config('loom.steps') is not a %s", is_string($class) ? $class : get_debug_type($class), Step::class));
+            }
+
+            $type     = $class::type();
+            $existing = $steps[$type] ?? $class;
+
+            if ($existing !== $class) {
+                throw new InvalidArgumentException(sprintf('Step type "%s" is claimed by both %s and %s', $type, $existing, $class));
+            }
+
+            $steps[$type] = $class;
+        }
+
+        $this->steps = $steps;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function stepTypes(): array
+    {
+        return array_keys($this->steps);
+    }
+
+    /**
+     * @throws InvalidArgumentException when no step in config has this type
+     *
+     * @return class-string<Step>
+     */
+    public function stepClass(string $type): string
+    {
+        return $this->steps[$type] ?? throw new InvalidArgumentException(sprintf('Unknown step type "%s"', $type));
+    }
 
     /**
      * @param array<array-key, mixed> $json
@@ -82,7 +129,7 @@ final readonly class PatternJsonAdapter
 
         unset($json['type']);
 
-        return $this->steps->class($type)::fromSettings($json);
+        return $this->stepClass($type)::fromSettings($json);
     }
 
     /**

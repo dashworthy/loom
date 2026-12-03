@@ -15,7 +15,8 @@ pattern limits:
 php artisan vendor:publish --tag=loom-config
 ```
 
-`config/loom.php` holds `steps`, the step classes a stored pattern may use (the built-in eight, plus any you add),
+`config/loom.php` holds `steps`, the step classes a stored pattern may use (the built-in eight, listed in full, plus
+any you add),
 and `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`, `max_map_pairs` and
 `max_text_length`. `PatternRules` reads both.
 
@@ -199,11 +200,18 @@ final readonly class ShoutStep implements Step
 }
 ```
 
-Register it after the built-in steps in `config/loom.php`:
+Publish the config (`php artisan vendor:publish --tag=loom-config`) and add it to the list in `config/loom.php`:
 
 ```php
 'steps' => [
-    ...StepRegistry::BUILT_IN,
+    IfBlankSourceStep::class,
+    IfBlankTextStep::class,
+    TrimStep::class,
+    UpperStep::class,
+    LowerStep::class,
+    ParseDateStep::class,
+    FormatDateStep::class,
+    MapStep::class,
     App\Loom\ShoutStep::class,
 ],
 ```
@@ -215,7 +223,8 @@ already translates. `tests/CustomStepTest.php` runs this exact step (`tests/Fixt
 
 Two things to know:
 
-- **Types are unique.** Two registered classes claiming the same `type()` fail when the registry is built.
+- **Types are unique.** Two classes in the list claiming the same `type()` fail as soon as patterns are loaded or
+  validated.
 - **The source check only knows the built-in fallbacks.** `checkSources()` treats `if_blank_source` and
   `if_blank_text` as fallbacks for a missing column. A custom step that supplies a fallback isn't counted.
 

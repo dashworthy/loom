@@ -1,6 +1,6 @@
 <?php
 
-use Dashworthy\Loom\Support\StepRegistry;
+use Dashworthy\Loom\Pattern\PatternJsonAdapter;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
 
@@ -34,6 +34,6 @@ it('ships the default limits in its config file', function() {
     ]);
 });
 
-it('builds the step registry from the configured steps', function() {
-    expect(app(StepRegistry::class)->types())->toBe(['if_blank_source', 'if_blank_text', 'trim', 'upper', 'lower', 'parse_date', 'format_date', 'map']);
+it('ships the built-in steps in its config', function() {
+    expect(app(PatternJsonAdapter::class)->stepTypes())->toBe(['if_blank_source', 'if_blank_text', 'trim', 'upper', 'lower', 'parse_date', 'format_date', 'map']);
 });

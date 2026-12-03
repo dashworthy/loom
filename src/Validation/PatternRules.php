@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Validation;
 
+use Dashworthy\Loom\Pattern\PatternJsonAdapter;
 use Dashworthy\Loom\Rules\NonEmptyText;
 use Dashworthy\Loom\Support\Limits;
-use Dashworthy\Loom\Support\StepRegistry;
 use Illuminate\Validation\Rule;
 
 /**
@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
  */
 final readonly class PatternRules
 {
-    public function __construct(private StepRegistry $steps) {}
+    public function __construct(private PatternJsonAdapter $adapter) {}
 
     /**
      * @param array<array-key, mixed> $data the input being validated, so each step is checked by its own type's rules
@@ -26,7 +26,7 @@ final readonly class PatternRules
     public function rules(array $data): array
     {
         $text  = Limits::get('max_text_length');
-        $types = ['required', 'string', Rule::in($this->steps->types())];
+        $types = ['required', 'string', Rule::in($this->adapter->stepTypes())];
 
         $rules = [
             'fields'                           => ['present', 'array', 'max:' . Limits::get('max_fields')],
@@ -45,7 +45,7 @@ final readonly class PatternRules
         ];
 
         foreach ($this->stepsIn($data) as $path => $type) {
-            foreach ($this->steps->class($type)::rules() as $setting => $settingRules) {
+            foreach ($this->adapter->stepClass($type)::rules() as $setting => $settingRules) {
                 $rules["{$path}.{$setting}"] = $settingRules;
             }
         }
@@ -77,7 +77,7 @@ final readonly class PatternRules
                 foreach ($steps as $s => $step) {
                     $type = is_array($step) ? ($step['type'] ?? null) : null;
 
-                    if (is_string($type) && $this->steps->has($type)) {
+                    if (is_string($type) && in_array($type, $this->adapter->stepTypes(), true)) {
                         $found["{$path}.{$s}"] = $type;
                     }
                 }

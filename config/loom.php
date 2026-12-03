@@ -1,14 +1,29 @@
 <?php
 
-use Dashworthy\Loom\Support\StepRegistry;
+use Dashworthy\Loom\Steps\FormatDateStep;
+use Dashworthy\Loom\Steps\IfBlankSourceStep;
+use Dashworthy\Loom\Steps\IfBlankTextStep;
+use Dashworthy\Loom\Steps\LowerStep;
+use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\TrimStep;
+use Dashworthy\Loom\Steps\UpperStep;
 
 return [
 
     /*
-     | The steps a stored pattern may use. Add your own Step classes after the built-in ones.
+     | The steps a stored pattern may use. Add your own Step classes here, or remove a built-in one to stop patterns
+     | from using it.
      */
     'steps' => [
-        ...StepRegistry::BUILT_IN,
+        IfBlankSourceStep::class,
+        IfBlankTextStep::class,
+        TrimStep::class,
+        UpperStep::class,
+        LowerStep::class,
+        ParseDateStep::class,
+        FormatDateStep::class,
+        MapStep::class,
     ],
 
     /*
