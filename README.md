@@ -33,29 +33,32 @@ A pattern is a list of **column patterns**, one per target key, in output order.
 The first failing step stops that field. The other fields still run. The built-in steps, by `type` and settings
 (each one, with before and after examples, is under [Steps](#steps)):
 
-| Group | Step | Settings | Does |
-|---|---|---|---|
-| Fallbacks | `if_blank_source` | `source_key` | uses another column when the value is blank |
-| | `if_blank_text` | `text` | uses fixed text when the value is blank |
-| Text | `trim` | | removes spaces at both ends; blank if nothing is left |
-| | `collapse_spaces` | | turns runs of spaces, tabs and non-breaking spaces into one space |
-| | `upper`, `lower` | | changes case |
-| | `title_case` | | "ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box" |
-| | `replace` | `find`, `with` (default ""), `ignore_case` | plain find and replace, never a regex; an empty `with` removes every match |
-| | `keep_digits` | | keeps only digits: "+1 (555) 010-0199" → "15550100199" |
-| Shape | `split_take` | `delimiter`, `part`, `trim` | "Smith, John" with "," and part 2 → "John"; a negative part counts from the end |
-| | `truncate` | `length` | cuts to at most `length` characters |
-| | `pad` | `length`, `with` (default "0"), `side` | 42 → "00042" |
-| | `map` | `pairs`, `unmatched` | translates values through a list; unmatched ones are kept, blanked or failed |
-| Numbers | `parse_number` | `decimal` ("." or ","), `strip_currency` | "1,234.50", "$12", "(45)", "12%" → 1234.5, 12, -45, 0.12 |
-| | `format_number` | `decimals`, `decimal`, `thousands` | 1234.5 → "1,234.50" |
-| Yes/no | `parse_boolean` | `blank_is_false` | yes/no, y/n, true/false, 1/0, x → true or false |
-| | `format_boolean` | `true`, `false` | true/false → e.g. "Y"/"N" |
-| Dates | `parse_date`, `format_date` | `date_format` | text ↔ date in one of six formats |
-| | `parse_datetime` | `datetime_format` | text → date and time |
-| | `parse_time` | `time_format` | text → time of day; joins as `H:i:s` |
-| Checks | `require` | | fails on blank |
-| | `matches` | `kind` (digits, letters, alphanumeric, email), `min`, `max` | fails when the value doesn't fit; passes it through unchanged |
+| Group | Step | Settings | Does | Fails when |
+|---|---|---|---|---|
+| Fallbacks | `if_blank_source` | `source_key` | uses another column when the value is blank | never |
+| | `if_blank_text` | `text` | uses fixed text when the value is blank | never |
+| Text | `trim` | | removes spaces at both ends; blank if nothing is left | never |
+| | `collapse_spaces` | | turns runs of spaces, tabs and non-breaking spaces into one space | never |
+| | `upper`, `lower` | | changes case | never |
+| | `title_case` | | "ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box" | never |
+| | `replace` | `find`, `with` (default ""), `ignore_case` | plain find and replace, never a regex; an empty `with` removes every match | never |
+| | `keep_digits` | | keeps only digits: "+1 (555) 010-0199" → "15550100199" | never; no digits gives blank |
+| Shape | `split_take` | `delimiter`, `part`, `trim` | "Smith, John" with "," and part 2 → "John"; a negative part counts from the end | never; a missing part gives blank |
+| | `truncate` | `length` | cuts to at most `length` characters | never |
+| | `pad` | `length`, `with` (default "0"), `side` | 42 → "00042" | never |
+| | `map` | `pairs`, `unmatched` | translates values through a list; unmatched ones are kept, blanked or failed | `unmatched` is `fail` and the value isn't in the list |
+| Numbers | `parse_number` | `decimal` ("." or ","), `strip_currency` | "1,234.50", "$12", "(45)", "12%" → 1234.5, 12, -45, 0.12 | the text isn't a number, including a currency sign when `strip_currency` is off |
+| | `format_number` | `decimals`, `decimal`, `thousands` | 1234.5 → "1,234.50" | the value isn't a number or numeric text |
+| Yes/no | `parse_boolean` | `blank_is_false` | yes/no, y/n, true/false, 1/0, x → true or false | the value isn't one of those words |
+| | `format_boolean` | `true`, `false` | true/false → e.g. "Y"/"N" | the value isn't true, false, 1 or 0 |
+| Dates | `parse_date` | `date_format` | text → date in one of six formats | the text isn't a real date in that format (13/45, extra text, a two-digit year under a four-digit format), or it's an Excel time of day |
+| | `format_date` | `date_format` | date → text in one of six formats | the value isn't a date, or `Y-m-d` / `Y-m-d H:i:s` text |
+| | `parse_datetime` | `datetime_format` | text → date and time | the text isn't a real date and time in that format, or it's an Excel time of day |
+| | `parse_time` | `time_format` | text → time of day; joins as `H:i:s` | the text isn't a real time in that format (25:99) |
+| Checks | `require` | | passes the value through | the value is blank |
+| | `matches` | `kind` (digits, letters, alphanumeric, email), `min`, `max` | passes the value through | the value is the wrong kind, or shorter than `min` or longer than `max` |
+
+A blank value passes through every step except `require`, so only `require` can fail on blank.
 
 Date, date-and-time and time parsing are strict, through Carbon: a date that doesn't exist (13/45), trailing or
 partial input, or a two-digit year under a four-digit format fails.
