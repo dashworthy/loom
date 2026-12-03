@@ -1,5 +1,6 @@
 <?php
 
+use Dashworthy\Loom\Casts\AsPattern;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\SourceProblem;
 use Dashworthy\Loom\Enums\DateFormat;
@@ -8,14 +9,12 @@ use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
-use Dashworthy\Loom\Pattern\PatternJsonAdapter;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
 use Dashworthy\Loom\Steps\TrimStep;
 use Dashworthy\Loom\Validation\PatternRules;
-use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\FormRequest;
@@ -68,7 +67,7 @@ it('runs the README stored-pattern example as written', function() {
 
     $rules   = app(PatternRules::class)->rules(data: $input);
     $json    = Validator::make(data: $input, rules: $rules)->validate();
-    $pattern = app(PatternJsonAdapter::class)->toPattern(json: $json);
+    $pattern = Pattern::fromArray(json: $json);
 
     expect($pattern)->toEqual(new Pattern(fields: [new ColumnPattern(
         targetKey: 'status',
@@ -77,23 +76,6 @@ it('runs the README stored-pattern example as written', function() {
         label: 'Status',
     )]));
 });
-
-final class AsPattern implements CastsAttributes
-{
-    public function get(Model $model, string $key, mixed $value, array $attributes): ?Pattern
-    {
-        return $value === null
-            ? null
-            : app(PatternJsonAdapter::class)->toPattern(json: json_decode($value, true, flags: JSON_THROW_ON_ERROR));
-    }
-
-    public function set(Model $model, string $key, mixed $value, array $attributes): ?string
-    {
-        return $value === null
-            ? null
-            : json_encode(app(PatternJsonAdapter::class)->toJson(pattern: $value), JSON_THROW_ON_ERROR);
-    }
-}
 
 final class ColumnMapping extends Model
 {
@@ -160,7 +142,7 @@ it('runs the README database example: a pattern with a custom step is saved as J
     $fields  = [['target_key' => 'name', 'pieces' => [['type' => 'source', 'source_key' => 'Name', 'steps' => []]], 'steps' => [['type' => 'shout', 'times' => 2]]]];
     $mapping = ColumnMapping::create([
         'name'    => 'Vendor A',
-        'pattern' => app(PatternJsonAdapter::class)->toPattern(json: ['fields' => $fields]),
+        'pattern' => Pattern::fromArray(json: ['fields' => $fields]),
     ]);
 
     $stored = json_decode(ColumnMapping::query()->toBase()->where('id', $mapping->id)->value('pattern'), true);

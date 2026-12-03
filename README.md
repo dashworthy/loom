@@ -128,12 +128,12 @@ A pattern is stored as JSON in snake_case keys:
 step is checked by its own type's rules:
 
 ```php
-use Dashworthy\Loom\Pattern\PatternJsonAdapter;
+use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Validation\PatternRules;
 
 $rules   = app(PatternRules::class)->rules(data: $input);
 $json    = Validator::make(data: $input, rules: $rules)->validate();
-$pattern = app(PatternJsonAdapter::class)->toPattern(json: $json);
+$pattern = Pattern::fromArray(json: $json);
 ```
 
 The rules check the pattern's own shape:
@@ -146,8 +146,8 @@ The rules check the pattern's own shape:
 What your app allows is yours to add next to them: which target keys exist, and whether every required one must be
 mapped. See the form request under [Saving patterns to the database](#saving-patterns-to-the-database).
 
-Errors come back on dotted paths such as `fields.0.pieces.1.source_key`. `PatternJsonAdapter::toJson()` turns a
-`Pattern` back into the same JSON.
+Errors come back on dotted paths such as `fields.0.pieces.1.source_key`. `$pattern->toArray()` turns a `Pattern`
+back into the same JSON (`Pattern` is `Arrayable`).
 
 ## Writing your own step
 
@@ -217,7 +217,7 @@ Publish the config (`php artisan vendor:publish --tag=loom-config`) and add it t
 ```
 
 That's all. `PatternRules` now checks `{"type": "shout", "times": 9}` against `max:5` and reports
-`fields.0.steps.1.times`, `PatternJsonAdapter` loads and saves it, and a failure reports your own message through
+`fields.0.steps.1.times`, `Pattern::fromArray()` and `toArray()` load and save it, and a failure reports your own message through
 `FieldError::message()`. Load a translation file for the `shout::` namespace in your app, or use any key your app
 already translates. `tests/CustomStepTest.php` runs this exact step (`tests/Fixtures/ShoutStep.php`) through the whole cycle.
 
@@ -230,7 +230,7 @@ Two things to know:
 
 ## Saving patterns to the database
 
-Store the pattern's JSON in a `json` column and let a cast turn it into a `Pattern` and back.
+Store the pattern's JSON in a `json` column and let the package's cast turn it into a `Pattern` and back.
 
 **Migration:**
 
@@ -243,40 +243,15 @@ Schema::create('column_mappings', function (Blueprint $table) {
 });
 ```
 
-**A cast that uses `PatternJsonAdapter`,** so custom steps are saved and loaded too:
-
-```php
-namespace App\Casts;
-
-use Dashworthy\Loom\Pattern\Pattern;
-use Dashworthy\Loom\Pattern\PatternJsonAdapter;
-use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
-use Illuminate\Database\Eloquent\Model;
-
-final class AsPattern implements CastsAttributes
-{
-    public function get(Model $model, string $key, mixed $value, array $attributes): ?Pattern
-    {
-        return $value === null
-            ? null
-            : app(PatternJsonAdapter::class)->toPattern(json: json_decode($value, true, flags: JSON_THROW_ON_ERROR));
-    }
-
-    public function set(Model $model, string $key, mixed $value, array $attributes): ?string
-    {
-        return $value === null
-            ? null
-            : json_encode(app(PatternJsonAdapter::class)->toJson(pattern: $value), JSON_THROW_ON_ERROR);
-    }
-}
-```
+**The cast:** the package ships `Dashworthy\Loom\Casts\AsPattern`. It stores a `Pattern` as its JSON and loads it
+back, custom steps included, and leaves `null` alone.
 
 **The model:**
 
 ```php
 namespace App\Models;
 
-use App\Casts\AsPattern;
+use Dashworthy\Loom\Casts\AsPattern;
 use Illuminate\Database\Eloquent\Model;
 
 final class ColumnMapping extends Model
@@ -327,7 +302,7 @@ Append to the package's rules rather than replacing them, so its limits and chec
 ```php
 $mapping = ColumnMapping::create([
     'name'    => $request->validated('name'),
-    'pattern' => app(PatternJsonAdapter::class)->toPattern(json: $request->safe()->only('fields')),
+    'pattern' => Pattern::fromArray(json: $request->safe()->only('fields')),
 ]);
 
 $loom   = new Loom(pattern: ColumnMapping::find($mapping->id)->pattern);
@@ -349,6 +324,7 @@ Classes live by kind, and the same file enforces that with `dashworthy/pest-plug
 | `Contracts/` | interfaces (and every interface lives here) |
 | `Enums/` | enums (and every enum lives here) |
 | `Exceptions/` | exceptions (and every exception lives here) |
+| `Casts/` | Eloquent casts |
 | `Data/` | readonly data classes |
 | `Rules/` | Laravel validation rules |
 | `Steps/` | `Step` implementations, each named `…Step` |

@@ -3,6 +3,7 @@
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\LoomServiceProvider;
+use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 arch('the engine uses nothing from the application')
@@ -30,7 +31,7 @@ it('requires PHP, Laravel support and validation, and the package tools only', f
     $composer = json_decode((string)file_get_contents(__DIR__ . '/../composer.json'), true, flags: JSON_THROW_ON_ERROR);
 
     expect(array_keys($composer['require']))
-        ->toBe(['php', 'illuminate/contracts', 'illuminate/support', 'illuminate/validation', 'spatie/laravel-package-tools']);
+        ->toBe(['php', 'illuminate/contracts', 'illuminate/database', 'illuminate/support', 'illuminate/validation', 'spatie/laravel-package-tools']);
 });
 
 arch('the engine leaves no debugging calls behind')
@@ -41,6 +42,7 @@ arch('every class sits in a directory that holds only its kind')
     ->expect('Dashworthy\Loom')
     ->toUseApprovedDirectories(
         [
+            'Casts'      => CastsAttributes::class,
             'Contracts'  => fn(string $class): bool|string => interface_exists($class) ?: 'only interfaces belong in Contracts',
             'Data'       => fn(string $class): bool|string => new ReflectionClass($class)->isReadOnly() ?: 'only readonly data classes belong in Data',
             'Enums'      => UnitEnum::class,
