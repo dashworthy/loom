@@ -13,6 +13,7 @@ final class LoomServiceProvider extends PackageServiceProvider
     {
         $package
             ->name('loom')
-            ->hasConfigFile();
+            ->hasConfigFile()
+            ->hasTranslations();
     }
 }

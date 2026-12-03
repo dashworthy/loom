@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Steps;
 
+use Dashworthy\Loom\FieldErrorCode;
 use Dashworthy\Loom\Row;
 use Dashworthy\Loom\Value;
 use Illuminate\Support\Str;
@@ -51,7 +52,7 @@ final readonly class MapStep implements Step
         return match ($this->unmatched) {
             Unmatched::Keep  => $value,
             Unmatched::Blank => new Value(null),
-            Unmatched::Fail  => throw new StepFailed(sprintf('"%s" isn\'t in the list', $value->asText()), $value->cell),
+            Unmatched::Fail  => throw new StepFailed(FieldErrorCode::NotInList, ['input' => $value->asText()], $value->cell),
         };
     }
 }

@@ -18,7 +18,7 @@ it('stops a field at its first failing step and keeps the failed input', functio
     $mapped = (new Loom($pattern))->map(new Row(['start' => '13/45/2024']));
 
     expect($mapped->errors['start']->stepType)->toBe(StepType::ParseDate)
-        ->and($mapped->errors['start']->message)->toBe('"13/45/2024" isn\'t a MM/DD/YYYY date')
+        ->and($mapped->errors['start']->message())->toBe('"13/45/2024" isn\'t a MM/DD/YYYY date')
         ->and($mapped->errors['start']->failedInput)->toBe('13/45/2024')
         ->and($mapped->values['start'])->toBe('13/45/2024');
 });
@@ -28,7 +28,7 @@ it('fails the field when a piece step fails', function() {
     $mapped = (new Loom(new Pattern([new ColumnPattern('code', [$piece])])))->map(new Row(['code' => 'ZZ']));
 
     expect($mapped->errors['code']->stepType)->toBe(StepType::Map)
-        ->and($mapped->errors['code']->message)->toBe('"ZZ" isn\'t in the list');
+        ->and($mapped->errors['code']->message())->toBe('"ZZ" isn\'t in the list');
 });
 
 it('reports every bad field on the row', function() {
@@ -58,7 +58,7 @@ it('keeps mapping other fields after one fails', function() {
 it('leaves the field label out of error messages', function() {
     $pattern = new Pattern([new ColumnPattern('start_date', [new SourcePiece('start')], [new ParseDateStep(DateFormat::YearMonthDay)], label: 'Start date')]);
 
-    $message = (new Loom($pattern))->map(new Row(['start' => 'nope']))->errors['start_date']->message;
+    $message = (new Loom($pattern))->map(new Row(['start' => 'nope']))->errors['start_date']->message();
 
     expect($message)->toStartWith('"nope"')
         ->not->toContain('start_date')

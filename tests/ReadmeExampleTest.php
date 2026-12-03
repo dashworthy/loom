@@ -42,7 +42,7 @@ it('runs the README mapping and source-check examples as written', function() {
 
     expect($mapped->values['name'])->toBe('Ada Lovelace')
         ->and($mapped->values['starts_on'])->toEqual(new DateTimeImmutable('2024-03-05 00:00:00'))
-        ->and($mapped->errors['status']->message)->toBe('"Gone" isn\'t in the list');
+        ->and($mapped->errors['status']->message())->toBe('"Gone" isn\'t in the list');
 
     $problems = $loom->checkSources(availableSourceKeys: ['First', 'Start'], requiredKeys: ['name', 'country']);
 

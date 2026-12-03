@@ -67,10 +67,27 @@ $mapped = $loom->map(row: new Row(cells: ['First' => 'Ada', 'Last' => 'Lovelace'
 
 $mapped->values['name'];               // 'Ada Lovelace'
 $mapped->values['starts_on'];          // DateTimeImmutable 2024-03-05
-$mapped->errors['status']->message;    // '"Gone" isn't in the list'
+$mapped->errors['status']->message();    // '"Gone" isn't in the list'
 ```
 
 Error messages never name the field. The caller adds its own label.
+
+### Errors
+
+A column that fails gives a `FieldError` with a `code`, the `parameters` its message needs, and the `failedInput`:
+
+| Code | When | English message |
+|---|---|---|
+| `FieldErrorCode::NotADateInFormat` | `ParseDateStep` can't read the text in its format | `"13/45/2024" isn't a MM/DD/YYYY date` |
+| `FieldErrorCode::NotADate` | `FormatDateStep` is given something that isn't a date | `"soon" isn't a date` |
+| `FieldErrorCode::NotInList` | `MapStep` with `Unmatched::Fail` finds no match | `"ZZ" isn't in the list` |
+
+`message(locale: 'fr')` translates when called, using the current locale when none is given. Publish the
+translations to change the wording or add a language:
+
+```bash
+php artisan vendor:publish --tag=loom-translations
+```
 
 `Row::isBlank()` is true when every cell is null. Skip those rows, so a pattern's fixed text never turns an empty row
 into a record.

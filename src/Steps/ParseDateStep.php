@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Steps;
 
+use Dashworthy\Loom\FieldErrorCode;
 use Dashworthy\Loom\Row;
 use Dashworthy\Loom\Support\CellText;
 use Dashworthy\Loom\Value;
@@ -35,7 +36,7 @@ final readonly class ParseDateStep implements Step
         $parsed = $this->format->parse($text);
 
         if (!$parsed instanceof DateTimeImmutable) {
-            throw new StepFailed(sprintf('"%s" isn\'t a %s date', $text, $this->format->label()), $value->cell);
+            throw new StepFailed(FieldErrorCode::NotADateInFormat, ['input' => $text, 'format' => $this->format->label()], $value->cell);
         }
 
         return new Value($parsed);
