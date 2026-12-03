@@ -1,15 +1,15 @@
 <?php
 
-use Dashworthy\Loom\Contracts\Conversion;
+use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
 
 /**
  * A step a package user writes: shouts the value with a configurable number of exclamation marks, and fails on a
- * question, so it's a Conversion.
+ * question.
  */
-final readonly class ShoutStep implements Conversion
+final readonly class ShoutStep implements Step
 {
     public function __construct(public int $times) {}
 
@@ -33,7 +33,7 @@ final readonly class ShoutStep implements Conversion
         return ['times' => $this->times];
     }
 
-    public function convert(Value $value, Row $row): Value
+    public function apply(Value $value, Row $row): Value
     {
         if (str_contains($value->asText(), '?')) {
             throw new StepFailed(messageKey: 'shout::errors.question', parameters: ['input' => $value->asText()], input: $value->cell);

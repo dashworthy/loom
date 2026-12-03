@@ -9,15 +9,14 @@ use Illuminate\Support\Facades\Validator;
 function shoutPattern(mixed $times): array
 {
     return ['fields' => [[
-        'target_key'  => 'name',
-        'pieces'      => [['type' => 'source', 'source_key' => 'Name']],
-        'transforms'  => [['type' => 'trim']],
-        'conversions' => [['type' => 'shout', 'times' => $times]],
+        'target_key' => 'name',
+        'pieces'     => [['type' => 'source', 'source_key' => 'Name']],
+        'flow'       => [['step' => 'trim'], ['step' => 'shout', 'times' => $times]],
     ]]];
 }
 
 beforeEach(function() {
-    config()->push('loom.conversions', ShoutStep::class);
+    config()->push('loom.steps', ShoutStep::class);
     app('translator')->addLines(['errors.question' => '":input" is a question, not a shout'], 'en', 'shout');
 });
 
@@ -25,14 +24,14 @@ it('validates a registered custom step with the rules it declares', function() {
     $rules = fn(array $data) => PatternRules::for($data)->toArray();
 
     expect(Validator::make(shoutPattern(2), $rules(shoutPattern(2)))->passes())->toBeTrue()
-        ->and(array_keys(Validator::make(shoutPattern(9), $rules(shoutPattern(9)))->errors()->messages()))->toBe(['fields.0.conversions.0.times']);
+        ->and(array_keys(Validator::make(shoutPattern(9), $rules(shoutPattern(9)))->errors()->messages()))->toBe(['fields.0.flow.1.times']);
 });
 
 it('loads a custom step from JSON, maps with it and writes it back', function() {
     $pattern = Pattern::fromArray(json: shoutPattern(2));
 
     expect(new Loom(pattern: $pattern)->map(row: new Row(cells: ['Name' => ' ada ']))->values['name'])->toBe('ADA!!')
-        ->and($pattern->toArray()['fields'][0]['conversions'])->toBe([['type' => 'shout', 'times' => 2]]);
+        ->and($pattern->toArray()['fields'][0]['flow'])->toBe([['step' => 'trim'], ['step' => 'shout', 'times' => 2]]);
 });
 
 it('reports a custom step failure with its own message', function() {
@@ -44,7 +43,7 @@ it('reports a custom step failure with its own message', function() {
 });
 
 it('refuses a step type nobody registered', function() {
-    config()->set('loom.conversions', array_values(array_diff(config('loom.conversions'), [ShoutStep::class])));
+    config()->set('loom.steps', array_values(array_diff(config('loom.steps'), [ShoutStep::class])));
 
     Pattern::fromArray(json: shoutPattern(1));
-})->throws(InvalidArgumentException::class, 'Unknown conversion type "shout"');
+})->throws(InvalidArgumentException::class, 'Unknown step type "shout"');

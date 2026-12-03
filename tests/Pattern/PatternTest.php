@@ -1,25 +1,23 @@
 <?php
 
-use Dashworthy\Loom\Checks\RequireStep;
 use Dashworthy\Loom\Contracts\Step;
-use Dashworthy\Loom\Contracts\Transform;
-use Dashworthy\Loom\Conversions\FormatDateStep;
-use Dashworthy\Loom\Conversions\MapStep;
-use Dashworthy\Loom\Conversions\ParseDateStep;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
-use Dashworthy\Loom\Enums\StepKind;
-use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Transforms\IfBlankSourceStep;
-use Dashworthy\Loom\Transforms\IfBlankTextStep;
-use Dashworthy\Loom\Transforms\LowerStep;
-use Dashworthy\Loom\Transforms\TrimStep;
-use Dashworthy\Loom\Transforms\UpperStep;
+use Dashworthy\Loom\Steps\FormatDateStep;
+use Dashworthy\Loom\Steps\IfBlankSourceStep;
+use Dashworthy\Loom\Steps\IfBlankTextStep;
+use Dashworthy\Loom\Steps\LowerStep;
+use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\OneOfStep;
+use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\RequireStep;
+use Dashworthy\Loom\Steps\TrimStep;
+use Dashworthy\Loom\Steps\UpperStep;
 
 it('keeps its columns in output order', function() {
     $name    = new ColumnPattern(targetKey: 'name', pieces: [new TextPiece(text: 'Ada')]);
@@ -35,53 +33,50 @@ function everyStepJson(): array
             'target_key'              => 'name',
             'label'                   => 'Full name',
             'pieces'                  => [
-                ['type' => 'source', 'source_key' => 'First', 'transforms' => [['type' => 'trim'], ['type' => 'if_blank_source', 'source_key' => 'Given']], 'conversions' => [], 'checks' => []],
+                ['type' => 'source', 'source_key' => 'First', 'flow' => [['step' => 'trim'], ['step' => 'if_blank_source', 'source_key' => 'Given']]],
                 ['type' => 'text', 'text' => ' '],
-                ['type' => 'source', 'source_key' => 'Last', 'transforms' => [], 'conversions' => [], 'checks' => []],
+                ['type' => 'source', 'source_key' => 'Last', 'flow' => []],
             ],
-            'transforms'              => [['type' => 'upper'], ['type' => 'lower'], ['type' => 'if_blank_text', 'text' => 'Unknown']],
-            'conversions'             => [],
-            'checks'                  => [['type' => 'require']],
+            'flow'                    => [['step' => 'upper'], ['step' => 'require'], ['step' => 'lower'], ['step' => 'if_blank_text', 'text' => 'Unknown']],
             'drop_text_next_to_blank' => true,
         ],
         [
             'target_key'              => 'starts_on',
-            'pieces'                  => [['type' => 'source', 'source_key' => 'Start', 'transforms' => [], 'conversions' => [], 'checks' => []]],
-            'transforms'              => [],
-            'conversions'             => [
-                ['type' => 'parse_date', 'date_format' => 'm/d/Y'],
-                ['type' => 'format_date', 'date_format' => 'Y-m-d'],
-                ['type' => 'map', 'unmatched' => 'fail', 'pairs' => [['from' => 'Active', 'to' => 'A']]],
+            'pieces'                  => [['type' => 'source', 'source_key' => 'Start', 'flow' => []]],
+            'flow'                    => [
+                ['step' => 'map', 'pairs' => [['from' => 'today', 'to' => '01/02/2024']]],
+                ['step' => 'parse_date', 'date_format' => 'm/d/Y'],
+                ['step' => 'format_date', 'date_format' => 'Y-m-d'],
+                ['step' => 'one_of', 'values' => ['2024-01-02'], 'ignore_case' => false],
             ],
-            'checks'                  => [],
             'drop_text_next_to_blank' => false,
         ],
     ]];
 }
 
-it('turns stored JSON into a pattern', function() {
+it('turns stored JSON into a pattern, keeping each flow in the order written', function() {
     $pattern = Pattern::fromArray(everyStepJson());
 
     expect($pattern)->toEqual(new Pattern(fields: [
         new ColumnPattern(
             targetKey: 'name',
             pieces: [
-                new SourcePiece(sourceKey: 'First', transforms: [new TrimStep, new IfBlankSourceStep(sourceKey: 'Given')]),
+                new SourcePiece(sourceKey: 'First', flow: [new TrimStep, new IfBlankSourceStep(sourceKey: 'Given')]),
                 new TextPiece(text: ' '),
                 new SourcePiece(sourceKey: 'Last'),
             ],
-            transforms: [new UpperStep, new LowerStep, new IfBlankTextStep(text: 'Unknown')],
-            checks: [new RequireStep],
+            flow: [new UpperStep, new RequireStep, new LowerStep, new IfBlankTextStep(text: 'Unknown')],
             dropTextNextToBlank: true,
             label: 'Full name',
         ),
         new ColumnPattern(
             targetKey: 'starts_on',
             pieces: [new SourcePiece(sourceKey: 'Start')],
-            conversions: [
+            flow: [
+                new MapStep(pairs: ['today' => '01/02/2024']),
                 new ParseDateStep(format: DateFormat::MonthDayYear),
                 new FormatDateStep(format: DateFormat::YearMonthDay),
-                new MapStep(pairs: ['Active' => 'A'], unmatched: Unmatched::Fail),
+                new OneOfStep(values: ['2024-01-02']),
             ],
         ),
     ]));
@@ -99,56 +94,55 @@ it('turns a pattern back into the same JSON', function() {
 
 it('refuses an unknown step type', function() {
     Pattern::fromArray(['fields' => [[
-        'target_key'  => 'name',
-        'pieces'      => [['type' => 'text', 'text' => 'x']],
-        'conversions' => [['type' => 'shout']],
+        'target_key' => 'name',
+        'pieces'     => [['type' => 'text', 'text' => 'x']],
+        'flow'       => [['step' => 'shout']],
     ]]]);
-})->throws(InvalidArgumentException::class, 'Unknown conversion type "shout"');
+})->throws(InvalidArgumentException::class, 'Unknown step type "shout"');
+
+it('refuses a flow entry that names no step', function() {
+    Pattern::fromArray(['fields' => [[
+        'target_key' => 'name',
+        'pieces'     => [['type' => 'text', 'text' => 'x']],
+        'flow'       => [['type' => 'trim']],
+    ]]]);
+})->throws(InvalidArgumentException::class, 'Unknown step type "null"');
 
 it('refuses an unknown date format with the same exception as other bad JSON', function() {
     Pattern::fromArray(json: ['fields' => [[
-        'target_key'  => 'starts_on',
-        'pieces'      => [['type' => 'source', 'source_key' => 'Start']],
-        'conversions' => [['type' => 'parse_date', 'date_format' => 'Y/m']],
+        'target_key' => 'starts_on',
+        'pieces'     => [['type' => 'source', 'source_key' => 'Start']],
+        'flow'       => [['step' => 'parse_date', 'date_format' => 'Y/m']],
     ]]]);
 })->throws(InvalidArgumentException::class, 'Unknown date format "Y/m"');
 
-it('refuses an unknown unmatched behaviour with the same exception as other bad JSON', function() {
-    Pattern::fromArray(json: ['fields' => [[
-        'target_key'  => 'status',
-        'pieces'      => [['type' => 'source', 'source_key' => 'Status']],
-        'conversions' => [['type' => 'map', 'unmatched' => 'shrug', 'pairs' => []]],
-    ]]]);
-})->throws(InvalidArgumentException::class, 'Unknown unmatched behaviour "shrug"');
-
 it('knows the steps listed in config', function() {
-    config()->set('loom.transforms', [TrimStep::class]);
-    config()->set('loom.conversions', [MapStep::class]);
+    config()->set('loom.steps', [TrimStep::class, MapStep::class]);
 
-    expect(Pattern::stepTypes(StepKind::Transform))->toBe(['trim'])
-        ->and(Pattern::stepClass(StepKind::Conversion, 'map'))->toBe(MapStep::class);
+    expect(Pattern::stepTypes())->toBe(['trim', 'map'])
+        ->and(Pattern::stepClass('map'))->toBe(MapStep::class);
 });
 
 it('accepts the same step listed twice', function() {
-    config()->set('loom.transforms', [TrimStep::class, TrimStep::class]);
+    config()->set('loom.steps', [TrimStep::class, TrimStep::class]);
 
-    expect(Pattern::stepTypes(StepKind::Transform))->toBe(['trim']);
+    expect(Pattern::stepTypes())->toBe(['trim']);
 });
 
 it('refuses a step type that is not in config', function() {
-    config()->set('loom.conversions', []);
+    config()->set('loom.steps', []);
 
-    Pattern::stepClass(StepKind::Conversion, 'map');
-})->throws(InvalidArgumentException::class, 'Unknown conversion type "map"');
+    Pattern::stepClass('map');
+})->throws(InvalidArgumentException::class, 'Unknown step type "map"');
 
 it('refuses a config entry that is not a step', function() {
-    config()->set('loom.transforms', [stdClass::class]);
+    config()->set('loom.steps', [stdClass::class]);
 
-    Pattern::stepTypes(StepKind::Transform);
-})->throws(InvalidArgumentException::class, 'stdClass in config(\'loom.transforms\') is not a Dashworthy\Loom\Contracts\Transform');
+    Pattern::stepTypes();
+})->throws(InvalidArgumentException::class, 'stdClass in config(\'loom.steps\') is not a Dashworthy\Loom\Contracts\Step');
 
 it('refuses two steps in config that claim the same type', function() {
-    $impostor = new class implements Transform
+    $impostor = new class implements Step
     {
         public static function type(): string
         {
@@ -170,42 +164,13 @@ it('refuses two steps in config that claim the same type', function() {
             return [];
         }
 
-        public function transform(Value $value, Row $row): Value
+        public function apply(Value $value, Row $row): Value
         {
             return $value;
         }
     };
 
-    config()->set('loom.transforms', [LowerStep::class, $impostor::class]);
+    config()->set('loom.steps', [LowerStep::class, $impostor::class]);
 
-    Pattern::stepTypes(StepKind::Transform);
+    Pattern::stepTypes();
 })->throws(InvalidArgumentException::class, 'Step type "lower" is claimed by both');
-
-it('refuses a step listed under a kind it is not', function() {
-    $plain = new class implements Step
-    {
-        public static function type(): string
-        {
-            return 'plain';
-        }
-
-        public static function rules(): array
-        {
-            return [];
-        }
-
-        public static function fromSettings(array $settings): static
-        {
-            return new self;
-        }
-
-        public function settings(): array
-        {
-            return [];
-        }
-    };
-
-    config()->set('loom.checks', [$plain::class]);
-
-    Pattern::stepTypes(StepKind::Check);
-})->throws(InvalidArgumentException::class, 'in config(\'loom.checks\') is not a Dashworthy\Loom\Contracts\Check');

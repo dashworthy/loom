@@ -8,15 +8,14 @@ and errors back.
 
 ## Installation
 
-Laravel discovers `LoomServiceProvider` automatically. Publish the config to register your own transforms, conversions and checks, or change the
-pattern limits:
+Laravel discovers `LoomServiceProvider` automatically. Publish the config to register your own steps, or change the pattern limits:
 
 ```bash
 php artisan vendor:publish --tag=loom-config
 ```
 
-`config/loom.php` holds the classes a stored pattern may use, in three lists, `transforms`, `conversions` and `checks`
-(every built-in one, listed in full, plus any you add), and `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`, `max_map_pairs` and
+`config/loom.php` holds `steps`, the classes a stored pattern may use (every built-in one, listed in full, plus any
+you add), and `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`, `max_map_pairs` and
 `max_text_length`. `PatternRules` reads both.
 
 ## Patterns
@@ -24,23 +23,30 @@ php artisan vendor:publish --tag=loom-config
 A pattern is a list of **column patterns**, one per target key, in output order. Each column pattern:
 
 1. evaluates its **pieces** in order. A piece is either a source column (`SourcePiece`) or fixed text (`TextPiece`).
-2. runs each source piece's own transforms, conversions and checks on that piece's value.
+2. runs each source piece's own **flow** on that piece's value.
 3. joins the pieces. A lone source piece keeps its type. Anything else becomes text: floats lose trailing zeros,
    bools become `1` or `0`, dates become `Y-m-d`, and an Excel time of day becomes `H:i:s`.
-4. runs the column's **transforms**, then its **conversions**, then its **checks** on the joined value.
+4. runs the column's **flow** on the joined value.
 
-The three kinds are kept in separate lists and always run in that order: tidy first, convert next, check last. The
-first conversion or check that fails stops that column. The other columns still run. Each kind has its own section:
+A flow is an ordered list of [**steps**](#steps), and they run in the order you write them. A step takes a value and
+gives one back: changed (`trim`), converted to another type (`parse_number`), or untouched after passing a check
+(`require`). The first step that fails stops that column. The other columns still run.
 
-- [**Transforms**](#transforms) change a value and never fail: `trim`, `replace`, `split_take` and the like.
-- [**Conversions**](#conversions) turn a value into another type or vocabulary, and fail when they can't:
-  `parse_number`, `map`, `parse_date` and the like.
-- [**Checks**](#checks) never change a value: they pass it, or fail the column. `require` and `matches`.
+Because you choose the order, you can tidy before converting, check before or after a map, or change a value after
+checking it:
 
-A blank value passes through every transform, conversion and check except `require`, so only `require` can fail on
-blank.
+```json
+"flow": [
+    {"step": "trim"},
+    {"step": "map", "pairs": [{"from": "Active", "to": "A"}, {"from": "Inactive", "to": "I"}]},
+    {"step": "one_of", "values": ["A", "I"]}
+]
+```
 
-In the examples under each kind, text is in quotes, numbers and true/false are bare, a date is written as it would
+A blank value passes through every step except `require` (and `parse_boolean` with `blank_is_false`), so only
+`require` can fail on blank.
+
+In the examples under each step, text is in quotes, numbers and true/false are bare, a date is written as it would
 print, and **fails** shows the error the column reports.
 
 Date, date-and-time and time parsing are strict, through Carbon: a date that doesn't exist (13/45), trailing or
@@ -57,7 +63,7 @@ TimeFormat::suggestFor('de');         // TimeFormat::TwentyFourHour (HH:MM)
 DateFormat::suggestFor('de');         // null: none of the package's date formats is DD.MM.YYYY
 ```
 
-You can add your own: see [Writing your own transform, conversion or check](#writing-your-own-transform-conversion-or-check).
+You can add your own: see [Writing your own step](#writing-your-own-step).
 
 ## Mapping a row
 
@@ -68,45 +74,42 @@ its leading zero:
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Enums\TextKind;
-use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Checks\MatchesStep;
-use Dashworthy\Loom\Checks\RequireStep;
-use Dashworthy\Loom\Conversions\MapStep;
-use Dashworthy\Loom\Conversions\ParseDateStep;
-use Dashworthy\Loom\Transforms\CollapseSpacesStep;
-use Dashworthy\Loom\Transforms\KeepDigitsStep;
-use Dashworthy\Loom\Transforms\PadStep;
-use Dashworthy\Loom\Transforms\TitleCaseStep;
-use Dashworthy\Loom\Transforms\TrimStep;
+use Dashworthy\Loom\Steps\CollapseSpacesStep;
+use Dashworthy\Loom\Steps\KeepDigitsStep;
+use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\MatchesStep;
+use Dashworthy\Loom\Steps\OneOfStep;
+use Dashworthy\Loom\Steps\PadStep;
+use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\RequireStep;
+use Dashworthy\Loom\Steps\TitleCaseStep;
+use Dashworthy\Loom\Steps\TrimStep;
 
 $pattern = new Pattern(fields: [
     new ColumnPattern(
         targetKey: 'name',
         pieces: [new SourcePiece(sourceKey: 'First'), new TextPiece(text: ' '), new SourcePiece(sourceKey: 'Last')],
-        transforms: [new CollapseSpacesStep, new TrimStep, new TitleCaseStep],
-        checks: [new RequireStep],
+        flow: [new CollapseSpacesStep, new TrimStep, new RequireStep, new TitleCaseStep],
     ),
     new ColumnPattern(
         targetKey: 'starts_on',
         pieces: [new SourcePiece(sourceKey: 'Start')],
-        transforms: [new TrimStep],
-        conversions: [new ParseDateStep(format: DateFormat::MonthDayYear)],
+        flow: [new TrimStep, new ParseDateStep(format: DateFormat::MonthDayYear)],
     ),
     new ColumnPattern(
         targetKey: 'status',
         pieces: [new SourcePiece(sourceKey: 'Status')],
-        conversions: [new MapStep(pairs: ['Active' => 'A', 'Inactive' => 'I'], unmatched: Unmatched::Fail)],
+        flow: [new MapStep(pairs: ['Active' => 'A', 'Inactive' => 'I']), new OneOfStep(values: ['A', 'I'])],
     ),
     new ColumnPattern(
         targetKey: 'zip',
         pieces: [new SourcePiece(sourceKey: 'Zip')],
-        transforms: [new KeepDigitsStep, new PadStep(length: 5)],
-        checks: [new MatchesStep(kind: TextKind::Digits, min: 5, max: 5)],
+        flow: [new KeepDigitsStep, new PadStep(length: 5), new MatchesStep(kind: TextKind::Digits, min: 5, max: 5)],
     ),
 ]);
 
@@ -123,18 +126,18 @@ $mapped->values['name'];                 // 'Ada Lovelace'
 $mapped->values['starts_on'];            // a DateTimeImmutable for 2024-03-05
 $mapped->values['zip'];                  // '02139'
 $mapped->failed();                       // true
-$mapped->errors['status']->stepType;     // 'map'
+$mapped->errors['status']->stepType;     // 'one_of'
 $mapped->errors['status']->message();    // '"Gone" isn't in the list'
 ```
 
 What happened to each column:
 
-| Column | Came in as | Transforms | Conversions | Checks | Result |
-|---|---|---|---|---|---|
-| `name` | `"ada"` + `" "` + `"LOVELACE  "` | collapse spaces, trim, title case → `"Ada Lovelace"` | | not blank ✓ | `"Ada Lovelace"` |
-| `starts_on` | `" 03/05/2024"` | trim → `"03/05/2024"` | parse as MM/DD/YYYY → 2024-03-05 | | a date |
-| `status` | `"Gone"` | | not in the map → **fails** | | error: `"Gone" isn't in the list` |
-| `zip` | `"2139"` | keep digits, pad to 5 → `"02139"` | | five digits ✓ | `"02139"` |
+| Column | Came in as | Flow, in order | Result |
+|---|---|---|---|
+| `name` | `"ada"` + `" "` + `"LOVELACE  "` | collapse spaces, trim → `"ada LOVELACE"`; not blank ✓; title case | `"Ada Lovelace"` |
+| `starts_on` | `" 03/05/2024"` | trim → `"03/05/2024"`; parse as MM/DD/YYYY | a date |
+| `status` | `"Gone"` | map: no pair, so `"Gone"` is kept; one of A, I → **fails** | error: `"Gone" isn't in the list` |
+| `zip` | `"2139"` | keep digits; pad to 5 → `"02139"`; five digits ✓ | `"02139"` |
 
 The failed `status` column doesn't stop the others: every column is mapped, and every failure is reported, so one
 pass over a row tells you everything wrong with it.
@@ -143,10 +146,10 @@ Error messages never name the field. The caller adds its own label.
 
 ### Errors
 
-A column that fails gives a `FieldError` with the type of the conversion or check that failed (`stepType`), a `messageKey` (a translation key), the
+A column that fails gives a `FieldError` with the type of the step that failed (`stepType`), a `messageKey` (a translation key), the
 `parameters` its message needs, and the `failedInput`:
 
-| Conversion or check | `messageKey` | English message |
+| Step | `messageKey` | English message |
 |---|---|---|
 | `parse_date` | `loom::errors.not_a_date_in_format` | `"13/45/2024" isn't a MM/DD/YYYY date` |
 | `parse_datetime` | `loom::errors.not_a_datetime_in_format` | `"13/45/2024 14:30" isn't a MM/DD/YYYY HH:MM date and time` |
@@ -154,7 +157,7 @@ A column that fails gives a `FieldError` with the type of the conversion or chec
 | `format_date` | `loom::errors.not_a_date` | `"soon" isn't a date` |
 | `parse_number`, `format_number` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
 | `parse_boolean`, `format_boolean` | `loom::errors.not_a_boolean` | `"maybe" isn't yes or no` |
-| `map` (unmatched: fail) | `loom::errors.not_in_list` | `"ZZ" isn't in the list` |
+| `one_of` | `loom::errors.not_in_list` | `"ZZ" isn't in the list` |
 | `require` | `loom::errors.required` | `A value is required` |
 | `matches` | `loom::errors.not_digits`, `not_letters`, `not_alphanumeric`, `not_email`, `too_short`, `too_long` | `"12a" must be digits only` |
 
@@ -177,7 +180,7 @@ $problems = $loom->checkSources(availableSourceKeys: ['First', 'Start'], require
 `checkSources()` gives one `SourceProblem` for each of these:
 
 - **`Missing`**: a source the pattern uses isn't available and has no fallback. This applies to optional fields too.
-  An `if_blank_text` transform, or an `if_blank_source` transform whose source is available, counts as a fallback.
+  An `if_blank_text` step, or an `if_blank_source` step whose source is available, counts as a fallback.
 - **`Unmapped`**: a required key has no field in the pattern.
 - **`NoValue`**: a required key can't produce a value. A separator or label next to a missing column is not a value.
 
@@ -195,29 +198,26 @@ A pattern is stored as JSON in snake_case keys:
                 {
                     "type": "source",
                     "source_key": "Status",
-                    "transforms": [
+                    "flow": [
                         {
-                            "type": "trim"
+                            "step": "trim"
                         }
                     ]
                 }
             ],
-            "transforms": [],
-            "conversions": [
+            "flow": [
                 {
-                    "type": "map",
-                    "unmatched": "fail",
+                    "step": "map",
                     "pairs": [
                         {
                             "from": "Active",
                             "to": "A"
                         }
                     ]
-                }
-            ],
-            "checks": [
+                },
                 {
-                    "type": "require"
+                    "step": "one_of",
+                    "values": ["A"]
                 }
             ],
             "drop_text_next_to_blank": false
@@ -227,7 +227,7 @@ A pattern is stored as JSON in snake_case keys:
 ```
 
 `PatternRules::for($pattern)->toArray()` gives Laravel validation rules for that JSON. It takes the pattern being
-validated, so each transform, conversion and check is validated by its own rules:
+validated, so each step is validated by its own rules:
 
 ```php
 use Dashworthy\Loom\Pattern\Pattern;
@@ -240,8 +240,8 @@ $pattern = Pattern::fromArray(json: $json);
 
 The rules check the pattern's own shape:
 
-- **Structure:** every column has a unique `target_key` and at least one piece; every piece, transform, conversion and
-  check type is known, and each sits in its own kind's list.
+- **Structure:** every column has a unique `target_key` and at least one piece; every piece type and every flow entry's
+  `step` is known.
 - **Limits:** the counts in `config/loom.php`.
 - **Text:** empty or overlong text, source keys and labels. A lone space is a valid separator.
 - **Settings:** each one's own `rules()`, such as a valid `date_format`, or a map with no repeated from-value.
@@ -253,24 +253,24 @@ What your app allows, you add as values, and the builder turns them into rules:
 | `at('pattern')` | the pattern sits under that key in the request; every rule and error path is prefixed with it |
 | `targets(['name', 'email'])` | a column's target key must be one of these (`Rules\KnownTarget`) |
 | `require(['name'])` | each of these must have a column (`Rules\RequiredTargets`), naming every one that's missing |
-| `steps(['trim', 'map'])` | only these types may be used here, whatever their kind |
+| `steps(['trim', 'map'])` | only these step types may be used here |
 
 Their messages are translatable under `loom::validation`.
 
 Errors come back on dotted paths such as `fields.0.pieces.1.source_key`. `$pattern->toArray()` turns a `Pattern`
 back into the same JSON (`Pattern` is `Arrayable`).
 
-## Transforms
+## Steps
 
-A transform takes a value and gives back a changed one, and it always succeeds: whatever it's given, it returns
-something, even if that's blank. Use transforms to tidy and reshape values. They always run before a column's
-conversions and checks, so those read the tidied value. Trim the spaces off a number before `parse_number` sees it, or split a full name before checking the
-part you kept.
+A step takes a value and gives one back. Some change it, some convert it to another type, and some only check it and
+fail the column when it's wrong. Each column and source piece runs its own steps in the order its flow lists them, so
+`trim` before `parse_number` hands the parser a clean value, and `one_of` after `map` catches anything the map didn't
+translate.
 
-- **Contract:** `Transform::transform(Value $value, Row $row): Value`.
-- **Never fails:** a transform must not throw `StepFailed`. An arch rule holds every built-in transform to that.
-- **Values it doesn't apply to pass through:** text transforms leave a number or a date alone (`trim` returns `42`
-  unchanged), and blank stays blank.
+- **Contract:** `Step::apply(Value $value, Row $row): Value`. A step that can't use its value throws `StepFailed`
+  with a translation key, and the column stops there.
+- **Values it doesn't apply to pass through:** text steps leave a number or a date alone (`trim` returns `42`
+  unchanged), and blank stays blank. Only `require`, and `parse_boolean` with `blank_is_false`, act on blank.
 
 ### Fallbacks
 
@@ -282,7 +282,7 @@ part you kept.
 
 ```json
 {
-    "type": "if_blank_source",
+    "step": "if_blank_source",
     "source_key": "Phone"
 }
 ```
@@ -300,7 +300,7 @@ part you kept.
 
 ```json
 {
-    "type": "if_blank_text",
+    "step": "if_blank_text",
     "text": "Unknown"
 }
 ```
@@ -320,7 +320,7 @@ part you kept.
 
 ```json
 {
-    "type": "trim"
+    "step": "trim"
 }
 ```
 
@@ -338,7 +338,7 @@ part you kept.
 
 ```json
 {
-    "type": "collapse_spaces"
+    "step": "collapse_spaces"
 }
 ```
 
@@ -355,7 +355,7 @@ part you kept.
 
 ```json
 {
-    "type": "upper"
+    "step": "upper"
 }
 ```
 
@@ -373,7 +373,7 @@ part you kept.
 
 ```json
 {
-    "type": "title_case"
+    "step": "title_case"
 }
 ```
 
@@ -393,7 +393,7 @@ part you kept.
 
 ```json
 {
-    "type": "replace",
+    "step": "replace",
     "find": " Ltd.",
     "with": "",
     "ignore_case": false
@@ -417,7 +417,7 @@ Plain text only, never a regular expression.
 
 ```json
 {
-    "type": "keep_digits"
+    "step": "keep_digits"
 }
 ```
 
@@ -437,7 +437,7 @@ Plain text only, never a regular expression.
 
 ```json
 {
-    "type": "split_take",
+    "step": "split_take",
     "delimiter": ",",
     "part": 2,
     "trim": true
@@ -460,7 +460,7 @@ Plain text only, never a regular expression.
 
 ```json
 {
-    "type": "truncate",
+    "step": "truncate",
     "length": 4
 }
 ```
@@ -478,7 +478,7 @@ Plain text only, never a regular expression.
 
 ```json
 {
-    "type": "pad",
+    "step": "pad",
     "length": 5,
     "with": "0",
     "side": "left"
@@ -491,33 +491,18 @@ Plain text only, never a regular expression.
 | length 6, with `"."`, right | `"ab"` | `"ab...."` | fixed-width export files padded on the right |
 | length 2 | `"12345"` | `"12345"` | text already long enough is not cut |
 
-## Conversions
-
-A conversion turns a value into a different type (text into a number, a date or true/false, or the other way round
-for an export) or into a different vocabulary (`"Active"` into `"A"`). Unlike a transform, it can be handed something
-it can't make sense of, like `"twelve"` for a number or `"13/45/2024"` for a date. When that happens it fails the
-column, with a message naming the input, and the column's remaining conversions and its checks don't run. The other
-columns still run.
-
-- **Contract:** `Conversion::convert(Value $value, Row $row): Value`. It throws `StepFailed` with a translation key
-  when it can't convert.
-- **Blank passes through:** a blank value is returned as it is, so an empty cell isn't an error. Add `require` if it
-  should be. The one exception is `parse_boolean` with `blank_is_false`, which turns blank into `false`.
-- **Tidy first:** a column's transforms always run before its conversions, so `trim` and `collapse_spaces` clean the
-  input `parse_date` reads.
-
 ### Lists
 
 #### `map`
 
-- **Does:** Translates values through a list; unmatched ones are kept, blanked or failed.
-- **Settings:** `pairs`, `unmatched`
-- **Fails when:** `unmatched` is `fail` and the value isn't in the list.
+- **Does:** Translates values through a list of pairs, ignoring case and surrounding spaces. A value with no pair is
+  kept as it was.
+- **Settings:** `pairs`
+- **Fails when:** Never. Follow it with `one_of` to stop the row on a value the map didn't know.
 
 ```json
 {
-    "type": "map",
-    "unmatched": "fail",
+    "step": "map",
     "pairs": [
         {
             "from": "Active",
@@ -531,13 +516,31 @@ columns still run.
 }
 ```
 
-| Unmatched | Before | After | Why |
+| Before | After | Why |
+|---|---|---|
+| `" active "` | `"A"` | vendor status words become your codes, however they are typed |
+| `"ZZ"` | `"ZZ"` | an unknown value is kept; add `one_of` to fail it instead |
+| blank | blank | an empty cell is not an error |
+
+#### `one_of`
+
+- **Does:** Passes the value through unchanged.
+- **Settings:** `values`, `ignore_case` (default false)
+- **Fails when:** The value isn't one of `values`.
+
+```json
+{
+    "step": "one_of",
+    "values": ["A", "I"]
+}
+```
+
+| Settings | Before | After | Why |
 |---|---|---|---|
-| any | `" active "` | `"A"` (ignores case and surrounding spaces) | vendor status words become your codes, however they are typed |
-| `keep` | `"ZZ"` | `"ZZ"` | unknown values pass through for someone to review |
-| `blank` | `"ZZ"` | blank | unknown values are dropped |
-| `fail` | `"ZZ"` | **fails:** `"ZZ" isn't in the list` | unknown values stop the row, so nothing wrong is imported |
-| any | blank | blank | an empty cell is not an error |
+| A, I | `"A"` | `"A"` | the map produced a known code |
+| A, I | `"ZZ"` | **fails:** `"ZZ" isn't in the list` | a status the map didn't know stops the row, so nothing wrong is imported |
+| A, I, ignoring case | `" a "` | `" a "` | compared ignoring case and surrounding spaces; the value isn't changed |
+| any | blank | blank (put `require` first to reject blanks) | an empty optional column passes |
 
 ### Numbers
 
@@ -549,7 +552,7 @@ columns still run.
 
 ```json
 {
-    "type": "parse_number",
+    "step": "parse_number",
     "decimal": ".",
     "strip_currency": true
 }
@@ -573,7 +576,7 @@ columns still run.
 
 ```json
 {
-    "type": "format_number",
+    "step": "format_number",
     "decimals": 2,
     "decimal": ".",
     "thousands": true
@@ -598,7 +601,7 @@ columns still run.
 
 ```json
 {
-    "type": "parse_boolean",
+    "step": "parse_boolean",
     "blank_is_false": false
 }
 ```
@@ -618,7 +621,7 @@ columns still run.
 
 ```json
 {
-    "type": "format_boolean",
+    "step": "format_boolean",
     "true": "Y",
     "false": "N"
 }
@@ -640,7 +643,7 @@ columns still run.
 
 ```json
 {
-    "type": "parse_date",
+    "step": "parse_date",
     "date_format": "d/m/Y"
 }
 ```
@@ -662,7 +665,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 ```json
 {
-    "type": "format_date",
+    "step": "format_date",
     "date_format": "m/d/Y"
 }
 ```
@@ -681,7 +684,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 ```json
 {
-    "type": "parse_datetime",
+    "step": "parse_datetime",
     "datetime_format": "m/d/Y g:i A"
 }
 ```
@@ -702,7 +705,7 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
 ```json
 {
-    "type": "parse_time",
+    "step": "parse_time",
     "time_format": "g:i A"
 }
 ```
@@ -716,20 +719,13 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
 Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
-## Checks
+### Checks
 
-A check looks at the value and either lets it through untouched or fails the column. It never returns a value, so it
-can't change one. Checks run last, after the transforms and conversions, so they say what the finished value must look
-like: that a column isn't empty, that a cleaned phone number has at least ten digits, or that the part kept from a
-split is letters only. A check is
-how a pattern catches a vendor changing their file's format, instead of importing the wrong values.
+These steps only look at the value: they pass it on unchanged or fail the column. Put one after the steps that
+produce the value you want to check. A check is how a pattern catches a vendor changing their file's format, instead
+of importing the wrong values.
 
-- **Contract:** `Check::check(Value $value, Row $row): void`. It throws `StepFailed` when the value doesn't pass.
-- **Doesn't change anything:** whatever value reached the check carries on unchanged.
-- **Blank:** only `require` fails on a blank value. `matches` lets blank through, so a column can be optional but must
-  be well formed when it's filled in.
-
-### `require`
+#### `require`
 
 - **Does:** Passes the value through unchanged.
 - **Settings:** none
@@ -737,7 +733,7 @@ how a pattern catches a vendor changing their file's format, instead of importin
 
 ```json
 {
-    "type": "require"
+    "step": "require"
 }
 ```
 
@@ -746,7 +742,7 @@ how a pattern catches a vendor changing their file's format, instead of importin
 | `"0"` | `"0"` | zero is a value, not blank |
 | blank | **fails:** `A value is required` | a missing value stops the row with a clear message |
 
-### `matches`
+#### `matches`
 
 - **Does:** Passes the value through unchanged.
 - **Settings:** `kind` (digits, letters, alphanumeric, email), `min`, `max`
@@ -754,7 +750,7 @@ how a pattern catches a vendor changing their file's format, instead of importin
 
 ```json
 {
-    "type": "matches",
+    "step": "matches",
     "kind": "digits",
     "min": 5,
     "max": 5
@@ -773,26 +769,25 @@ how a pattern catches a vendor changing their file's format, instead of importin
 | any | blank | blank (put `require` first to reject blanks) | an empty optional column passes |
 
 
-## Writing your own transform, conversion or check
+## Writing your own step
 
-Each is a class that implements one of three contracts in `Dashworthy\Loom\Contracts`: `Transform` (changes a
-value, never fails), `Conversion` (changes a value, may fail) or `Check` (never changes a value, may fail). Each
-describes itself, so Loom can validate, store and load it like a built-in one. This one shouts the value, with a configurable number of exclamation marks, and
-refuses to shout a question, so it's a `Conversion`:
+A step is a class that implements `Dashworthy\Loom\Contracts\Step`. It describes itself, so Loom can validate, store
+and load it like a built-in one. This one shouts the value, with a configurable number of exclamation marks, and
+refuses to shout a question:
 
 ```php
 namespace App\Loom;
 
-use Dashworthy\Loom\Contracts\Conversion;
+use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
 
-final readonly class ShoutStep implements Conversion
+final readonly class ShoutStep implements Step
 {
     public function __construct(public int $times) {}
 
-    // The name a stored pattern uses: {"type": "shout", "times": 2}
+    // The name a stored pattern uses: {"step": "shout", "times": 2}
     public static function type(): string
     {
         return 'shout';
@@ -814,7 +809,7 @@ final readonly class ShoutStep implements Conversion
         return ['times' => $this->times];
     }
 
-    public function convert(Value $value, Row $row): Value
+    public function apply(Value $value, Row $row): Value
     {
         if (str_contains($value->asText(), '?')) {
             throw new StepFailed(messageKey: 'shout::errors.question', parameters: ['input' => $value->asText()], input: $value->cell);
@@ -825,29 +820,29 @@ final readonly class ShoutStep implements Conversion
 }
 ```
 
-Publish the config (`php artisan vendor:publish --tag=loom-config`) and add it to the list for its kind in
-`config/loom.php`:
+Publish the config (`php artisan vendor:publish --tag=loom-config`) and add it to `steps` in `config/loom.php`:
 
 ```php
-'conversions' => [
-    MapStep::class,
-    // … the other built-in conversions …
-    ParseTimeStep::class,
+'steps' => [
+    IfBlankSourceStep::class,
+    // … the other built-in steps …
+    OneOfStep::class,
     App\Loom\ShoutStep::class,
 ],
 ```
 
-That's all. `PatternRules` now checks `{"type": "shout", "times": 9}` in a column's `conversions` against `max:5`
-and reports `fields.0.conversions.0.times`, `Pattern::fromArray()` and `toArray()` load and save it, and a failure reports your own message through
-`FieldError::message()`. Load a translation file for the `shout::` namespace in your app, or use any key your app
-already translates. `tests/CustomStepTest.php` runs this exact conversion (`tests/Fixtures/ShoutStep.php`) through the whole cycle.
+That's all. `PatternRules` now checks `{"step": "shout", "times": 9}` in a flow against `max:5` and reports
+`fields.0.flow.1.times`, `Pattern::fromArray()` and `toArray()` load and save it, and a failure reports your own
+message through `FieldError::message()`. Load a translation file for the `shout::` namespace in your app, or use any
+key your app already translates. `tests/CustomStepTest.php` runs this exact step (`tests/Fixtures/ShoutStep.php`)
+through the whole cycle.
 
 Two things to know:
 
-- **Types are unique within a kind.** Two classes in the same list claiming the same `type()` fail as soon as patterns
-  are loaded or validated.
+- **Types are unique.** Two classes in `steps` claiming the same `type()` fail as soon as patterns are loaded or
+  validated.
 - **The source check only knows the built-in fallbacks.** `checkSources()` treats `if_blank_source` and
-  `if_blank_text` as fallbacks for a missing column. A custom transform that supplies a fallback isn't counted.
+  `if_blank_text` as fallbacks for a missing column. A custom step that supplies a fallback isn't counted.
 
 ## Testing
 

@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom;
 
-use Dashworthy\Loom\Contracts\Check;
-use Dashworthy\Loom\Contracts\Conversion;
 use Dashworthy\Loom\Contracts\Step;
-use Dashworthy\Loom\Contracts\Transform;
 use Dashworthy\Loom\Data\FieldError;
 use Dashworthy\Loom\Data\MappedRow;
 use Dashworthy\Loom\Data\Row;
@@ -67,7 +64,7 @@ final readonly class Loom
         foreach ($field->pieces as $piece) {
             $value = $piece instanceof TextPiece
                 ? new Value($piece->text)
-                : $this->run($field->targetKey, $piece->transforms, $piece->conversions, $piece->checks, new Value($row->get($piece->sourceKey)), $row);
+                : $this->run($field->targetKey, $piece->flow, new Value($row->get($piece->sourceKey)), $row);
 
             if ($value instanceof FieldError) {
                 return $value;
@@ -76,36 +73,21 @@ final readonly class Loom
             $pieces[] = $value;
         }
 
-        return $this->run($field->targetKey, $field->transforms, $field->conversions, $field->checks, $this->join($field, $pieces), $row);
+        return $this->run($field->targetKey, $field->flow, $this->join($field, $pieces), $row);
     }
 
     /**
-     * Transforms, then conversions, then checks. A transform never fails; the first conversion or check that does
-     * stops the column.
+     * Runs a flow in order; the first step that fails stops the column.
      *
-     * @param list<Transform>  $transforms
-     * @param list<Conversion> $conversions
-     * @param list<Check>      $checks
+     * @param list<Step> $flow
      */
-    private function run(string $targetKey, array $transforms, array $conversions, array $checks, Value $value, Row $row): Value|FieldError
+    private function run(string $targetKey, array $flow, Value $value, Row $row): Value|FieldError
     {
-        foreach ($transforms as $transform) {
-            $value = $transform->transform($value, $row);
-        }
-
-        foreach ($conversions as $conversion) {
+        foreach ($flow as $step) {
             try {
-                $value = $conversion->convert($value, $row);
+                $value = $step->apply($value, $row);
             } catch (StepFailed $failure) {
-                return $this->failed($targetKey, $conversion, $failure);
-            }
-        }
-
-        foreach ($checks as $check) {
-            try {
-                $check->check($value, $row);
-            } catch (StepFailed $failure) {
-                return $this->failed($targetKey, $check, $failure);
+                return $this->failed($targetKey, $step, $failure);
             }
         }
 

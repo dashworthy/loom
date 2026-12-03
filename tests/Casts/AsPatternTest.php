@@ -4,7 +4,7 @@ use Dashworthy\Loom\Casts\AsPattern;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
-use Dashworthy\Loom\Transforms\TrimStep;
+use Dashworthy\Loom\Steps\TrimStep;
 use Illuminate\Database\Eloquent\Model;
 
 function castModel(): Model
@@ -13,7 +13,7 @@ function castModel(): Model
 }
 
 it('stores a pattern as its JSON', function() {
-    $pattern = new Pattern(fields: [new ColumnPattern(targetKey: 'name', pieces: [new SourcePiece(sourceKey: 'Name', transforms: [new TrimStep])])]);
+    $pattern = new Pattern(fields: [new ColumnPattern(targetKey: 'name', pieces: [new SourcePiece(sourceKey: 'Name', flow: [new TrimStep])])]);
 
     $stored = new AsPattern()->set(castModel(), 'pattern', $pattern, []);
 
@@ -21,7 +21,7 @@ it('stores a pattern as its JSON', function() {
 });
 
 it('loads the stored JSON back into the same pattern', function() {
-    $pattern = new Pattern(fields: [new ColumnPattern(targetKey: 'name', pieces: [new SourcePiece(sourceKey: 'Name', transforms: [new TrimStep])])]);
+    $pattern = new Pattern(fields: [new ColumnPattern(targetKey: 'name', pieces: [new SourcePiece(sourceKey: 'Name', flow: [new TrimStep])])]);
     $cast    = new AsPattern;
 
     expect($cast->get(castModel(), 'pattern', $cast->set(castModel(), 'pattern', $pattern, []), []))->toEqual($pattern);

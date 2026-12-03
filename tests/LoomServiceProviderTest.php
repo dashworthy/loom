@@ -1,6 +1,5 @@
 <?php
 
-use Dashworthy\Loom\Enums\StepKind;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
@@ -28,15 +27,17 @@ it('ships the default limits in its config file', function() {
     expect(config('loom.limits'))->toBe([
         'max_fields'      => 200,
         'max_pieces'      => 10,
-        'max_piece_steps' => 4,
-        'max_field_steps' => 6,
+        'max_piece_steps' => 8,
+        'max_field_steps' => 12,
         'max_map_pairs'   => 200,
         'max_text_length' => 255,
     ]);
 });
 
-it('ships the built-in steps in its config, by kind', function() {
-    expect(Pattern::stepTypes(StepKind::Transform))->toBe(['if_blank_source', 'if_blank_text', 'trim', 'collapse_spaces', 'upper', 'lower', 'title_case', 'replace', 'keep_digits', 'split_take', 'truncate', 'pad'])
-        ->and(Pattern::stepTypes(StepKind::Conversion))->toBe(['map', 'parse_number', 'format_number', 'parse_boolean', 'format_boolean', 'parse_date', 'format_date', 'parse_datetime', 'parse_time'])
-        ->and(Pattern::stepTypes(StepKind::Check))->toBe(['require', 'matches']);
+it('ships the built-in steps in its config', function() {
+    expect(Pattern::stepTypes())->toBe([
+        'if_blank_source', 'if_blank_text', 'trim', 'collapse_spaces', 'upper', 'lower', 'title_case', 'replace',
+        'keep_digits', 'split_take', 'truncate', 'pad', 'map', 'parse_number', 'format_number', 'parse_boolean',
+        'format_boolean', 'parse_date', 'format_date', 'parse_datetime', 'parse_time', 'require', 'matches', 'one_of',
+    ]);
 });

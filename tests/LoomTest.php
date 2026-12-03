@@ -1,40 +1,48 @@
 <?php
 
-use Dashworthy\Loom\Checks\MatchesStep;
-use Dashworthy\Loom\Checks\RequireStep;
-use Dashworthy\Loom\Conversions\MapStep;
-use Dashworthy\Loom\Conversions\ParseDateStep;
-use Dashworthy\Loom\Conversions\ParseNumberStep;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Enums\TextKind;
-use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
-use Dashworthy\Loom\Transforms\TrimStep;
-use Dashworthy\Loom\Transforms\UpperStep;
+use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\MatchesStep;
+use Dashworthy\Loom\Steps\OneOfStep;
+use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\ParseNumberStep;
+use Dashworthy\Loom\Steps\RequireStep;
+use Dashworthy\Loom\Steps\TrimStep;
+use Dashworthy\Loom\Steps\UpperStep;
 
-it('runs transforms, then conversions, then checks', function() {
+it('runs a flow in the order written', function() {
     $column = new ColumnPattern(
         targetKey: 'amount',
         pieces: [new SourcePiece(sourceKey: 'amount')],
-        transforms: [new TrimStep],
-        conversions: [new ParseNumberStep],
-        checks: [new RequireStep],
+        flow: [new TrimStep, new RequireStep, new ParseNumberStep],
     );
 
     expect(new Loom(pattern: new Pattern(fields: [$column]))->map(row: new Row(cells: ['amount' => '  1,234.50  ']))->values['amount'])
         ->toBe(1234.5);
 });
 
-it('stops a column at a failing conversion and keeps the failed input, so its checks never run', function() {
+it('lets a step change a value after a map, which a fixed order could not', function() {
+    $column = new ColumnPattern(
+        targetKey: 'status',
+        pieces: [new SourcePiece(sourceKey: 'status')],
+        flow: [new MapStep(pairs: ['Active' => 'a']), new OneOfStep(values: ['a', 'i']), new UpperStep],
+    );
+
+    expect(new Loom(pattern: new Pattern(fields: [$column]))->map(row: new Row(cells: ['status' => ' active ']))->values['status'])
+        ->toBe('A');
+});
+
+it('stops a column at the first failing step and keeps the failed input, so later steps never run', function() {
     $column = new ColumnPattern(
         targetKey: 'start',
         pieces: [new SourcePiece(sourceKey: 'start')],
-        conversions: [new ParseDateStep(format: DateFormat::MonthDayYear)],
-        checks: [new MatchesStep(kind: TextKind::Digits)],
+        flow: [new ParseDateStep(format: DateFormat::MonthDayYear), new MatchesStep(kind: TextKind::Digits)],
     );
 
     $mapped = new Loom(pattern: new Pattern(fields: [$column]))->map(row: new Row(cells: ['start' => '13/45/2024']));
@@ -46,7 +54,7 @@ it('stops a column at a failing conversion and keeps the failed input, so its ch
 });
 
 it('fails the column with a check, keeping the value it checked', function() {
-    $column = new ColumnPattern(targetKey: 'zip', pieces: [new SourcePiece(sourceKey: 'zip')], checks: [new MatchesStep(kind: TextKind::Digits, min: 5)]);
+    $column = new ColumnPattern(targetKey: 'zip', pieces: [new SourcePiece(sourceKey: 'zip')], flow: [new MatchesStep(kind: TextKind::Digits, min: 5)]);
 
     $mapped = new Loom(pattern: new Pattern(fields: [$column]))->map(row: new Row(cells: ['zip' => '9021']));
 
@@ -55,18 +63,18 @@ it('fails the column with a check, keeping the value it checked', function() {
         ->and($mapped->values['zip'])->toBe('9021');
 });
 
-it('fails the column when a piece conversion fails', function() {
-    $piece  = new SourcePiece(sourceKey: 'code', conversions: [new MapStep(pairs: ['AA' => 'Alpha'], unmatched: Unmatched::Fail)]);
+it('fails the column when a step on a piece fails', function() {
+    $piece  = new SourcePiece(sourceKey: 'code', flow: [new MapStep(pairs: ['AA' => 'Alpha']), new OneOfStep(values: ['Alpha'])]);
     $mapped = new Loom(pattern: new Pattern(fields: [new ColumnPattern(targetKey: 'code', pieces: [$piece])]))->map(row: new Row(cells: ['code' => 'ZZ']));
 
-    expect($mapped->errors['code']->stepType)->toBe('map')
+    expect($mapped->errors['code']->stepType)->toBe('one_of')
         ->and($mapped->errors['code']->message())->toBe('"ZZ" isn\'t in the list');
 });
 
 it('reports every bad column on the row', function() {
     $pattern = new Pattern(fields: [
-        new ColumnPattern(targetKey: 'start', pieces: [new SourcePiece(sourceKey: 'start')], conversions: [new ParseDateStep(format: DateFormat::YearMonthDay)]),
-        new ColumnPattern(targetKey: 'type', pieces: [new SourcePiece(sourceKey: 'type')], conversions: [new MapStep(pairs: ['AA' => 'Alpha'], unmatched: Unmatched::Fail)]),
+        new ColumnPattern(targetKey: 'start', pieces: [new SourcePiece(sourceKey: 'start')], flow: [new ParseDateStep(format: DateFormat::YearMonthDay)]),
+        new ColumnPattern(targetKey: 'type', pieces: [new SourcePiece(sourceKey: 'type')], flow: [new OneOfStep(values: ['AA'])]),
     ]);
 
     $mapped = new Loom(pattern: $pattern)->map(row: new Row(cells: ['start' => 'nope', 'type' => 'ZZ']));
@@ -77,8 +85,8 @@ it('reports every bad column on the row', function() {
 
 it('keeps mapping other columns after one fails', function() {
     $pattern = new Pattern(fields: [
-        new ColumnPattern(targetKey: 'start', pieces: [new SourcePiece(sourceKey: 'start')], conversions: [new ParseDateStep(format: DateFormat::YearMonthDay)]),
-        new ColumnPattern(targetKey: 'name', pieces: [new SourcePiece(sourceKey: 'name')], transforms: [new UpperStep]),
+        new ColumnPattern(targetKey: 'start', pieces: [new SourcePiece(sourceKey: 'start')], flow: [new ParseDateStep(format: DateFormat::YearMonthDay)]),
+        new ColumnPattern(targetKey: 'name', pieces: [new SourcePiece(sourceKey: 'name')], flow: [new UpperStep]),
     ]);
 
     $mapped = new Loom(pattern: $pattern)->map(row: new Row(cells: ['start' => 'nope', 'name' => 'ada']));
@@ -91,7 +99,7 @@ it('leaves the column label out of error messages', function() {
     $column = new ColumnPattern(
         targetKey: 'start_date',
         pieces: [new SourcePiece(sourceKey: 'start')],
-        conversions: [new ParseDateStep(format: DateFormat::YearMonthDay)],
+        flow: [new ParseDateStep(format: DateFormat::YearMonthDay)],
         label: 'Start date',
     );
 

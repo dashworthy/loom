@@ -6,9 +6,7 @@ use Dashworthy\Loom\Pattern\SourcePiece;
 it('has no steps of any kind, keeps text beside blanks and has no label unless told', function() {
     $column = new ColumnPattern(targetKey: 'name', pieces: [new SourcePiece(sourceKey: 'Name')]);
 
-    expect($column->transforms)->toBe([])
-        ->and($column->conversions)->toBe([])
-        ->and($column->checks)->toBe([])
+    expect($column->flow)->toBe([])
         ->and($column->dropTextNextToBlank)->toBeFalse()
         ->and($column->label)->toBeNull();
 });

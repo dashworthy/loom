@@ -1,9 +1,6 @@
 <?php
 
-use Dashworthy\Loom\Contracts\Check;
-use Dashworthy\Loom\Contracts\Conversion;
-use Dashworthy\Loom\Contracts\Transform;
-use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\LoomServiceProvider;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
@@ -51,9 +48,7 @@ arch('every class sits in a directory that holds only its kind')
             'Enums'       => UnitEnum::class,
             'Exceptions'  => Throwable::class,
             'Rules'       => ValidationRule::class,
-            'Transforms'  => Transform::class,
-            'Conversions' => Conversion::class,
-            'Checks'      => Check::class,
+            'Steps'       => Step::class,
             'Pattern',
             'Support',
             'Validation',
@@ -62,9 +57,9 @@ arch('every class sits in a directory that holds only its kind')
     )
     ->ignoring([Loom::class, LoomServiceProvider::class]);
 
-arch('every transform, conversion and check is named …Step')
+arch('every step is named …Step')
     ->expect('Dashworthy\Loom')
-    ->toUseDirectorySuffixes(['Transforms' => 'Step', 'Conversions' => 'Step', 'Checks' => 'Step'], beneath: 'Dashworthy\Loom');
+    ->toUseDirectorySuffixes(['Steps' => 'Step'], beneath: 'Dashworthy\Loom');
 
 it('keeps every interface in Contracts, every enum in Enums and every exception in Exceptions', function() {
     $files     = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../src', FilesystemIterator::SKIP_DOTS));
@@ -93,15 +88,6 @@ arch('every class has a test at the mirrored path')
     ->expect('Dashworthy\Loom')
     ->toHaveTests([__DIR__ . '/../src' => __DIR__]);
 
-arch('every transform is a Transform, and never fails')
-    ->expect('Dashworthy\Loom\Transforms')
-    ->toImplement(Transform::class)
-    ->not->toUse(StepFailed::class);
-
-arch('every conversion is a Conversion')
-    ->expect('Dashworthy\Loom\Conversions')
-    ->toImplement(Conversion::class);
-
-arch('every check is a Check')
-    ->expect('Dashworthy\Loom\Checks')
-    ->toImplement(Check::class);
+arch('every step is a Step')
+    ->expect('Dashworthy\Loom\Steps')
+    ->toImplement(Step::class);

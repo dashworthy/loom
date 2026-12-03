@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Support;
 
-use Dashworthy\Loom\Contracts\Transform;
+use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\SourceProblem;
 use Dashworthy\Loom\Enums\SourceProblemReason;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
-use Dashworthy\Loom\Transforms\IfBlankSourceStep;
-use Dashworthy\Loom\Transforms\IfBlankTextStep;
+use Dashworthy\Loom\Steps\IfBlankSourceStep;
+use Dashworthy\Loom\Steps\IfBlankTextStep;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -66,7 +66,7 @@ final readonly class SourceCheck
      */
     private function missingWithoutFallback(ColumnPattern $field): Collection
     {
-        if ($this->hasWorkingFallback($field->transforms)) {
+        if ($this->hasWorkingFallback($field->flow)) {
             /** @var Collection<int, string> $none */
             $none = new Collection;
 
@@ -74,9 +74,9 @@ final readonly class SourceCheck
         }
 
         return $this->sourcePieces($field)
-            ->reject(fn(SourcePiece $piece): bool => $this->hasWorkingFallback($piece->transforms))
-            ->flatMap(fn(SourcePiece $piece): Collection => $this->ifBlankSources($piece->transforms)->prepend($piece->sourceKey))
-            ->concat($this->ifBlankSources($field->transforms))
+            ->reject(fn(SourcePiece $piece): bool => $this->hasWorkingFallback($piece->flow))
+            ->flatMap(fn(SourcePiece $piece): Collection => $this->ifBlankSources($piece->flow)->prepend($piece->sourceKey))
+            ->concat($this->ifBlankSources($field->flow))
             ->reject(fn(string $source): bool => isset($this->available[$source]))
             ->unique()
             ->values();
@@ -88,18 +88,18 @@ final readonly class SourceCheck
     private function canProduceValue(ColumnPattern $field): bool
     {
         return $this->referencedSources($field)->contains(fn(string $source): bool => isset($this->available[$source]))
-            || $this->allTransforms($field)->contains(fn(Transform $step): bool => $step instanceof IfBlankTextStep)
+            || $this->allSteps($field)->contains(fn(Step $step): bool => $step instanceof IfBlankTextStep)
             || collect($field->pieces)->contains(fn(SourcePiece|TextPiece $piece, int $index): bool => $piece instanceof TextPiece
                 && Str::trim($piece->text) !== ''
                 && (!$field->dropTextNextToBlank || !$this->isNextToSourcePiece($field, $index)));
     }
 
     /**
-     * @param list<Transform> $steps
+     * @param list<Step> $steps
      */
     private function hasWorkingFallback(array $steps): bool
     {
-        return collect($steps)->contains(fn(Transform $step): bool => $step instanceof IfBlankTextStep
+        return collect($steps)->contains(fn(Step $step): bool => $step instanceof IfBlankTextStep
             || ($step instanceof IfBlankSourceStep && isset($this->available[$step->sourceKey])));
     }
 
@@ -112,7 +112,7 @@ final readonly class SourceCheck
     }
 
     /**
-     * @param array<int, Transform> $steps
+     * @param array<int, Step> $steps
      *
      * @return Collection<int, string>
      */
@@ -131,17 +131,17 @@ final readonly class SourceCheck
     {
         return $this->sourcePieces($field)
             ->map(fn(SourcePiece $piece): string => $piece->sourceKey)
-            ->concat($this->ifBlankSources($this->allTransforms($field)->all()));
+            ->concat($this->ifBlankSources($this->allSteps($field)->all()));
     }
 
     /**
-     * @return Collection<int, Transform>
+     * @return Collection<int, Step>
      */
-    private function allTransforms(ColumnPattern $field): Collection
+    private function allSteps(ColumnPattern $field): Collection
     {
         return $this->sourcePieces($field)
-            ->flatMap(fn(SourcePiece $piece): array => $piece->transforms)
-            ->concat($field->transforms)
+            ->flatMap(fn(SourcePiece $piece): array => $piece->flow)
+            ->concat($field->flow)
             ->values();
     }
 

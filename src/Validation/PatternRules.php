@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Validation;
 
-use Dashworthy\Loom\Enums\StepKind;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Rules\KnownTarget;
 use Dashworthy\Loom\Rules\NonEmptyText;
@@ -75,20 +74,16 @@ final readonly class PatternRules
     }
 
     /**
-     * The step types this pattern may use, of any kind, from those in config/loom.php.
+     * The step types this pattern may use, from those in config('loom.steps').
      *
      * @param list<string> $types
      *
-     * @throws InvalidArgumentException when a type isn't a transform, conversion or check in config/loom.php
+     * @throws InvalidArgumentException when a type isn't in config('loom.steps')
      */
     public function steps(array $types): self
     {
         foreach ($types as $type) {
-            $known = array_filter(StepKind::cases(), fn(StepKind $kind): bool => in_array($type, Pattern::stepTypes($kind), true));
-
-            if ($known === []) {
-                throw new InvalidArgumentException(sprintf('Unknown step type "%s"', $type));
-            }
+            Pattern::stepClass($type);
         }
 
         return new self($this->pattern, $this->prefix, $this->targets, $this->required, $types);
@@ -113,21 +108,19 @@ final readonly class PatternRules
             "{$at}fields.*.pieces.*.text"           => ["exclude_unless:{$at}fields.*.pieces.*.type,text", new NonEmptyText($text)],
         ];
 
-        foreach (StepKind::cases() as $kind) {
-            $types = ['required', 'string', Rule::in($this->allowed($kind))];
+        $steps = ['required', 'string', Rule::in($this->allowed())];
 
-            $rules["{$at}fields.*.pieces.*.{$kind->value}"]        = ["exclude_unless:{$at}fields.*.pieces.*.type,source", 'array', 'max:' . Limits::get('max_piece_steps')];
-            $rules["{$at}fields.*.pieces.*.{$kind->value}.*.type"] = $types;
-            $rules["{$at}fields.*.{$kind->value}"]                 = ['array', 'max:' . Limits::get('max_field_steps')];
-            $rules["{$at}fields.*.{$kind->value}.*.type"]          = $types;
-        }
+        $rules["{$at}fields.*.pieces.*.flow"]        = ["exclude_unless:{$at}fields.*.pieces.*.type,source", 'array', 'max:' . Limits::get('max_piece_steps')];
+        $rules["{$at}fields.*.pieces.*.flow.*.step"] = $steps;
+        $rules["{$at}fields.*.flow"]                 = ['array', 'max:' . Limits::get('max_field_steps')];
+        $rules["{$at}fields.*.flow.*.step"]          = $steps;
 
         if ($this->prefix !== null) {
             $rules = [$this->prefix => ['required', 'array'], ...$rules];
         }
 
-        foreach ($this->stepsInPattern() as $path => [$kind, $type]) {
-            foreach (Pattern::stepClass($kind, $type)::rules() as $setting => $settingRules) {
+        foreach ($this->stepsInPattern() as $path => $type) {
+            foreach (Pattern::stepClass($type)::rules() as $setting => $settingRules) {
                 $rules["{$at}{$path}.{$setting}"] = $settingRules;
             }
         }
@@ -152,25 +145,26 @@ final readonly class PatternRules
     }
 
     /**
-     * The types of one kind this pattern may use.
+     * The step types this pattern may use.
      *
      * @return list<string>
      */
-    private function allowed(StepKind $kind): array
+    private function allowed(): array
     {
-        $types = Pattern::stepTypes($kind);
+        $types = Pattern::stepTypes();
 
         return $this->steps === null ? $types : array_values(array_intersect($types, $this->steps));
     }
 
     /**
-     * Every step in the pattern whose type may be used here, by its dotted path within the pattern.
+     * Every flow entry in the pattern whose step may be used here, by its dotted path within the pattern.
      *
-     * @return array<string, array{StepKind, string}>
+     * @return array<string, string>
      */
     private function stepsInPattern(): array
     {
-        $found = [];
+        $allowed = $this->allowed();
+        $found   = [];
 
         foreach ($this->arrayAt($this->pattern, 'fields') as $f => $column) {
             $holders = ["fields.{$f}" => $column];
@@ -182,15 +176,11 @@ final readonly class PatternRules
             }
 
             foreach ($holders as $path => $holder) {
-                foreach (StepKind::cases() as $kind) {
-                    $allowed = $this->allowed($kind);
+                foreach ($this->arrayAt($holder, 'flow') as $s => $entry) {
+                    $type = is_array($entry) ? ($entry['step'] ?? null) : null;
 
-                    foreach ($this->arrayAt($holder, $kind->value) as $s => $step) {
-                        $type = is_array($step) ? ($step['type'] ?? null) : null;
-
-                        if (is_string($type) && in_array($type, $allowed, true)) {
-                            $found["{$path}.{$kind->value}.{$s}"] = [$kind, $type];
-                        }
+                    if (is_string($type) && in_array($type, $allowed, true)) {
+                        $found["{$path}.flow.{$s}"] = $type;
                     }
                 }
             }
