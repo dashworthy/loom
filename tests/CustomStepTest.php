@@ -21,7 +21,7 @@ beforeEach(function() {
 });
 
 it('validates a registered custom step with the rules it declares', function() {
-    $rules = fn(array $data) => app(PatternRules::class)->rules($data);
+    $rules = fn(array $data) => PatternRules::for($data)->toArray();
 
     expect(Validator::make(shoutPattern(2), $rules(shoutPattern(2)))->passes())->toBeTrue()
         ->and(array_keys(Validator::make(shoutPattern(9), $rules(shoutPattern(9)))->errors()->messages()))->toBe(['fields.0.steps.1.times']);

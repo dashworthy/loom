@@ -5,46 +5,122 @@ declare(strict_types=1);
 namespace Dashworthy\Loom\Validation;
 
 use Dashworthy\Loom\Pattern\Pattern;
+use Dashworthy\Loom\Rules\KnownTarget;
 use Dashworthy\Loom\Rules\NonEmptyText;
+use Dashworthy\Loom\Rules\RequiredTargets;
 use Dashworthy\Loom\Support\Limits;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 /**
- * Laravel validation rules for a stored pattern's JSON: its shape, the limits in config/loom.php, and each step's
- * settings as that step's own rules() describe them. Which target keys exist, and whether every required one is
- * mapped, is the consumer's to add.
+ * Laravel validation rules for a stored pattern. The package checks the pattern's shape, its limits and each step's
+ * settings; the app adds its own policy as values, and the builder turns them into rules:
+ *
+ *     PatternRules::for($this->input('pattern'))
+ *         ->at('pattern')
+ *         ->targets(['name', 'email'])
+ *         ->require(['name'])
+ *         ->toArray();
  */
 final readonly class PatternRules
 {
     /**
-     * @param array<array-key, mixed> $data the input being validated, so each step is checked by its own type's rules
+     * @param ?list<string> $targets
+     * @param list<string>  $required
+     * @param ?list<string> $steps
+     */
+    private function __construct(
+        private mixed $pattern,
+        private ?string $prefix = null,
+        private ?array $targets = null,
+        private array $required = [],
+        private ?array $steps = null,
+    ) {}
+
+    /**
+     * @param mixed $pattern the pattern being validated, so each step is checked by its own type's rules
+     */
+    public static function for(mixed $pattern): self
+    {
+        return new self($pattern);
+    }
+
+    /**
+     * Where the pattern sits in the data being validated, e.g. 'pattern' for {"pattern": {"fields": [...]}}.
+     */
+    public function at(string $prefix): self
+    {
+        return new self($this->pattern, $prefix, $this->targets, $this->required, $this->steps);
+    }
+
+    /**
+     * The only target keys a column may use.
      *
+     * @param list<string> $keys
+     */
+    public function targets(array $keys): self
+    {
+        return new self($this->pattern, $this->prefix, $keys, $this->required, $this->steps);
+    }
+
+    /**
+     * Target keys that must each have a column.
+     *
+     * @param list<string> $keys
+     */
+    public function require(array $keys): self
+    {
+        return new self($this->pattern, $this->prefix, $this->targets, $keys, $this->steps);
+    }
+
+    /**
+     * The step types this pattern may use, from those in config('loom.steps').
+     *
+     * @param list<string> $types
+     *
+     * @throws InvalidArgumentException when a type isn't in config('loom.steps')
+     */
+    public function steps(array $types): self
+    {
+        foreach ($types as $type) {
+            Pattern::stepClass($type);
+        }
+
+        return new self($this->pattern, $this->prefix, $this->targets, $this->required, $types);
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    public function rules(array $data): array
+    public function toArray(): array
     {
+        $at    = $this->prefix === null ? '' : "{$this->prefix}.";
         $text  = Limits::get('max_text_length');
-        $types = ['required', 'string', Rule::in(Pattern::stepTypes())];
+        $types = ['required', 'string', Rule::in($this->steps ?? Pattern::stepTypes())];
 
         $rules = [
-            'fields'                           => ['present', 'array', 'max:' . Limits::get('max_fields')],
-            'fields.*'                         => ['array'],
-            'fields.*.target_key'              => ['required', 'string', 'distinct'],
-            'fields.*.label'                   => ['nullable', 'string', "max:{$text}"],
-            'fields.*.drop_text_next_to_blank' => ['boolean'],
-            'fields.*.pieces'                  => ['required', 'array', 'max:' . Limits::get('max_pieces')],
-            'fields.*.pieces.*.type'           => ['required', Rule::in(['source', 'text'])],
-            'fields.*.pieces.*.source_key'     => ['exclude_unless:fields.*.pieces.*.type,source', 'required', 'string', "max:{$text}"],
-            'fields.*.pieces.*.text'           => ['exclude_unless:fields.*.pieces.*.type,text', new NonEmptyText($text)],
-            'fields.*.pieces.*.steps'          => ['exclude_unless:fields.*.pieces.*.type,source', 'array', 'max:' . Limits::get('max_piece_steps')],
-            'fields.*.pieces.*.steps.*.type'   => $types,
-            'fields.*.steps'                   => ['array', 'max:' . Limits::get('max_field_steps')],
-            'fields.*.steps.*.type'            => $types,
+            "{$at}fields"                           => ['present', 'array', 'max:' . Limits::get('max_fields'), ...$this->requiredTargets()],
+            "{$at}fields.*"                         => ['array'],
+            "{$at}fields.*.target_key"              => ['required', 'string', 'distinct', ...$this->knownTarget()],
+            "{$at}fields.*.label"                   => ['nullable', 'string', "max:{$text}"],
+            "{$at}fields.*.drop_text_next_to_blank" => ['boolean'],
+            "{$at}fields.*.pieces"                  => ['required', 'array', 'max:' . Limits::get('max_pieces')],
+            "{$at}fields.*.pieces.*.type"           => ['required', Rule::in(['source', 'text'])],
+            "{$at}fields.*.pieces.*.source_key"     => ["exclude_unless:{$at}fields.*.pieces.*.type,source", 'required', 'string', "max:{$text}"],
+            "{$at}fields.*.pieces.*.text"           => ["exclude_unless:{$at}fields.*.pieces.*.type,text", new NonEmptyText($text)],
+            "{$at}fields.*.pieces.*.steps"          => ["exclude_unless:{$at}fields.*.pieces.*.type,source", 'array', 'max:' . Limits::get('max_piece_steps')],
+            "{$at}fields.*.pieces.*.steps.*.type"   => $types,
+            "{$at}fields.*.steps"                   => ['array', 'max:' . Limits::get('max_field_steps')],
+            "{$at}fields.*.steps.*.type"            => $types,
         ];
 
-        foreach ($this->stepsIn($data) as $path => $type) {
+        if ($this->prefix !== null) {
+            $rules = [$this->prefix => ['required', 'array'], ...$rules];
+        }
+
+        foreach ($this->stepsInPattern() as $path => $type) {
             foreach (Pattern::stepClass($type)::rules() as $setting => $settingRules) {
-                $rules["{$path}.{$setting}"] = $settingRules;
+                $rules["{$at}{$path}.{$setting}"] = $settingRules;
             }
         }
 
@@ -52,17 +128,32 @@ final readonly class PatternRules
     }
 
     /**
-     * Every registered step in the data, by its dotted path.
-     *
-     * @param array<array-key, mixed> $data
+     * @return list<KnownTarget>
+     */
+    private function knownTarget(): array
+    {
+        return $this->targets === null ? [] : [new KnownTarget($this->targets)];
+    }
+
+    /**
+     * @return list<RequiredTargets>
+     */
+    private function requiredTargets(): array
+    {
+        return $this->required === [] ? [] : [new RequiredTargets($this->required)];
+    }
+
+    /**
+     * Every step in the pattern whose type may be used here, by its dotted path within the pattern.
      *
      * @return array<string, string>
      */
-    private function stepsIn(array $data): array
+    private function stepsInPattern(): array
     {
-        $found = [];
+        $allowed = $this->steps ?? Pattern::stepTypes();
+        $found   = [];
 
-        foreach ($this->arrayAt($data, 'fields') as $f => $column) {
+        foreach ($this->arrayAt($this->pattern, 'fields') as $f => $column) {
             $lists = ["fields.{$f}.steps" => $this->arrayAt($column, 'steps')];
 
             foreach ($this->arrayAt($column, 'pieces') as $p => $piece) {
@@ -75,7 +166,7 @@ final readonly class PatternRules
                 foreach ($steps as $s => $step) {
                     $type = is_array($step) ? ($step['type'] ?? null) : null;
 
-                    if (is_string($type) && in_array($type, Pattern::stepTypes(), true)) {
+                    if (is_string($type) && in_array($type, $allowed, true)) {
                         $found["{$path}.{$s}"] = $type;
                     }
                 }

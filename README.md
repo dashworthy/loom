@@ -124,14 +124,14 @@ A pattern is stored as JSON in snake_case keys:
 }]}
 ```
 
-`PatternRules::rules($data)` gives Laravel validation rules for that JSON. It takes the data being validated, so each
-step is checked by its own type's rules:
+`PatternRules::for($pattern)->toArray()` gives Laravel validation rules for that JSON. It takes the pattern being
+validated, so each step is checked by its own type's rules:
 
 ```php
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Validation\PatternRules;
 
-$rules   = app(PatternRules::class)->rules(data: $input);
+$rules   = PatternRules::for($input)->toArray();
 $json    = Validator::make(data: $input, rules: $rules)->validate();
 $pattern = Pattern::fromArray(json: $json);
 ```
@@ -143,8 +143,16 @@ The rules check the pattern's own shape:
 - **Text:** empty or overlong text, source keys and labels. A lone space is a valid separator.
 - **Step settings:** each step's `rules()`, such as a valid `date_format`, or a map with no repeated from-value.
 
-What your app allows is yours to add next to them: which target keys exist, and whether every required one must be
-mapped. See the form request under [Saving patterns to the database](#saving-patterns-to-the-database).
+What your app allows, you add as values, and the builder turns them into rules:
+
+| Method | Adds |
+|---|---|
+| `at('pattern')` | the pattern sits under that key in the request; every rule and error path is prefixed with it |
+| `targets(['name', 'email'])` | a column's target key must be one of these (`Rules\KnownTarget`) |
+| `require(['name'])` | each of these must have a column (`Rules\RequiredTargets`), naming every one that's missing |
+| `steps(['trim', 'map'])` | only these step types may be used here |
+
+Their messages are translatable under `loom::validation`.
 
 Errors come back on dotted paths such as `fields.0.pieces.1.source_key`. `$pattern->toArray()` turns a `Pattern`
 back into the same JSON (`Pattern` is `Arrayable`).
@@ -265,44 +273,35 @@ final class ColumnMapping extends Model
 }
 ```
 
-**A form request** that adds your app's rules (which target keys exist, which must be mapped) to the package's:
+**A form request** that takes the mapping's name and its pattern, with your app's columns:
 
 ```php
-use Closure;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 final class StoreColumnMappingRequest extends FormRequest
 {
-    private const array COLUMNS  = ['name', 'email', 'starts_on'];
-    private const array REQUIRED = ['name', 'email'];
-
     public function rules(): array
     {
-        $rules = app(PatternRules::class)->rules(data: $this->all());
+        return [
+            'name' => ['required', 'string', 'max:255'],
 
-        $rules['name']                  = ['required', 'string', 'max:255'];
-        $rules['fields.*.target_key'][] = Rule::in(self::COLUMNS);
-        $rules['fields'][]              = function (string $attribute, mixed $fields, Closure $fail) {
-            $mapped = collect($fields)->pluck('target_key');
-
-            collect(self::REQUIRED)->diff($mapped)->each(fn (string $key) => $fail("{$key} must be mapped"));
-        };
-
-        return $rules;
+            ...PatternRules::for($this->input('pattern'))
+                ->at('pattern')
+                ->targets(['name', 'email', 'starts_on'])
+                ->require(['name', 'email'])
+                ->toArray(),
+        ];
     }
 }
 ```
-
-Append to the package's rules rather than replacing them, so its limits and checks for `fields` stay in force.
 
 **Saving and loading:**
 
 ```php
 $mapping = ColumnMapping::create([
     'name'    => $request->validated('name'),
-    'pattern' => Pattern::fromArray(json: $request->safe()->only('fields')),
+    'pattern' => Pattern::fromArray(json: $request->validated('pattern')),
 ]);
 
 $loom   = new Loom(pattern: ColumnMapping::find($mapping->id)->pattern);

@@ -7,7 +7,7 @@ function patternErrors(array $fields): array
 {
     $data = ['fields' => $fields];
 
-    return array_keys(Validator::make($data, app(PatternRules::class)->rules($data))->errors()->messages());
+    return array_keys(Validator::make($data, PatternRules::for($data)->toArray())->errors()->messages());
 }
 
 function jsonField(string $key = 'name', ?array $pieces = null, array $steps = [], ?string $label = null): array
@@ -113,4 +113,51 @@ it('rejects a step type nobody registered, and an unknown date format', function
 
 it('rejects an unknown piece type', function() {
     expect(patternErrors([jsonField(pieces: [['type' => 'formula', 'text' => '=1+1']])]))->toBe(['fields.0.pieces.0.type']);
+});
+
+function requestErrors(array $request, Closure $build): array
+{
+    return Validator::make($request, $build(PatternRules::for($request['pattern'] ?? null))->toArray())->errors()->messages();
+}
+
+it('validates a pattern nested under a request key', function() {
+    $request = ['pattern' => ['fields' => [jsonField(pieces: [jsonText('')])]]];
+
+    expect(array_keys(requestErrors($request, fn(PatternRules $rules) => $rules->at('pattern'))))->toBe(['pattern.fields.0.pieces.0.text']);
+});
+
+it('requires the nested pattern to be there', function() {
+    expect(array_keys(requestErrors([], fn(PatternRules $rules) => $rules->at('pattern'))))->toContain('pattern');
+});
+
+it('rejects a target key the app does not allow', function() {
+    $request = ['pattern' => ['fields' => [jsonField('name'), jsonField('phone')]]];
+
+    expect(requestErrors($request, fn(PatternRules $rules) => $rules->at('pattern')->targets(['name', 'email'])))
+        ->toBe(['pattern.fields.1.target_key' => ['"phone" isn\'t a column you can map to']]);
+});
+
+it('names every required column that is not mapped', function() {
+    $request = ['pattern' => ['fields' => [jsonField('notes')]]];
+
+    expect(requestErrors($request, fn(PatternRules $rules) => $rules->at('pattern')->require(['name', 'email'])))
+        ->toBe(['pattern.fields' => ['"name" must be mapped', '"email" must be mapped']]);
+});
+
+it('limits the step types for one form', function() {
+    $request = ['pattern' => ['fields' => [jsonField(steps: [['type' => 'trim'], ['type' => 'parse_date', 'date_format' => 'm/d/Y']])]]];
+
+    expect(array_keys(requestErrors($request, fn(PatternRules $rules) => $rules->at('pattern')->steps(['trim', 'map']))))
+        ->toBe(['pattern.fields.0.steps.1.type']);
+});
+
+it('refuses to limit to a step type that is not in config', function() {
+    PatternRules::for([])->steps(['shout']);
+})->throws(InvalidArgumentException::class, 'Unknown step type "shout"');
+
+it('accepts a valid nested pattern with every option set', function() {
+    $request = ['pattern' => ['fields' => [jsonField('name', pieces: [jsonSource('First'), jsonText(' '), jsonSource('Last')]), jsonField('email')]]];
+
+    expect(requestErrors($request, fn(PatternRules $rules) => $rules->at('pattern')->targets(['name', 'email'])->require(['name'])->steps(['trim'])))
+        ->toBe([]);
 });

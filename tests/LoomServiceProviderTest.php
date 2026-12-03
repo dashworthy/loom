@@ -8,7 +8,7 @@ function piecesErrors(int $pieces): array
 {
     $data = ['fields' => [['target_key' => 'name', 'pieces' => array_fill(0, $pieces, ['type' => 'text', 'text' => 'x']), 'steps' => []]]];
 
-    return array_keys(Validator::make($data, app(PatternRules::class)->rules($data))->errors()->messages());
+    return array_keys(Validator::make($data, PatternRules::for($data)->toArray())->errors()->messages());
 }
 
 it('enforces the configured limits', function() {
