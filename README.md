@@ -30,7 +30,8 @@ A pattern is a list of **column patterns**, one per target key, in output order.
    bools become `1` or `0`, dates become `Y-m-d`, and an Excel time of day becomes `H:i:s`.
 4. runs the field's **steps** on the joined value.
 
-The first failing step stops that field. The other fields still run. The built-in steps, by `type` and settings:
+The first failing step stops that field. The other fields still run. The built-in steps, by `type` and settings
+(each one, with before and after examples, is under [Steps](#steps)):
 
 | Group | Step | Settings | Does |
 |---|---|---|---|
@@ -200,6 +201,316 @@ Their messages are translatable under `loom::validation`.
 
 Errors come back on dotted paths such as `fields.0.pieces.1.source_key`. `$pattern->toArray()` turns a `Pattern`
 back into the same JSON (`Pattern` is `Arrayable`).
+
+## Steps
+
+Every built-in step with its settings, and what it does to a value. Text is in quotes, numbers and true/false are
+bare, a date is written as it would print, and **fails** shows the error the column reports.
+
+### Fallbacks
+
+#### `if_blank_source`
+
+```json
+{"type": "if_blank_source", "source_key": "Phone"}
+```
+
+| Before | After |
+|---|---|
+| blank (the row's `Phone` is `"555-0199"`) | `"555-0199"` |
+| `"555-0101"` | `"555-0101"` |
+
+#### `if_blank_text`
+
+```json
+{"type": "if_blank_text", "text": "Unknown"}
+```
+
+| Before | After |
+|---|---|
+| blank | `"Unknown"` |
+| `"Ada"` | `"Ada"` |
+
+### Text
+
+#### `trim`
+
+```json
+{"type": "trim"}
+```
+
+| Before | After |
+|---|---|
+| `"  Ada  "` | `"Ada"` |
+| `"   "` | blank |
+| `42` | `42` |
+
+#### `collapse_spaces`
+
+```json
+{"type": "collapse_spaces"}
+```
+
+| Before | After |
+|---|---|
+| `"12  Main    St"` | `"12 Main St"` |
+| `"North⇥⇥Street"` (two tabs) | `"North Street"` |
+
+#### `upper` and `lower`
+
+```json
+{"type": "upper"}
+```
+
+| Step | Before | After |
+|---|---|---|
+| `upper` | `"élan"` | `"ÉLAN"` |
+| `lower` | `"ÉLAN"` | `"élan"` |
+| either | `42` | `42` |
+
+#### `title_case`
+
+```json
+{"type": "title_case"}
+```
+
+| Before | After |
+|---|---|
+| `"ada LOVELACE"` | `"Ada Lovelace"` |
+| `"ronald mcdonald"` | `"Ronald McDonald"` |
+| `"shaquille o'neal"` | `"Shaquille O'Neal"` |
+| `"mary-jane watson"` | `"Mary-Jane Watson"` |
+| `"po box 12"` | `"PO Box 12"` |
+
+#### `replace`
+
+```json
+{"type": "replace", "find": " Ltd.", "with": "", "ignore_case": false}
+```
+
+| Settings | Before | After |
+|---|---|---|
+| find `" Ltd."`, with `""` | `"ACME Ltd."` | `"ACME"` |
+| find `"street"`, with `"St"`, ignore case | `"Main STREET"` | `"Main St"` |
+| find `"."`, with `"-"` | `"a.b.c"` | `"a-b-c"` |
+| find `"N/A"`, with `""` | `"N/A"` | blank |
+
+Plain text only, never a regular expression.
+
+#### `keep_digits`
+
+```json
+{"type": "keep_digits"}
+```
+
+| Before | After |
+|---|---|
+| `"+1 (555) 010-0199"` | `"15550100199"` |
+| `12345` | `"12345"` |
+| `"none"` | blank |
+
+### Shape
+
+#### `split_take`
+
+```json
+{"type": "split_take", "delimiter": ",", "part": 2, "trim": true}
+```
+
+| Settings | Before | After |
+|---|---|---|
+| `","`, part 2 | `"Smith, John"` | `"John"` |
+| `","`, part 1 | `"Smith, John"` | `"Smith"` |
+| `"/"`, part -1 (last) | `"a/b/c"` | `"c"` |
+| `","`, part 2, trim off | `"Smith, John"` | `" John"` |
+| `","`, part 2 | `"Smith"` | blank |
+
+#### `truncate`
+
+```json
+{"type": "truncate", "length": 4}
+```
+
+| Before | After |
+|---|---|
+| `"Crème brûlée"` | `"Crèm"` |
+| `"Ada"` | `"Ada"` |
+
+#### `pad`
+
+```json
+{"type": "pad", "length": 5, "with": "0", "side": "left"}
+```
+
+| Settings | Before | After |
+|---|---|---|
+| length 5 | `42` | `"00042"` |
+| length 6, with `"."`, right | `"ab"` | `"ab...."` |
+| length 2 | `"12345"` | `"12345"` |
+
+#### `map`
+
+```json
+{"type": "map", "unmatched": "fail", "pairs": [{"from": "Active", "to": "A"}, {"from": "Inactive", "to": "I"}]}
+```
+
+| Unmatched | Before | After |
+|---|---|---|
+| any | `" active "` | `"A"` (ignores case and surrounding spaces) |
+| `keep` | `"ZZ"` | `"ZZ"` |
+| `blank` | `"ZZ"` | blank |
+| `fail` | `"ZZ"` | **fails:** `"ZZ" isn't in the list` |
+| any | blank | blank |
+
+### Numbers
+
+#### `parse_number`
+
+```json
+{"type": "parse_number", "decimal": ".", "strip_currency": true}
+```
+
+| Settings | Before | After |
+|---|---|---|
+| defaults | `"1,234.50"` | `1234.5` |
+| defaults | `"$12"` | `12` |
+| defaults | `"(45)"` | `-45` |
+| defaults | `"12%"` | `0.12` |
+| decimal `","` | `"1.234,50"` | `1234.5` |
+| strip currency off | `"$12"` | **fails:** `"$12" isn't a number` |
+| defaults | `"twelve"` | **fails:** `"twelve" isn't a number` |
+
+#### `format_number`
+
+```json
+{"type": "format_number", "decimals": 2, "decimal": ".", "thousands": true}
+```
+
+| Settings | Before | After |
+|---|---|---|
+| 2 decimals | `1234.5` | `"1234.50"` |
+| 2 decimals, thousands | `1234.5` | `"1,234.50"` |
+| 1 decimal, decimal `","`, thousands | `1234.5` | `"1.234,5"` |
+| 0 decimals | `"42"` | `"42"` |
+| any | `"lots"` | **fails:** `"lots" isn't a number` |
+
+### Yes and no
+
+#### `parse_boolean`
+
+```json
+{"type": "parse_boolean", "blank_is_false": false}
+```
+
+| Before | After |
+|---|---|
+| `"Yes"`, `"y"`, `"TRUE"`, `"1"`, `"x"`, `1` | `true` |
+| `"No"`, `"n"`, `"false"`, `"0"`, `0` | `false` |
+| blank | blank (or `false` with `blank_is_false`) |
+| `"maybe"` | **fails:** `"maybe" isn't yes or no` |
+
+#### `format_boolean`
+
+```json
+{"type": "format_boolean", "true": "Y", "false": "N"}
+```
+
+| Before | After |
+|---|---|
+| `true` or `1` | `"Y"` |
+| `false` or `"0"` | `"N"` |
+| `"maybe"` | **fails:** `"maybe" isn't yes or no` |
+
+### Dates and times
+
+#### `parse_date`
+
+```json
+{"type": "parse_date", "date_format": "d/m/Y"}
+```
+
+| Format | Before | After |
+|---|---|---|
+| `d/m/Y` | `"05/03/2024"` | 2024-03-05 (a date) |
+| `m/d/Y` | `"13/45/2024"` | **fails:** `"13/45/2024" isn't a MM/DD/YYYY date` |
+| `m/d/Y` | `"03/05/24"` | **fails:** `"03/05/24" isn't a MM/DD/YYYY date` |
+| any | a date cell | the same date |
+
+Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
+
+#### `format_date`
+
+```json
+{"type": "format_date", "date_format": "m/d/Y"}
+```
+
+| Before | After |
+|---|---|
+| 2024-03-05 (a date) | `"03/05/2024"` |
+| `"2024-03-05 10:15:00"` (database text) | `"03/05/2024"` |
+| `"soon"` | **fails:** `"soon" isn't a date` |
+
+#### `parse_datetime`
+
+```json
+{"type": "parse_datetime", "datetime_format": "m/d/Y g:i A"}
+```
+
+| Format | Before | After |
+|---|---|---|
+| `m/d/Y g:i A` | `"03/05/2024 2:30 PM"` | 2024-03-05 14:30 |
+| `Y-m-d\TH:i:s` | `"2024-03-05T14:30:00"` | 2024-03-05 14:30 |
+| `m/d/Y H:i` | `"13/45/2024 14:30"` | **fails:** `"13/45/2024 14:30" isn't a MM/DD/YYYY HH:MM date and time` |
+
+Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
+
+#### `parse_time`
+
+```json
+{"type": "parse_time", "time_format": "g:i A"}
+```
+
+| Format | Before | After |
+|---|---|---|
+| `g:i A` | `"2:30 PM"` | 14:30:00 (a time of day) |
+| `H:i:s` | `"14:30:05"` | 14:30:05 |
+| any | 2024-03-05 09:45 (a date and time) | 09:45:00 |
+| `H:i` | `"25:99"` | **fails:** `"25:99" isn't a HH:MM time` |
+
+Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
+
+### Checks
+
+These never change a value. They pass it through, or fail the column.
+
+#### `require`
+
+```json
+{"type": "require"}
+```
+
+| Before | After |
+|---|---|
+| `"0"` | `"0"` |
+| blank | **fails:** `A value is required` |
+
+#### `matches`
+
+```json
+{"type": "matches", "kind": "digits", "min": 5, "max": 5}
+```
+
+| Settings | Before | After |
+|---|---|---|
+| digits, exactly 5 | `"02139"` | `"02139"` |
+| digits, exactly 5 | `"9021"` | **fails:** `"9021" must be at least 5 characters` |
+| digits, exactly 5 | `"ABC12"` | **fails:** `"ABC12" must be digits only` |
+| letters | `"Zoë"` | `"Zoë"` |
+| letters | `"Ada1"` | **fails:** `"Ada1" must be letters only` |
+| alphanumeric | `"A-1"` | **fails:** `"A-1" must be letters and digits only` |
+| email | `"ada@"` | **fails:** `"ada@" isn't an email address` |
+| any | blank | blank (put `require` first to reject blanks) |
+
 
 ## Writing your own step
 
