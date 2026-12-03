@@ -15,7 +15,7 @@ pattern limits:
 php artisan vendor:publish --tag=loom-config
 ```
 
-`config/loom.php` holds `steps`, the step classes a stored pattern may use (the built-in eight, listed in full, plus
+`config/loom.php` holds `steps`, the step classes a stored pattern may use (every built-in step, listed in full, plus
 any you add),
 and `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`, `max_map_pairs` and
 `max_text_length`. `PatternRules` reads both.
@@ -30,9 +30,36 @@ A pattern is a list of **column patterns**, one per target key, in output order.
    bools become `1` or `0`, dates become `Y-m-d`, and an Excel time of day becomes `H:i:s`.
 4. runs the field's **steps** on the joined value.
 
-The steps are `IfBlankSourceStep`, `IfBlankTextStep`, `TrimStep`, `UpperStep`, `LowerStep`, `ParseDateStep` (text →
-date), `FormatDateStep` (date → text) and `MapStep` (a list of pairs; an unmatched value is kept, blanked or failed).
-The first failing step stops that field. The other fields still run. You can add your own steps: see
+The first failing step stops that field. The other fields still run. The built-in steps, by `type` and settings:
+
+| Group | Step | Settings | Does |
+|---|---|---|---|
+| Fallbacks | `if_blank_source` | `source_key` | uses another column when the value is blank |
+| | `if_blank_text` | `text` | uses fixed text when the value is blank |
+| Text | `trim` | | removes spaces at both ends; blank if nothing is left |
+| | `collapse_spaces` | | turns runs of spaces, tabs and non-breaking spaces into one space |
+| | `upper`, `lower` | | changes case |
+| | `title_case` | | "ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box" |
+| | `replace` | `find`, `with` (default ""), `ignore_case` | plain find and replace, never a regex; an empty `with` removes every match |
+| | `keep_digits` | | keeps only digits: "+1 (555) 010-0199" → "15550100199" |
+| Shape | `split_take` | `delimiter`, `part`, `trim` | "Smith, John" with "," and part 2 → "John"; a negative part counts from the end |
+| | `truncate` | `length` | cuts to at most `length` characters |
+| | `pad` | `length`, `with` (default "0"), `side` | 42 → "00042" |
+| | `map` | `pairs`, `unmatched` | translates values through a list; unmatched ones are kept, blanked or failed |
+| Numbers | `parse_number` | `decimal` ("." or ","), `strip_currency` | "1,234.50", "$12", "(45)", "12%" → 1234.5, 12, -45, 0.12 |
+| | `format_number` | `decimals`, `decimal`, `thousands` | 1234.5 → "1,234.50" |
+| Yes/no | `parse_boolean` | `blank_is_false` | yes/no, y/n, true/false, 1/0, x → true or false |
+| | `format_boolean` | `true`, `false` | true/false → e.g. "Y"/"N" |
+| Dates | `parse_date`, `format_date` | `date_format` | text ↔ date in one of six formats |
+| | `parse_datetime` | `datetime_format` | text → date and time |
+| | `parse_time` | `time_format` | text → time of day; joins as `H:i:s` |
+| Checks | `require` | | fails on blank |
+| | `matches` | `kind` (digits, letters, alphanumeric, email), `min`, `max` | fails when the value doesn't fit; passes it through unchanged |
+
+Date, date-and-time and time parsing are strict, through Carbon: a date that doesn't exist (13/45), trailing or
+partial input, or a two-digit year under a four-digit format fails.
+
+You can add your own steps: see
 [Writing your own step](#writing-your-own-step).
 
 ## Mapping a row
@@ -84,8 +111,14 @@ A column that fails gives a `FieldError` with the failing step's type, a `messag
 | Step | `messageKey` | English message |
 |---|---|---|
 | `parse_date` | `loom::errors.not_a_date_in_format` | `"13/45/2024" isn't a MM/DD/YYYY date` |
+| `parse_datetime` | `loom::errors.not_a_datetime_in_format` | `"13/45/2024 14:30" isn't a MM/DD/YYYY HH:MM date and time` |
+| `parse_time` | `loom::errors.not_a_time_in_format` | `"25:99" isn't a HH:MM time` |
 | `format_date` | `loom::errors.not_a_date` | `"soon" isn't a date` |
+| `parse_number`, `format_number` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
+| `parse_boolean`, `format_boolean` | `loom::errors.not_a_boolean` | `"maybe" isn't yes or no` |
 | `map` (unmatched: fail) | `loom::errors.not_in_list` | `"ZZ" isn't in the list` |
+| `require` | `loom::errors.required` | `A value is required` |
+| `matches` | `loom::errors.not_digits`, `not_letters`, `not_alphanumeric`, `not_email`, `too_short`, `too_long` | `"12a" must be digits only` |
 
 `message(locale: 'fr')` translates when called, using the current locale when none is given. Publish the
 translations to change the wording or add a language:
@@ -213,13 +246,8 @@ Publish the config (`php artisan vendor:publish --tag=loom-config`) and add it t
 ```php
 'steps' => [
     IfBlankSourceStep::class,
-    IfBlankTextStep::class,
-    TrimStep::class,
-    UpperStep::class,
-    LowerStep::class,
-    ParseDateStep::class,
-    FormatDateStep::class,
-    MapStep::class,
+    // … the other built-in steps …
+    MatchesStep::class,
     App\Loom\ShoutStep::class,
 ],
 ```
