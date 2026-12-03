@@ -2,13 +2,13 @@
 
 use Dashworthy\Loom\Fields\FieldDefinition;
 use Dashworthy\Loom\Fields\FieldType;
-use Dashworthy\Loom\Validation\RecipeRules;
+use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
 
 function piecesErrors(int $pieces): array
 {
     $fields = [['target_key' => 'name', 'pieces' => array_fill(0, $pieces, ['type' => 'text', 'text' => 'x']), 'steps' => []]];
-    $rules  = app(RecipeRules::class)->rules(
+    $rules  = app(PatternRules::class)->rules(
         targets: [new FieldDefinition(key: 'name', label: 'Name', type: FieldType::Text, required: true)],
         requireAllRequired: true,
     );

@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\Loom\Recipe;
+namespace Dashworthy\Loom\Pattern;
 
 interface Piece {}

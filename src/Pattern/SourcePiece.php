@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\Loom\Recipe;
+namespace Dashworthy\Loom\Pattern;
 
 use Dashworthy\Loom\Steps\Step;
 

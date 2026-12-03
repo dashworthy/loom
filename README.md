@@ -1,6 +1,6 @@
 # dashworthy/loom
 
-A Laravel package that turns one source row into target values through a **recipe**. The same engine serves imports
+A Laravel package that turns one source row into target values through a **pattern**. The same engine serves imports
 (a vendor's spreadsheet row → our fields) and exports (a grid row → someone else's layout).
 
 It knows nothing about the app's models, importers or grids. It takes plain PHP values in and gives plain PHP values
@@ -8,18 +8,18 @@ and errors back.
 
 ## Installation
 
-Laravel discovers `LoomServiceProvider` automatically. Publish the config to change the recipe limits:
+Laravel discovers `LoomServiceProvider` automatically. Publish the config to change the pattern limits:
 
 ```bash
 php artisan vendor:publish --tag=loom-config
 ```
 
 `config/loom.php` holds `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`,
-`max_map_pairs` and `max_text_length`. `RecipeRules` reads them.
+`max_map_pairs` and `max_text_length`. `PatternRules` reads them.
 
-## Recipes
+## Patterns
 
-A recipe is a list of **field recipes**, one per target key, in output order. Each field recipe:
+A pattern is a list of **column patterns**, one per target key, in output order. Each column pattern:
 
 1. evaluates its **pieces** in order. A piece is either a source column (`SourcePiece`) or fixed text (`TextPiece`).
 2. runs each source piece's own steps on that piece's value.
@@ -35,10 +35,10 @@ The first failing step stops that field. The other fields still run.
 
 ```php
 use Dashworthy\Loom\Loom;
-use Dashworthy\Loom\Recipe\FieldRecipe;
-use Dashworthy\Loom\Recipe\Recipe;
-use Dashworthy\Loom\Recipe\SourcePiece;
-use Dashworthy\Loom\Recipe\TextPiece;
+use Dashworthy\Loom\Pattern\ColumnPattern;
+use Dashworthy\Loom\Pattern\Pattern;
+use Dashworthy\Loom\Pattern\SourcePiece;
+use Dashworthy\Loom\Pattern\TextPiece;
 use Dashworthy\Loom\Row;
 use Dashworthy\Loom\Steps\DateFormat;
 use Dashworthy\Loom\Steps\MapPair;
@@ -46,24 +46,24 @@ use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
 use Dashworthy\Loom\Steps\Unmatched;
 
-$recipe = new Recipe(fields: [
-    new FieldRecipe(
+$pattern = new Pattern(fields: [
+    new ColumnPattern(
         targetKey: 'name',
         pieces: [new SourcePiece(sourceKey: 'First'), new TextPiece(text: ' '), new SourcePiece(sourceKey: 'Last')],
     ),
-    new FieldRecipe(
+    new ColumnPattern(
         targetKey: 'starts_on',
         pieces: [new SourcePiece(sourceKey: 'Start')],
         steps: [new ParseDateStep(format: DateFormat::MonthDayYear)],
     ),
-    new FieldRecipe(
+    new ColumnPattern(
         targetKey: 'status',
         pieces: [new SourcePiece(sourceKey: 'Status')],
         steps: [new MapStep(pairs: [new MapPair(from: 'Active', to: 'A')], unmatched: Unmatched::Fail)],
     ),
 ]);
 
-$loom = new Loom(recipe: $recipe);
+$loom = new Loom(pattern: $pattern);
 $mapped = $loom->map(row: new Row(cells: ['First' => 'Ada', 'Last' => 'Lovelace', 'Start' => '03/05/2024', 'Status' => 'Gone']));
 
 $mapped->values['name'];               // 'Ada Lovelace'
@@ -73,7 +73,7 @@ $mapped->errors['status']->message;    // '"Gone" isn't in the list'
 
 Error messages never name the field. The caller adds its own label.
 
-`Row::isBlank()` is true when every cell is null. Skip those rows, so a recipe's fixed text never turns an empty row
+`Row::isBlank()` is true when every cell is null. Skip those rows, so a pattern's fixed text never turns an empty row
 into a record.
 
 ## Checking sources before work starts
@@ -84,14 +84,14 @@ $problems = $loom->checkSources(availableSourceKeys: ['First', 'Start'], require
 
 `checkSources()` gives one `SourceProblem` for each of these:
 
-- **`Missing`**: a source the recipe uses isn't available and has no fallback. This applies to optional fields too.
+- **`Missing`**: a source the pattern uses isn't available and has no fallback. This applies to optional fields too.
   An if-blank text step, or an if-blank source step whose source is available, counts as a fallback.
-- **`Unmapped`**: a required key has no field in the recipe.
+- **`Unmapped`**: a required key has no field in the pattern.
 - **`NoValue`**: a required key can't produce a value. A separator or label next to a missing column is not a value.
 
-## Stored recipes: validating and loading
+## Stored patterns: validating and loading
 
-A recipe is stored as JSON in the stored recipe's snake_case keys:
+A pattern is stored as JSON in the stored pattern's snake_case keys:
 
 ```json
 {"fields": [{
@@ -103,21 +103,21 @@ A recipe is stored as JSON in the stored recipe's snake_case keys:
 }]}
 ```
 
-`RecipeRules` gives Laravel validation rules for that JSON. Use them in a form request or with `Validator::make()`:
+`PatternRules` gives Laravel validation rules for that JSON. Use them in a form request or with `Validator::make()`:
 
 ```php
-use Dashworthy\Loom\Recipe\RecipeJsonAdapter;
+use Dashworthy\Loom\Pattern\PatternJsonAdapter;
 use Dashworthy\Loom\Steps\StepType;
-use Dashworthy\Loom\Validation\RecipeRules;
+use Dashworthy\Loom\Validation\PatternRules;
 
-$rules = app(RecipeRules::class)->rules(
+$rules = app(PatternRules::class)->rules(
     targets: $importer->fieldCatalogue(),     // list<FieldDefinition>, from any ProvidesFieldCatalogue
     requireAllRequired: true,                 // Active mappings; a Draft passes false
     allowedStepTypes: [StepType::Trim, StepType::Map],
 );
 
 $json   = Validator::make(data: ['fields' => $input['fields']], rules: $rules)->validate();
-$recipe = new RecipeJsonAdapter()->toRecipe(json: $json);
+$pattern = new PatternJsonAdapter()->toPattern(json: $json);
 ```
 
 The rules check:
@@ -129,8 +129,8 @@ The rules check:
 - **Step settings:** step and date-format types, steps the caller doesn't allow, and map pairs. That includes
   duplicate from-values, compared the way the map matches: ignoring case and surrounding whitespace.
 
-Errors come back on dotted paths such as `fields.0.pieces.1.source_key`. `RecipeJsonAdapter::toJson()` turns a
-`Recipe` back into the same JSON.
+Errors come back on dotted paths such as `fields.0.pieces.1.source_key`. `PatternJsonAdapter::toJson()` turns a
+`Pattern` back into the same JSON.
 
 ## Boundaries
 

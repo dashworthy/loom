@@ -14,9 +14,9 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Validation\Rule;
 
 /**
- * Laravel validation rules for a stored recipe's JSON, with limits from config/loom.php.
+ * Laravel validation rules for a stored pattern's JSON, with limits from config/loom.php.
  */
-final readonly class RecipeRules
+final readonly class PatternRules
 {
     private const array DEFAULT_LIMITS = [
         'max_fields'      => 200,
@@ -30,7 +30,7 @@ final readonly class RecipeRules
     public function __construct(private Repository $config) {}
 
     /**
-     * @param list<FieldDefinition> $targets            the catalogue the recipe maps to
+     * @param list<FieldDefinition> $targets            the catalogue the pattern maps to
      * @param bool                  $requireAllRequired Active mappings: every required field mapped, no empty maps
      * @param ?list<StepType>       $allowedStepTypes   null allows every step type
      *

@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom;
 
-use Dashworthy\Loom\Recipe\FieldRecipe;
-use Dashworthy\Loom\Recipe\Recipe;
-use Dashworthy\Loom\Recipe\SourcePiece;
-use Dashworthy\Loom\Recipe\TextPiece;
+use Dashworthy\Loom\Pattern\ColumnPattern;
+use Dashworthy\Loom\Pattern\Pattern;
+use Dashworthy\Loom\Pattern\SourcePiece;
+use Dashworthy\Loom\Pattern\TextPiece;
 use Dashworthy\Loom\Steps\Step;
 use Dashworthy\Loom\Steps\StepFailed;
 use Dashworthy\Loom\Support\SourceCheck;
 
 final readonly class Loom
 {
-    public function __construct(private Recipe $recipe, private ?StepObserver $observer = null) {}
+    public function __construct(private Pattern $pattern, private ?StepObserver $observer = null) {}
 
     /**
      * The first failing step stops that field; the other fields still run.
@@ -24,7 +24,7 @@ final readonly class Loom
         $values = [];
         $errors = [];
 
-        foreach ($this->recipe->fields as $field) {
+        foreach ($this->pattern->fields as $field) {
             $result = $this->evaluate($field, $row);
 
             if ($result instanceof FieldError) {
@@ -39,7 +39,7 @@ final readonly class Loom
     }
 
     /**
-     * Run before work is queued. Reports every source the recipe uses that isn't available and has no fallback, for
+     * Run before work is queued. Reports every source the pattern uses that isn't available and has no fallback, for
      * optional fields too; every required key with no field; and every required key that can produce no value.
      *
      * @param list<string> $availableSourceKeys file headers or grid column keys
@@ -49,10 +49,10 @@ final readonly class Loom
      */
     public function checkSources(array $availableSourceKeys, array $requiredKeys): array
     {
-        return new SourceCheck($this->recipe, $availableSourceKeys)->problems($requiredKeys);
+        return new SourceCheck($this->pattern, $availableSourceKeys)->problems($requiredKeys);
     }
 
-    private function evaluate(FieldRecipe $field, Row $row): Value|FieldError
+    private function evaluate(ColumnPattern $field, Row $row): Value|FieldError
     {
         $pieces = [];
 
@@ -95,7 +95,7 @@ final readonly class Loom
     /**
      * @param list<Value> $pieces
      */
-    private function join(FieldRecipe $field, array $pieces): Value
+    private function join(ColumnPattern $field, array $pieces): Value
     {
         if (count($field->pieces) === 1 && $field->pieces[0] instanceof SourcePiece) {
             return $pieces[0];
@@ -119,7 +119,7 @@ final readonly class Loom
     /**
      * @param list<Value> $pieces
      */
-    private function touchesBlankSource(FieldRecipe $field, array $pieces, int $index): bool
+    private function touchesBlankSource(ColumnPattern $field, array $pieces, int $index): bool
     {
         return array_any([$index - 1, $index + 1], fn(int $neighbour): bool => ($field->pieces[$neighbour] ?? null) instanceof SourcePiece && $pieces[$neighbour]->isBlank());
     }

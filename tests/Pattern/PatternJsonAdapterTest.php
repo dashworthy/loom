@@ -1,10 +1,10 @@
 <?php
 
-use Dashworthy\Loom\Recipe\FieldRecipe;
-use Dashworthy\Loom\Recipe\Recipe;
-use Dashworthy\Loom\Recipe\RecipeJsonAdapter;
-use Dashworthy\Loom\Recipe\SourcePiece;
-use Dashworthy\Loom\Recipe\TextPiece;
+use Dashworthy\Loom\Pattern\ColumnPattern;
+use Dashworthy\Loom\Pattern\Pattern;
+use Dashworthy\Loom\Pattern\PatternJsonAdapter;
+use Dashworthy\Loom\Pattern\SourcePiece;
+use Dashworthy\Loom\Pattern\TextPiece;
 use Dashworthy\Loom\Steps\DateFormat;
 use Dashworthy\Loom\Steps\FormatDateStep;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
@@ -44,11 +44,11 @@ function everyStepJson(): array
     ]];
 }
 
-it('turns stored JSON into a recipe', function() {
-    $recipe = new RecipeJsonAdapter()->toRecipe(everyStepJson());
+it('turns stored JSON into a pattern', function() {
+    $pattern = new PatternJsonAdapter()->toPattern(everyStepJson());
 
-    expect($recipe)->toEqual(new Recipe(fields: [
-        new FieldRecipe(
+    expect($pattern)->toEqual(new Pattern(fields: [
+        new ColumnPattern(
             targetKey: 'name',
             pieces: [
                 new SourcePiece(sourceKey: 'First', steps: [new TrimStep, new IfBlankSourceStep(sourceKey: 'Given')]),
@@ -59,7 +59,7 @@ it('turns stored JSON into a recipe', function() {
             dropTextNextToBlank: true,
             label: 'Full name',
         ),
-        new FieldRecipe(
+        new ColumnPattern(
             targetKey: 'starts_on',
             pieces: [new SourcePiece(sourceKey: 'Start')],
             steps: [
@@ -71,19 +71,19 @@ it('turns stored JSON into a recipe', function() {
     ]));
 });
 
-it('turns a recipe back into the same JSON', function() {
-    $adapter = new RecipeJsonAdapter;
+it('turns a pattern back into the same JSON', function() {
+    $adapter = new PatternJsonAdapter;
     $json    = everyStepJson();
     unset($json['fields'][1]['label']);
 
     $expected                       = everyStepJson();
     $expected['fields'][1]['label'] = null;
 
-    expect($adapter->toJson($adapter->toRecipe($json)))->toEqual($expected);
+    expect($adapter->toJson($adapter->toPattern($json)))->toEqual($expected);
 });
 
 it('refuses an unknown step type', function() {
-    new RecipeJsonAdapter()->toRecipe(['fields' => [[
+    new PatternJsonAdapter()->toPattern(['fields' => [[
         'target_key' => 'name',
         'pieces'     => [['type' => 'text', 'text' => 'x']],
         'steps'      => [['type' => 'shout']],

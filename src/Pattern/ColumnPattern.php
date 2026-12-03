@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\Loom\Recipe;
+namespace Dashworthy\Loom\Pattern;
 
 use Dashworthy\Loom\Steps\Step;
 
-final readonly class FieldRecipe
+final readonly class ColumnPattern
 {
     /**
      * @param list<SourcePiece|TextPiece> $pieces joined in order

@@ -10,7 +10,7 @@ namespace Dashworthy\Loom;
 final readonly class MappedRow
 {
     /**
-     * @param array<string, Cell>       $values every target key in the recipe, in recipe order
+     * @param array<string, Cell>       $values every target key in the pattern, in pattern order
      * @param array<string, FieldError> $errors keyed by target key
      */
     public function __construct(public array $values, public array $errors) {}

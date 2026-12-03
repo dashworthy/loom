@@ -3,7 +3,7 @@
 return [
 
     /*
-     | The most a recipe may hold. The recipe validator enforces these, and a mapping editor reads them so it can
+     | The most a pattern may hold. The pattern validator enforces these, and a mapping editor reads them so it can
      | stop the user before the server does.
      */
     'limits' => [

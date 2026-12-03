@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Support;
 
-use Dashworthy\Loom\Recipe\FieldRecipe;
-use Dashworthy\Loom\Recipe\Recipe;
-use Dashworthy\Loom\Recipe\SourcePiece;
-use Dashworthy\Loom\Recipe\TextPiece;
+use Dashworthy\Loom\Pattern\ColumnPattern;
+use Dashworthy\Loom\Pattern\Pattern;
+use Dashworthy\Loom\Pattern\SourcePiece;
+use Dashworthy\Loom\Pattern\TextPiece;
 use Dashworthy\Loom\SourceProblem;
 use Dashworthy\Loom\SourceProblemReason;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
@@ -29,7 +29,7 @@ final readonly class SourceCheck
     /**
      * @param list<string> $availableSourceKeys
      */
-    public function __construct(private Recipe $recipe, array $availableSourceKeys)
+    public function __construct(private Pattern $pattern, array $availableSourceKeys)
     {
         $this->available = array_flip($availableSourceKeys);
     }
@@ -41,9 +41,9 @@ final readonly class SourceCheck
      */
     public function problems(array $requiredKeys): array
     {
-        $fields = collect($this->recipe->fields)->keyBy(fn(FieldRecipe $field): string => $field->targetKey);
+        $fields = collect($this->pattern->fields)->keyBy(fn(ColumnPattern $field): string => $field->targetKey);
 
-        $missing = $fields->flatMap(fn(FieldRecipe $field): Collection => $this->missingWithoutFallback($field)
+        $missing = $fields->flatMap(fn(ColumnPattern $field): Collection => $this->missingWithoutFallback($field)
             ->map(fn(string $source): SourceProblem => new SourceProblem($field->targetKey, $source, SourceProblemReason::Missing)));
 
         $required = collect($requiredKeys)
@@ -51,9 +51,9 @@ final readonly class SourceCheck
                 $field = $fields->get($key);
 
                 return match (true) {
-                    !$field instanceof FieldRecipe     => new SourceProblem($key, null, SourceProblemReason::Unmapped),
-                    !$this->canProduceValue($field)    => new SourceProblem($key, null, SourceProblemReason::NoValue),
-                    default                            => null,
+                    !$field instanceof ColumnPattern     => new SourceProblem($key, null, SourceProblemReason::Unmapped),
+                    !$this->canProduceValue($field)      => new SourceProblem($key, null, SourceProblemReason::NoValue),
+                    default                              => null,
                 };
             })
             ->filter();
@@ -64,7 +64,7 @@ final readonly class SourceCheck
     /**
      * @return Collection<int, string>
      */
-    private function missingWithoutFallback(FieldRecipe $field): Collection
+    private function missingWithoutFallback(ColumnPattern $field): Collection
     {
         if ($this->hasWorkingFallback($field->steps)) {
             /** @var Collection<int, string> $none */
@@ -85,7 +85,7 @@ final readonly class SourceCheck
     /**
      * A separator or label beside a missing column is not a value.
      */
-    private function canProduceValue(FieldRecipe $field): bool
+    private function canProduceValue(ColumnPattern $field): bool
     {
         return $this->referencedSources($field)->contains(fn(string $source): bool => isset($this->available[$source]))
             || $this->allSteps($field)->contains(fn(Step $step): bool => $step instanceof IfBlankTextStep)
@@ -106,7 +106,7 @@ final readonly class SourceCheck
     /**
      * @return Collection<int, SourcePiece>
      */
-    private function sourcePieces(FieldRecipe $field): Collection
+    private function sourcePieces(ColumnPattern $field): Collection
     {
         return collect($field->pieces)->whereInstanceOf(SourcePiece::class)->values();
     }
@@ -127,7 +127,7 @@ final readonly class SourceCheck
     /**
      * @return Collection<int, string>
      */
-    private function referencedSources(FieldRecipe $field): Collection
+    private function referencedSources(ColumnPattern $field): Collection
     {
         return $this->sourcePieces($field)
             ->map(fn(SourcePiece $piece): string => $piece->sourceKey)
@@ -137,7 +137,7 @@ final readonly class SourceCheck
     /**
      * @return Collection<int, Step>
      */
-    private function allSteps(FieldRecipe $field): Collection
+    private function allSteps(ColumnPattern $field): Collection
     {
         return $this->sourcePieces($field)
             ->flatMap(fn(SourcePiece $piece): array => $piece->steps)
@@ -145,7 +145,7 @@ final readonly class SourceCheck
             ->values();
     }
 
-    private function isNextToSourcePiece(FieldRecipe $field, int $index): bool
+    private function isNextToSourcePiece(ColumnPattern $field, int $index): bool
     {
         return ($field->pieces[$index - 1] ?? null) instanceof SourcePiece
             || ($field->pieces[$index + 1] ?? null) instanceof SourcePiece;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\Loom\Recipe;
+namespace Dashworthy\Loom\Pattern;
 
 use Dashworthy\Loom\Steps\DateFormat;
 use Dashworthy\Loom\Steps\FormatDateStep;
@@ -20,40 +20,40 @@ use Dashworthy\Loom\Steps\UpperStep;
 use InvalidArgumentException;
 
 /**
- * Stored recipe JSON ↔ engine objects. Validate the JSON with RecipeRules first; this only refuses what it can't build.
+ * Stored pattern JSON ↔ engine objects. Validate the JSON with PatternRules first; this only refuses what it can't build.
  */
-final class RecipeJsonAdapter
+final class PatternJsonAdapter
 {
     /**
      * @param array<array-key, mixed> $json
      *
      * @throws InvalidArgumentException when a piece or step type is unknown, or a required key is missing
      */
-    public function toRecipe(array $json): Recipe
+    public function toPattern(array $json): Pattern
     {
-        return new Recipe(fields: array_map($this->field(...), $this->list($json, 'fields')));
+        return new Pattern(fields: array_map($this->field(...), $this->list($json, 'fields')));
     }
 
     /**
      * @return array{fields: list<array<string, mixed>>}
      */
-    public function toJson(Recipe $recipe): array
+    public function toJson(Pattern $pattern): array
     {
-        return ['fields' => array_map(fn(FieldRecipe $field): array => [
+        return ['fields' => array_map(fn(ColumnPattern $field): array => [
             'target_key'              => $field->targetKey,
             'label'                   => $field->label,
             'pieces'                  => array_map($this->pieceJson(...), $field->pieces),
             'steps'                   => array_map($this->stepJson(...), $field->steps),
             'drop_text_next_to_blank' => $field->dropTextNextToBlank,
-        ], $recipe->fields)];
+        ], $pattern->fields)];
     }
 
-    private function field(mixed $json): FieldRecipe
+    private function field(mixed $json): ColumnPattern
     {
         $json  = $this->object($json);
         $label = $json['label'] ?? null;
 
-        return new FieldRecipe(
+        return new ColumnPattern(
             targetKey: $this->string($json, 'target_key'),
             pieces: array_map($this->piece(...), $this->list($json, 'pieces')),
             steps: array_map($this->step(...), $this->list($json, 'steps', [])),

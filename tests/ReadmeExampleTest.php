@@ -3,11 +3,11 @@
 use Dashworthy\Loom\Fields\FieldDefinition;
 use Dashworthy\Loom\Fields\FieldType;
 use Dashworthy\Loom\Loom;
-use Dashworthy\Loom\Recipe\FieldRecipe;
-use Dashworthy\Loom\Recipe\Recipe;
-use Dashworthy\Loom\Recipe\RecipeJsonAdapter;
-use Dashworthy\Loom\Recipe\SourcePiece;
-use Dashworthy\Loom\Recipe\TextPiece;
+use Dashworthy\Loom\Pattern\ColumnPattern;
+use Dashworthy\Loom\Pattern\Pattern;
+use Dashworthy\Loom\Pattern\PatternJsonAdapter;
+use Dashworthy\Loom\Pattern\SourcePiece;
+use Dashworthy\Loom\Pattern\TextPiece;
 use Dashworthy\Loom\Row;
 use Dashworthy\Loom\SourceProblem;
 use Dashworthy\Loom\SourceProblemReason;
@@ -18,28 +18,28 @@ use Dashworthy\Loom\Steps\ParseDateStep;
 use Dashworthy\Loom\Steps\StepType;
 use Dashworthy\Loom\Steps\TrimStep;
 use Dashworthy\Loom\Steps\Unmatched;
-use Dashworthy\Loom\Validation\RecipeRules;
+use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
 
 it('runs the README mapping and source-check examples as written', function() {
-    $recipe = new Recipe(fields: [
-        new FieldRecipe(
+    $pattern = new Pattern(fields: [
+        new ColumnPattern(
             targetKey: 'name',
             pieces: [new SourcePiece(sourceKey: 'First'), new TextPiece(text: ' '), new SourcePiece(sourceKey: 'Last')],
         ),
-        new FieldRecipe(
+        new ColumnPattern(
             targetKey: 'starts_on',
             pieces: [new SourcePiece(sourceKey: 'Start')],
             steps: [new ParseDateStep(format: DateFormat::MonthDayYear)],
         ),
-        new FieldRecipe(
+        new ColumnPattern(
             targetKey: 'status',
             pieces: [new SourcePiece(sourceKey: 'Status')],
             steps: [new MapStep(pairs: [new MapPair(from: 'Active', to: 'A')], unmatched: Unmatched::Fail)],
         ),
     ]);
 
-    $loom   = new Loom(recipe: $recipe);
+    $loom   = new Loom(pattern: $pattern);
     $mapped = $loom->map(row: new Row(cells: ['First' => 'Ada', 'Last' => 'Lovelace', 'Start' => '03/05/2024', 'Status' => 'Gone']));
 
     expect($mapped->values['name'])->toBe('Ada Lovelace')
@@ -55,7 +55,7 @@ it('runs the README mapping and source-check examples as written', function() {
     ]);
 });
 
-it('runs the README stored-recipe example as written', function() {
+it('runs the README stored-pattern example as written', function() {
     $input = json_decode('{"fields": [{
         "target_key": "status",
         "label": "Status",
@@ -64,16 +64,16 @@ it('runs the README stored-recipe example as written', function() {
         "drop_text_next_to_blank": false
     }]}', true);
 
-    $rules = app(RecipeRules::class)->rules(
+    $rules = app(PatternRules::class)->rules(
         targets: [new FieldDefinition(key: 'status', label: 'Status', type: FieldType::Text, required: true)],
         requireAllRequired: true,
         allowedStepTypes: [StepType::Trim, StepType::Map],
     );
 
-    $json   = Validator::make(data: ['fields' => $input['fields']], rules: $rules)->validate();
-    $recipe = new RecipeJsonAdapter()->toRecipe(json: $json);
+    $json    = Validator::make(data: ['fields' => $input['fields']], rules: $rules)->validate();
+    $pattern = new PatternJsonAdapter()->toPattern(json: $json);
 
-    expect($recipe)->toEqual(new Recipe(fields: [new FieldRecipe(
+    expect($pattern)->toEqual(new Pattern(fields: [new ColumnPattern(
         targetKey: 'status',
         pieces: [new SourcePiece(sourceKey: 'Status', steps: [new TrimStep])],
         steps: [new MapStep(pairs: [new MapPair(from: 'Active', to: 'A')], unmatched: Unmatched::Fail)],
