@@ -167,6 +167,9 @@ Classes live by kind, and the same file enforces that with `dashworthy/pest-plug
 
 `Loom` and `LoomServiceProvider` are the only classes at the root.
 
+Every class except interfaces and enums has a test at the mirrored path under `tests/`: `src/Data/Value.php` is
+tested by `tests/Data/ValueTest.php`. The same file enforces it with the plugin's `toHaveTests()`.
+
 ## Testing
 
 ```bash

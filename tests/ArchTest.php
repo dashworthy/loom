@@ -81,3 +81,7 @@ it('keeps every interface in Contracts, every enum in Enums and every exception 
 
     expect($misplaced)->toBe([]);
 });
+
+arch('every class has a test at the mirrored path')
+    ->expect('Dashworthy\Loom')
+    ->toHaveTests([__DIR__ . '/../src' => __DIR__]);
