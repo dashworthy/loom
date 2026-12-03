@@ -43,12 +43,40 @@ final class Settings
     /**
      * @param array<array-key, mixed> $settings
      */
-    public static function string(array $settings, string $key): string
+    public static function string(array $settings, string $key, ?string $default = null): string
     {
-        $value = $settings[$key] ?? null;
+        $value = $settings[$key] ?? $default;
 
         if (!is_string($value)) {
             throw new InvalidArgumentException(sprintf('"%s" must be text', $key));
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array<array-key, mixed> $settings
+     */
+    public static function int(array $settings, string $key, ?int $default = null): int
+    {
+        $value = $settings[$key] ?? $default;
+
+        if (!is_int($value) && (!is_string($value) || preg_match('/^-?\d+$/', $value) !== 1)) {
+            throw new InvalidArgumentException(sprintf('"%s" must be a whole number', $key));
+        }
+
+        return (int)$value;
+    }
+
+    /**
+     * @param array<array-key, mixed> $settings
+     */
+    public static function bool(array $settings, string $key, bool $default): bool
+    {
+        $value = $settings[$key] ?? $default;
+
+        if (!is_bool($value)) {
+            throw new InvalidArgumentException(sprintf('"%s" must be true or false', $key));
         }
 
         return $value;

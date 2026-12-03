@@ -31,7 +31,7 @@ it('requires PHP, Laravel support and validation, and the package tools only', f
     $composer = json_decode((string)file_get_contents(__DIR__ . '/../composer.json'), true, flags: JSON_THROW_ON_ERROR);
 
     expect(array_keys($composer['require']))
-        ->toBe(['php', 'illuminate/contracts', 'illuminate/database', 'illuminate/support', 'illuminate/validation', 'spatie/laravel-package-tools']);
+        ->toBe(['php', 'illuminate/contracts', 'illuminate/database', 'illuminate/support', 'illuminate/validation', 'nesbot/carbon', 'spatie/laravel-package-tools']);
 });
 
 arch('the engine leaves no debugging calls behind')

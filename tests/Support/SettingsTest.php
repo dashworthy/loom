@@ -21,3 +21,18 @@ it('refuses the wrong shape', function(Closure $read, string $message) {
     'a missing list'        => [fn() => Settings::list([], 'pairs'), '"pairs" must be a list'],
     'an object that is not' => [fn() => Settings::object('nope'), 'Expected an object, got string'],
 ]);
+
+it('reads booleans and integers, with defaults', function() {
+    $settings = ['on' => false, 'count' => 3];
+
+    expect(Settings::bool($settings, 'on', true))->toBeFalse()
+        ->and(Settings::bool([], 'on', true))->toBeTrue()
+        ->and(Settings::int($settings, 'count'))->toBe(3)
+        ->and(Settings::int([], 'count', 5))->toBe(5)
+        ->and(Settings::string([], 'name', 'x'))->toBe('x');
+});
+
+it('refuses a missing integer with no default, and a non-boolean', function() {
+    expect(fn() => Settings::int([], 'count'))->toThrow(InvalidArgumentException::class, '"count" must be a whole number')
+        ->and(fn() => Settings::bool(['on' => 'yes'], 'on', false))->toThrow(InvalidArgumentException::class, '"on" must be true or false');
+});
