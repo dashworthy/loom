@@ -1,0 +1,26 @@
+<?php
+
+use Dashworthy\ColumnMapping\Row;
+
+it('reports a row blank when every cell is null, so fixed text never makes it a record', function() {
+    expect((new Row(['a' => null, 'b' => null]))->isBlank())->toBeTrue();
+});
+
+it('does not report a row blank when a cell holds the text "0"', function() {
+    expect((new Row(['a' => '0', 'b' => null]))->isBlank())->toBeFalse();
+});
+
+it('turns a mutable date cell into an immutable one', function() {
+    $row = new Row(['day' => new DateTime('2024-03-05 00:00:00')]);
+
+    expect($row->get('day'))->toEqual(new DateTimeImmutable('2024-03-05 00:00:00'))
+        ->and($row->get('day'))->toBeInstanceOf(DateTimeImmutable::class);
+});
+
+it('refuses a cell that is not a spreadsheet cell type', function() {
+    new Row(['a' => ['nested']]);
+})->throws(InvalidArgumentException::class);
+
+it('gives null for a source key the row does not have', function() {
+    expect((new Row(['a' => 'x']))->get('missing'))->toBeNull();
+});
