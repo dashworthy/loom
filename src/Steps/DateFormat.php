@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Dashworthy\ColumnMapping\Steps;
 
-use Dashworthy\ColumnMapping\Support\Text;
 use DateTimeImmutable;
+use Illuminate\Support\Str;
 
 enum DateFormat: string
 {
@@ -34,7 +34,7 @@ enum DateFormat: string
      */
     public function parse(string $text): ?DateTimeImmutable
     {
-        $text = Text::trim($text);
+        $text = Str::trim($text);
 
         if (str_contains($this->value, 'Y') && preg_match('/\d{4}/', $text) !== 1) {
             return null;

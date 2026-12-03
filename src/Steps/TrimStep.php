@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Dashworthy\ColumnMapping\Steps;
 
 use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Support\Text;
 use Dashworthy\ColumnMapping\Value;
+use Illuminate\Support\Str;
 
 final readonly class TrimStep implements Step
 {
@@ -21,7 +21,7 @@ final readonly class TrimStep implements Step
             return $value;
         }
 
-        $trimmed = Text::trim($value->cell);
+        $trimmed = Str::trim($value->cell);
 
         return new Value($trimmed === '' ? null : $trimmed);
     }

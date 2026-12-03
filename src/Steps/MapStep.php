@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Dashworthy\ColumnMapping\Steps;
 
 use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Support\Text;
 use Dashworthy\ColumnMapping\Value;
+use Illuminate\Support\Str;
 
 final readonly class MapStep implements Step
 {
@@ -20,18 +20,15 @@ final readonly class MapStep implements Step
      */
     public function __construct(public array $pairs, public Unmatched $unmatched)
     {
-        $lookup = [];
-
-        foreach ($pairs as $pair) {
-            $lookup[self::normalise($pair->from)] ??= $pair->to;
-        }
-
-        $this->lookup = $lookup;
+        $this->lookup = collect($pairs)
+            ->unique(fn(MapPair $pair): string => self::normalise($pair->from))
+            ->mapWithKeys(fn(MapPair $pair): array => [self::normalise($pair->from) => $pair->to])
+            ->all();
     }
 
     public static function normalise(string $value): string
     {
-        return mb_strtolower(Text::trim($value));
+        return mb_strtolower(Str::trim($value));
     }
 
     public function type(): StepType

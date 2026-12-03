@@ -73,10 +73,10 @@ final readonly class SourceCheck
             return $none;
         }
 
-        return self::sourcePieces($field)
+        return $this->sourcePieces($field)
             ->reject(fn(SourcePiece $piece): bool => $this->hasWorkingFallback($piece->steps))
-            ->flatMap(fn(SourcePiece $piece): Collection => self::ifBlankSources($piece->steps)->prepend($piece->sourceKey))
-            ->concat(self::ifBlankSources($field->steps))
+            ->flatMap(fn(SourcePiece $piece): Collection => $this->ifBlankSources($piece->steps)->prepend($piece->sourceKey))
+            ->concat($this->ifBlankSources($field->steps))
             ->reject(fn(string $source): bool => isset($this->available[$source]))
             ->unique()
             ->values();
@@ -87,11 +87,11 @@ final readonly class SourceCheck
      */
     private function canProduceValue(FieldRecipe $field): bool
     {
-        return self::referencedSources($field)->contains(fn(string $source): bool => isset($this->available[$source]))
-            || self::allSteps($field)->contains(fn(Step $step): bool => $step instanceof IfBlankTextStep)
+        return $this->referencedSources($field)->contains(fn(string $source): bool => isset($this->available[$source]))
+            || $this->allSteps($field)->contains(fn(Step $step): bool => $step instanceof IfBlankTextStep)
             || collect($field->pieces)->contains(fn(SourcePiece|TextPiece $piece, int $index): bool => $piece instanceof TextPiece
                 && Str::trim($piece->text) !== ''
-                && !($field->dropTextNextToBlank && self::isNextToSourcePiece($field, $index)));
+                && (!$field->dropTextNextToBlank || !$this->isNextToSourcePiece($field, $index)));
     }
 
     /**
@@ -106,7 +106,7 @@ final readonly class SourceCheck
     /**
      * @return Collection<int, SourcePiece>
      */
-    private static function sourcePieces(FieldRecipe $field): Collection
+    private function sourcePieces(FieldRecipe $field): Collection
     {
         return collect($field->pieces)->whereInstanceOf(SourcePiece::class)->values();
     }
@@ -116,7 +116,7 @@ final readonly class SourceCheck
      *
      * @return Collection<int, string>
      */
-    private static function ifBlankSources(array $steps): Collection
+    private function ifBlankSources(array $steps): Collection
     {
         return collect($steps)
             ->whereInstanceOf(IfBlankSourceStep::class)
@@ -127,25 +127,25 @@ final readonly class SourceCheck
     /**
      * @return Collection<int, string>
      */
-    private static function referencedSources(FieldRecipe $field): Collection
+    private function referencedSources(FieldRecipe $field): Collection
     {
-        return self::sourcePieces($field)
+        return $this->sourcePieces($field)
             ->map(fn(SourcePiece $piece): string => $piece->sourceKey)
-            ->concat(self::ifBlankSources(self::allSteps($field)->all()));
+            ->concat($this->ifBlankSources($this->allSteps($field)->all()));
     }
 
     /**
      * @return Collection<int, Step>
      */
-    private static function allSteps(FieldRecipe $field): Collection
+    private function allSteps(FieldRecipe $field): Collection
     {
-        return self::sourcePieces($field)
+        return $this->sourcePieces($field)
             ->flatMap(fn(SourcePiece $piece): array => $piece->steps)
             ->concat($field->steps)
             ->values();
     }
 
-    private static function isNextToSourcePiece(FieldRecipe $field, int $index): bool
+    private function isNextToSourcePiece(FieldRecipe $field, int $index): bool
     {
         return ($field->pieces[$index - 1] ?? null) instanceof SourcePiece
             || ($field->pieces[$index + 1] ?? null) instanceof SourcePiece;

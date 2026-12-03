@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Dashworthy\ColumnMapping\Steps;
 
 use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Support\Text;
 use Dashworthy\ColumnMapping\Value;
 use DateTimeImmutable;
+use Illuminate\Support\Str;
 
 /**
  * Date → text, for exports. Also reads the Y-m-d and Y-m-d H:i:s text a database gives.
@@ -38,7 +38,7 @@ final readonly class FormatDateStep implements Step
 
     private function fromDatabaseText(string $text): ?DateTimeImmutable
     {
-        $text = Text::trim($text);
+        $text = Str::trim($text);
 
         return DateFormat::strictly('!Y-m-d H:i:s', $text) ?? DateFormat::strictly('!Y-m-d', $text);
     }
