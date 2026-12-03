@@ -252,23 +252,11 @@ part you kept.
 - **Values it doesn't apply to pass through:** text transforms leave a number or a date alone (`trim` returns `42`
   unchanged), and blank stays blank.
 
-| Step | Settings | Does |
-|---|---|---|
-| `if_blank_source` | `source_key` | uses another column when the value is blank |
-| `if_blank_text` | `text` | uses fixed text when the value is blank |
-| `trim` | | removes spaces at both ends; blank if nothing is left |
-| `collapse_spaces` | | turns runs of spaces, tabs and non-breaking spaces into one space |
-| `upper`, `lower` | | changes case |
-| `title_case` | | "ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box" |
-| `replace` | `find`, `with` (default ""), `ignore_case` | plain find and replace, never a regex; an empty `with` removes every match |
-| `keep_digits` | | keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank |
-| `split_take` | `delimiter`, `part`, `trim` | "Smith, John" with "," and part 2 → "John"; a negative part counts from the end; a missing part gives blank |
-| `truncate` | `length` | cuts to at most `length` characters |
-| `pad` | `length`, `with` (default "0"), `side` | 42 → "00042" |
-
 #### Fallbacks
 
 ##### `if_blank_source`
+
+Uses another column when the value is blank. Settings: `source_key`.
 
 ```json
 {"type": "if_blank_source", "source_key": "Phone"}
@@ -280,6 +268,8 @@ part you kept.
 | `"555-0101"` | `"555-0101"` |
 
 ##### `if_blank_text`
+
+Uses fixed text when the value is blank. Settings: `text`.
 
 ```json
 {"type": "if_blank_text", "text": "Unknown"}
@@ -294,6 +284,8 @@ part you kept.
 
 ##### `trim`
 
+Removes spaces at both ends; blank if nothing is left.
+
 ```json
 {"type": "trim"}
 ```
@@ -306,6 +298,8 @@ part you kept.
 
 ##### `collapse_spaces`
 
+Turns runs of spaces, tabs and non-breaking spaces into one space.
+
 ```json
 {"type": "collapse_spaces"}
 ```
@@ -316,6 +310,8 @@ part you kept.
 | `"North⇥⇥Street"` (two tabs) | `"North Street"` |
 
 ##### `upper` and `lower`
+
+Changes case.
 
 ```json
 {"type": "upper"}
@@ -328,6 +324,8 @@ part you kept.
 | either | `42` | `42` |
 
 ##### `title_case`
+
+"ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box".
 
 ```json
 {"type": "title_case"}
@@ -342,6 +340,8 @@ part you kept.
 | `"po box 12"` | `"PO Box 12"` |
 
 ##### `replace`
+
+Plain find and replace, never a regex; an empty `with` removes every match. Settings: `find`, `with` (default ""), `ignore_case`.
 
 ```json
 {"type": "replace", "find": " Ltd.", "with": "", "ignore_case": false}
@@ -358,6 +358,8 @@ Plain text only, never a regular expression.
 
 ##### `keep_digits`
 
+Keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank.
+
 ```json
 {"type": "keep_digits"}
 ```
@@ -371,6 +373,8 @@ Plain text only, never a regular expression.
 #### Shape
 
 ##### `split_take`
+
+"Smith, John" with "," and part 2 → "John"; a negative part counts from the end; a missing part gives blank. Settings: `delimiter`, `part`, `trim`.
 
 ```json
 {"type": "split_take", "delimiter": ",", "part": 2, "trim": true}
@@ -386,6 +390,8 @@ Plain text only, never a regular expression.
 
 ##### `truncate`
 
+Cuts to at most `length` characters. Settings: `length`.
+
 ```json
 {"type": "truncate", "length": 4}
 ```
@@ -396,6 +402,8 @@ Plain text only, never a regular expression.
 | `"Ada"` | `"Ada"` |
 
 ##### `pad`
+
+42 → "00042". Settings: `length`, `with` (default "0"), `side`.
 
 ```json
 {"type": "pad", "length": 5, "with": "0", "side": "left"}
