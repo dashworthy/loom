@@ -272,9 +272,9 @@ translate.
 - **Values it doesn't apply to pass through:** text steps leave a number or a date alone (`trim` returns `42`
   unchanged), and blank stays blank. Only `require`, and `parse_boolean` with `blank_is_false`, act on blank.
 
-### Fallbacks
+Steps: [`if_blank_source`](#if_blank_source), [`if_blank_text`](#if_blank_text), [`trim`](#trim), [`collapse_spaces`](#collapse_spaces), [`upper` and `lower`](#upper-and-lower), [`title_case`](#title_case), [`replace`](#replace), [`keep_digits`](#keep_digits), [`split_take`](#split_take), [`truncate`](#truncate), [`pad`](#pad), [`map`](#map), [`one_of`](#one_of), [`parse_number`](#parse_number), [`format_number`](#format_number), [`parse_boolean`](#parse_boolean), [`format_boolean`](#format_boolean), [`parse_date`](#parse_date), [`format_date`](#format_date), [`parse_datetime`](#parse_datetime), [`parse_time`](#parse_time), [`require`](#require), [`matches`](#matches).
 
-#### `if_blank_source`
+### `if_blank_source`
 
 - **Does:** Uses another column when the value is blank.
 - **Settings:** `source_key`
@@ -292,7 +292,7 @@ translate.
 | blank (the row's `Phone` is `"555-0199"`) | `"555-0199"` | the mobile column is empty, so fall back to the landline |
 | `"555-0101"` | `"555-0101"` | a mobile number is there, so it is kept |
 
-#### `if_blank_text`
+### `if_blank_text`
 
 - **Does:** Uses fixed text when the value is blank.
 - **Settings:** `text`
@@ -310,9 +310,7 @@ translate.
 | blank | `"Unknown"` | the vendor left the country empty, so fill in a default |
 | `"Ada"` | `"Ada"` | a real value is never overwritten |
 
-### Text
-
-#### `trim`
+### `trim`
 
 - **Does:** Removes spaces at both ends; blank if nothing is left.
 - **Settings:** none
@@ -330,7 +328,7 @@ translate.
 | `"   "` | blank | a cell holding only spaces counts as empty |
 | `42` | `42` | numbers are not text, so they are left alone |
 
-#### `collapse_spaces`
+### `collapse_spaces`
 
 - **Does:** Turns runs of spaces, tabs and non-breaking spaces into one space.
 - **Settings:** none
@@ -347,7 +345,7 @@ translate.
 | `"12  Main    St"` | `"12 Main St"` | addresses typed by hand with double spaces |
 | `"North⇥⇥Street"` (two tabs) | `"North Street"` | tabs pasted in from another spreadsheet |
 
-#### `upper` and `lower`
+### `upper` and `lower`
 
 - **Does:** Changes case.
 - **Settings:** none
@@ -365,7 +363,7 @@ translate.
 | `lower` | `"ÉLAN"` | `"élan"` | emails or usernames compared in lower case |
 | either | `42` | `42` | only text changes case |
 
-#### `title_case`
+### `title_case`
 
 - **Does:** Title-cases names and addresses: "ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box".
 - **Settings:** none
@@ -385,7 +383,7 @@ translate.
 | `"mary-jane watson"` | `"Mary-Jane Watson"` | double-barrelled names |
 | `"po box 12"` | `"PO Box 12"` | PO Box stays in capitals |
 
-#### `replace`
+### `replace`
 
 - **Does:** Plain find and replace, never a regex; an empty `with` removes every match.
 - **Settings:** `find`, `with` (default ""), `ignore_case`
@@ -409,7 +407,7 @@ translate.
 
 Plain text only, never a regular expression.
 
-#### `keep_digits`
+### `keep_digits`
 
 - **Does:** Keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank.
 - **Settings:** none
@@ -427,9 +425,7 @@ Plain text only, never a regular expression.
 | `12345` | `"12345"` | a number becomes text, so leading zeros can be added after |
 | `"none"` | blank | a cell with no digits counts as empty |
 
-### Shape
-
-#### `split_take`
+### `split_take`
 
 - **Does:** Splits on a delimiter and keeps one part: "Smith, John" with "," and part 2 → "John". A negative part counts from the end; a missing part gives blank.
 - **Settings:** `delimiter`, `part`, `trim`
@@ -452,7 +448,7 @@ Plain text only, never a regular expression.
 | `","`, part 2, trim off | `"Smith, John"` | `" John"` | keep the spaces when they matter |
 | `","`, part 2 | `"Smith"` | blank | a row without the separator gives blank, not a wrong value |
 
-#### `truncate`
+### `truncate`
 
 - **Does:** Cuts to at most `length` characters.
 - **Settings:** `length`
@@ -470,7 +466,7 @@ Plain text only, never a regular expression.
 | `"Crème brûlée"` | `"Crèm"` | the target field holds 4 characters; accented letters count as one |
 | `"Ada"` | `"Ada"` | shorter text is left as it is |
 
-#### `pad`
+### `pad`
 
 - **Does:** Pads to a length, e.g. 42 → "00042".
 - **Settings:** `length`, `with` (default "0"), `side`
@@ -491,9 +487,7 @@ Plain text only, never a regular expression.
 | length 6, with `"."`, right | `"ab"` | `"ab...."` | fixed-width export files padded on the right |
 | length 2 | `"12345"` | `"12345"` | text already long enough is not cut |
 
-### Lists
-
-#### `map`
+### `map`
 
 - **Does:** Translates values through a list of pairs, ignoring case and surrounding spaces. A value with no pair is
   kept as it was.
@@ -522,7 +516,7 @@ Plain text only, never a regular expression.
 | `"ZZ"` | `"ZZ"` | an unknown value is kept; add `one_of` to fail it instead |
 | blank | blank | an empty cell is not an error |
 
-#### `one_of`
+### `one_of`
 
 - **Does:** Passes the value through unchanged.
 - **Settings:** `values`, `ignore_case` (default false)
@@ -542,9 +536,7 @@ Plain text only, never a regular expression.
 | A, I, ignoring case | `" a "` | `" a "` | compared ignoring case and surrounding spaces; the value isn't changed |
 | any | blank | blank (put `require` first to reject blanks) | an empty optional column passes |
 
-### Numbers
-
-#### `parse_number`
+### `parse_number`
 
 - **Does:** Reads text as a number: "1,234.50", "$12", "(45)", "12%" → 1234.5, 12, -45, 0.12.
 - **Settings:** `decimal` ("." or ","), `strip_currency`
@@ -568,7 +560,7 @@ Plain text only, never a regular expression.
 | strip currency off | `"$12"` | **fails:** `"$12" isn't a number` | refuse currency signs when the column must be plain numbers |
 | defaults | `"twelve"` | **fails:** `"twelve" isn't a number` | a word where a number should be stops the row |
 
-#### `format_number`
+### `format_number`
 
 - **Does:** Writes a number as text with fixed decimals, e.g. 1234.5 → "1,234.50".
 - **Settings:** `decimals`, `decimal`, `thousands`
@@ -591,9 +583,7 @@ Plain text only, never a regular expression.
 | 0 decimals | `"42"` | `"42"` | numbers a database stored as text |
 | any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the export row |
 
-### Yes and no
-
-#### `parse_boolean`
+### `parse_boolean`
 
 - **Does:** Reads yes/no, y/n, true/false, 1/0 and x as true or false.
 - **Settings:** `blank_is_false`
@@ -613,7 +603,7 @@ Plain text only, never a regular expression.
 | blank | blank (or `false` with `blank_is_false`) | an unticked checkbox column exports as an empty cell |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything ambiguous stops the row |
 
-#### `format_boolean`
+### `format_boolean`
 
 - **Does:** Writes true or false as the text the other system expects, e.g. "Y" / "N".
 - **Settings:** `true`, `false`
@@ -633,9 +623,7 @@ Plain text only, never a regular expression.
 | `false` or `"0"` | `"N"` | …and N for no |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything that is not yes or no stops the export row |
 
-### Dates and times
-
-#### `parse_date`
+### `parse_date`
 
 - **Does:** Reads text as a date, in one of six formats.
 - **Settings:** `date_format`
@@ -657,7 +645,7 @@ Plain text only, never a regular expression.
 
 Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
-#### `format_date`
+### `format_date`
 
 - **Does:** Writes a date as text, in one of six formats.
 - **Settings:** `date_format`
@@ -676,7 +664,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 | `"2024-03-05 10:15:00"` (database text) | `"03/05/2024"` | dates straight from the database |
 | `"soon"` | **fails:** `"soon" isn't a date` | text that is not a date stops the export row |
 
-#### `parse_datetime`
+### `parse_datetime`
 
 - **Does:** Reads text as a date and time.
 - **Settings:** `datetime_format`
@@ -697,7 +685,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
-#### `parse_time`
+### `parse_time`
 
 - **Does:** Reads text as a time of day, which joins as `H:i:s`.
 - **Settings:** `time_format`
@@ -719,13 +707,7 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
 Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
-### Checks
-
-These steps only look at the value: they pass it on unchanged or fail the column. Put one after the steps that
-produce the value you want to check. A check is how a pattern catches a vendor changing their file's format, instead
-of importing the wrong values.
-
-#### `require`
+### `require`
 
 - **Does:** Passes the value through unchanged.
 - **Settings:** none
@@ -742,7 +724,7 @@ of importing the wrong values.
 | `"0"` | `"0"` | zero is a value, not blank |
 | blank | **fails:** `A value is required` | a missing value stops the row with a clear message |
 
-#### `matches`
+### `matches`
 
 - **Does:** Passes the value through unchanged.
 - **Settings:** `kind` (digits, letters, alphanumeric, email), `min`, `max`
