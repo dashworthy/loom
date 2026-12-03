@@ -2,7 +2,6 @@
 
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 
 it('fills a blank value from another column', function() {
@@ -24,5 +23,5 @@ it('leaves a present value alone', function() {
 });
 
 it('is an if-blank source step', function() {
-    expect((new IfBlankSourceStep('phone'))->type())->toBe(StepType::IfBlankSource);
+    expect(IfBlankSourceStep::type())->toBe('if_blank_source');
 });

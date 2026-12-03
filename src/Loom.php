@@ -85,7 +85,7 @@ final readonly class Loom
             try {
                 $value = $step->apply($value, $row);
             } catch (StepFailed $failure) {
-                return new FieldError($targetKey, $step->type(), $failure->errorCode, $failure->parameters, $failure->input);
+                return new FieldError($targetKey, $step::type(), $failure->messageKey, $failure->parameters, $failure->input);
             }
         }
 

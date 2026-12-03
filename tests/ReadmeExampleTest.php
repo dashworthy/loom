@@ -1,11 +1,9 @@
 <?php
 
-use Dashworthy\Loom\Data\FieldDefinition;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\SourceProblem;
 use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Enums\SourceProblemReason;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
@@ -17,7 +15,13 @@ use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
 use Dashworthy\Loom\Steps\TrimStep;
 use Dashworthy\Loom\Validation\PatternRules;
+use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 it('runs the README mapping and source-check examples as written', function() {
     $pattern = new Pattern(fields: [
@@ -62,14 +66,9 @@ it('runs the README stored-pattern example as written', function() {
         "drop_text_next_to_blank": false
     }]}', true);
 
-    $rules = app(PatternRules::class)->rules(
-        targets: [new FieldDefinition(key: 'status', label: 'Status', required: true)],
-        requireAllRequired: true,
-        allowedStepTypes: [StepType::Trim, StepType::Map],
-    );
-
-    $json    = Validator::make(data: ['fields' => $input['fields']], rules: $rules)->validate();
-    $pattern = new PatternJsonAdapter()->toPattern(json: $json);
+    $rules   = app(PatternRules::class)->rules(data: $input);
+    $json    = Validator::make(data: $input, rules: $rules)->validate();
+    $pattern = app(PatternJsonAdapter::class)->toPattern(json: $json);
 
     expect($pattern)->toEqual(new Pattern(fields: [new ColumnPattern(
         targetKey: 'status',
@@ -77,4 +76,96 @@ it('runs the README stored-pattern example as written', function() {
         steps: [new MapStep(pairs: ['Active' => 'A'], unmatched: Unmatched::Fail)],
         label: 'Status',
     )]));
+});
+
+final class AsPattern implements CastsAttributes
+{
+    public function get(Model $model, string $key, mixed $value, array $attributes): ?Pattern
+    {
+        return $value === null
+            ? null
+            : app(PatternJsonAdapter::class)->toPattern(json: json_decode($value, true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    public function set(Model $model, string $key, mixed $value, array $attributes): ?string
+    {
+        return $value === null
+            ? null
+            : json_encode(app(PatternJsonAdapter::class)->toJson(pattern: $value), JSON_THROW_ON_ERROR);
+    }
+}
+
+final class ColumnMapping extends Model
+{
+    protected $fillable = ['name', 'pattern'];
+
+    protected function casts(): array
+    {
+        return ['pattern' => AsPattern::class];
+    }
+}
+
+final class StoreColumnMappingRequest extends FormRequest
+{
+    private const array COLUMNS  = ['name', 'email', 'starts_on'];
+    private const array REQUIRED = ['name', 'email'];
+
+    public function rules(): array
+    {
+        $rules = app(PatternRules::class)->rules(data: $this->all());
+
+        $rules['name']                  = ['required', 'string', 'max:255'];
+        $rules['fields.*.target_key'][] = Rule::in(self::COLUMNS);
+        $rules['fields'][]              = function(string $attribute, mixed $fields, Closure $fail) {
+            $mapped = collect($fields)->pluck('target_key');
+
+            collect(self::REQUIRED)->diff($mapped)->each(fn(string $key) => $fail("{$key} must be mapped"));
+        };
+
+        return $rules;
+    }
+}
+
+function readmeColumn(string $key, string $source): array
+{
+    return ['target_key' => $key, 'pieces' => [['type' => 'source', 'source_key' => $source, 'steps' => []]], 'steps' => []];
+}
+
+function readmeRequestErrors(array $data): array
+{
+    $request = StoreColumnMappingRequest::create('/column-mappings', 'POST', $data);
+
+    return Validator::make($data, $request->rules())->errors()->messages();
+}
+
+it('runs the README form request: the app adds its own target keys and required columns', function() {
+    $valid = ['name' => 'Vendor A', 'fields' => [readmeColumn('name', 'Name'), readmeColumn('email', 'Email')]];
+
+    expect(readmeRequestErrors($valid))->toBe([])
+        ->and(array_keys(readmeRequestErrors(['name' => 'Vendor A', 'fields' => [readmeColumn('name', 'Name'), readmeColumn('phone', 'Phone')]])))
+        ->toEqualCanonicalizing(['fields', 'fields.1.target_key'])
+        ->and(readmeRequestErrors(['name' => 'Vendor A', 'fields' => [readmeColumn('name', 'Name')]])['fields'])->toBe(['email must be mapped']);
+});
+
+it('runs the README database example: a pattern with a custom step is saved as JSON and loaded back', function() {
+    config()->push('loom.steps', ShoutStep::class);
+
+    Schema::create('column_mappings', function(Blueprint $table) {
+        $table->id();
+        $table->string('name');
+        $table->json('pattern');
+        $table->timestamps();
+    });
+
+    $fields  = [['target_key' => 'name', 'pieces' => [['type' => 'source', 'source_key' => 'Name', 'steps' => []]], 'steps' => [['type' => 'shout', 'times' => 2]]]];
+    $mapping = ColumnMapping::create([
+        'name'    => 'Vendor A',
+        'pattern' => app(PatternJsonAdapter::class)->toPattern(json: ['fields' => $fields]),
+    ]);
+
+    $stored = json_decode(ColumnMapping::query()->toBase()->where('id', $mapping->id)->value('pattern'), true);
+    $loom   = new Loom(pattern: ColumnMapping::find($mapping->id)->pattern);
+
+    expect($stored['fields'][0]['steps'])->toBe([['type' => 'shout', 'times' => 2]])
+        ->and($loom->map(row: new Row(cells: ['Name' => 'ada']))->values['name'])->toBe('ADA!!');
 });

@@ -4,7 +4,6 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\FieldError;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Enums\DateFormat;
-use Dashworthy\Loom\Enums\FieldErrorCode;
 use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
@@ -21,15 +20,15 @@ function failOne(Step $step, string $input): FieldError
     return new Loom(pattern: $pattern)->map(row: new Row(cells: ['x' => $input]))->errors['x'];
 }
 
-it('gives each failure a code and the parameters its message needs', function(Step $step, string $input, FieldErrorCode $code, array $parameters) {
+it('gives each failure a code and the parameters its message needs', function(Step $step, string $input, string $code, array $parameters) {
     $error = failOne($step, $input);
 
-    expect($error->code)->toBe($code)
+    expect($error->messageKey)->toBe($code)
         ->and($error->parameters)->toBe($parameters);
 })->with([
-    'parse date'  => [new ParseDateStep(format: DateFormat::MonthDayYear), '13/45/2024', FieldErrorCode::NotADateInFormat, ['input' => '13/45/2024', 'format' => 'MM/DD/YYYY']],
-    'format date' => [new FormatDateStep(format: DateFormat::MonthDayYear), 'soon', FieldErrorCode::NotADate, ['input' => 'soon']],
-    'map'         => [new MapStep(pairs: ['AA' => 'Alpha'], unmatched: Unmatched::Fail), 'ZZ', FieldErrorCode::NotInList, ['input' => 'ZZ']],
+    'parse date'  => [new ParseDateStep(format: DateFormat::MonthDayYear), '13/45/2024', 'loom::errors.not_a_date_in_format', ['input' => '13/45/2024', 'format' => 'MM/DD/YYYY']],
+    'format date' => [new FormatDateStep(format: DateFormat::MonthDayYear), 'soon', 'loom::errors.not_a_date', ['input' => 'soon']],
+    'map'         => [new MapStep(pairs: ['AA' => 'Alpha'], unmatched: Unmatched::Fail), 'ZZ', 'loom::errors.not_in_list', ['input' => 'ZZ']],
 ]);
 
 it('builds the English message from the package translations', function() {

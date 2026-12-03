@@ -8,8 +8,6 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
-use Dashworthy\Loom\Enums\FieldErrorCode;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Support\CellText;
 use DateTimeImmutable;
@@ -21,9 +19,24 @@ final readonly class ParseDateStep implements Step
 {
     public function __construct(public DateFormat $format) {}
 
-    public function type(): StepType
+    public static function type(): string
     {
-        return StepType::ParseDate;
+        return 'parse_date';
+    }
+
+    public static function rules(): array
+    {
+        return DateFormat::settingRules();
+    }
+
+    public static function fromSettings(array $settings): static
+    {
+        return new self(format: DateFormat::fromSettings($settings));
+    }
+
+    public function settings(): array
+    {
+        return ['date_format' => $this->format->value];
     }
 
     public function apply(Value $value, Row $row): Value
@@ -40,7 +53,11 @@ final readonly class ParseDateStep implements Step
         $parsed = $this->format->parse($text);
 
         if (!$parsed instanceof DateTimeImmutable) {
-            throw new StepFailed(FieldErrorCode::NotADateInFormat, ['input' => $text, 'format' => $this->format->label()], $value->cell);
+            throw new StepFailed(
+                messageKey: 'loom::errors.not_a_date_in_format',
+                parameters: ['input' => $text, 'format' => $this->format->label()],
+                input: $value->cell,
+            );
         }
 
         return new Value($parsed);

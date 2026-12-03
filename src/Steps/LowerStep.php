@@ -7,13 +7,27 @@ namespace Dashworthy\Loom\Steps;
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
-use Dashworthy\Loom\Enums\StepType;
 
 final readonly class LowerStep implements Step
 {
-    public function type(): StepType
+    public static function type(): string
     {
-        return StepType::Lower;
+        return 'lower';
+    }
+
+    public static function rules(): array
+    {
+        return [];
+    }
+
+    public static function fromSettings(array $settings): static
+    {
+        return new self;
+    }
+
+    public function settings(): array
+    {
+        return [];
     }
 
     public function apply(Value $value, Row $row): Value

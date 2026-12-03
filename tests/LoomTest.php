@@ -2,7 +2,6 @@
 
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Enums\DateFormat;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
@@ -17,7 +16,7 @@ it('stops a field at its first failing step and keeps the failed input', functio
 
     $mapped = (new Loom($pattern))->map(new Row(['start' => '13/45/2024']));
 
-    expect($mapped->errors['start']->stepType)->toBe(StepType::ParseDate)
+    expect($mapped->errors['start']->stepType)->toBe('parse_date')
         ->and($mapped->errors['start']->message())->toBe('"13/45/2024" isn\'t a MM/DD/YYYY date')
         ->and($mapped->errors['start']->failedInput)->toBe('13/45/2024')
         ->and($mapped->values['start'])->toBe('13/45/2024');
@@ -27,7 +26,7 @@ it('fails the field when a piece step fails', function() {
     $piece  = new SourcePiece('code', [new MapStep(['AA' => 'Alpha'], Unmatched::Fail)]);
     $mapped = (new Loom(new Pattern([new ColumnPattern('code', [$piece])])))->map(new Row(['code' => 'ZZ']));
 
-    expect($mapped->errors['code']->stepType)->toBe(StepType::Map)
+    expect($mapped->errors['code']->stepType)->toBe('map')
         ->and($mapped->errors['code']->message())->toBe('"ZZ" isn\'t in the list');
 });
 

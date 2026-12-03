@@ -7,15 +7,32 @@ namespace Dashworthy\Loom\Steps;
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
-use Dashworthy\Loom\Enums\StepType;
+use Dashworthy\Loom\Rules\NonEmptyText;
+use Dashworthy\Loom\Support\Limits;
+use Dashworthy\Loom\Support\Settings;
 
 final readonly class IfBlankTextStep implements Step
 {
     public function __construct(public string $text) {}
 
-    public function type(): StepType
+    public static function type(): string
     {
-        return StepType::IfBlankText;
+        return 'if_blank_text';
+    }
+
+    public static function rules(): array
+    {
+        return ['text' => [new NonEmptyText(Limits::get('max_text_length'))]];
+    }
+
+    public static function fromSettings(array $settings): static
+    {
+        return new self(text: Settings::string($settings, 'text'));
+    }
+
+    public function settings(): array
+    {
+        return ['text' => $this->text];
     }
 
     public function apply(Value $value, Row $row): Value

@@ -4,117 +4,96 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Validation;
 
-use Closure;
-use Dashworthy\Loom\Data\FieldDefinition;
-use Dashworthy\Loom\Enums\DateFormat;
-use Dashworthy\Loom\Enums\StepType;
-use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Rules\NonEmptyText;
-use Dashworthy\Loom\Steps\MapStep;
-use Illuminate\Contracts\Config\Repository;
+use Dashworthy\Loom\Support\Limits;
+use Dashworthy\Loom\Support\StepRegistry;
 use Illuminate\Validation\Rule;
 
 /**
- * Laravel validation rules for a stored pattern's JSON, with limits from config/loom.php.
+ * Laravel validation rules for a stored pattern's JSON: its shape, the limits in config/loom.php, and each step's
+ * settings as that step's own rules() describe them. Which target keys exist, and whether every required one is
+ * mapped, is the consumer's to add.
  */
 final readonly class PatternRules
 {
-    private const array DEFAULT_LIMITS = [
-        'max_fields'      => 200,
-        'max_pieces'      => 10,
-        'max_piece_steps' => 4,
-        'max_field_steps' => 6,
-        'max_map_pairs'   => 200,
-        'max_text_length' => 255,
-    ];
-
-    public function __construct(private Repository $config) {}
+    public function __construct(private StepRegistry $steps) {}
 
     /**
-     * @param list<FieldDefinition> $targets            the catalogue the pattern maps to
-     * @param bool                  $requireAllRequired Active mappings: every required field mapped, no empty maps
-     * @param ?list<StepType>       $allowedStepTypes   null allows every step type
+     * @param array<array-key, mixed> $data the input being validated, so each step is checked by its own type's rules
      *
-     * @return array<string, list<mixed>>
+     * @return array<string, mixed>
      */
-    public function rules(array $targets, bool $requireAllRequired, ?array $allowedStepTypes = null): array
+    public function rules(array $data): array
     {
-        $text = $this->limit('max_text_length');
+        $text  = Limits::get('max_text_length');
+        $types = ['required', 'string', Rule::in($this->steps->types())];
 
-        return [
-            'fields'                           => ['present', 'array', 'max:' . $this->limit('max_fields'), ...($requireAllRequired ? [$this->everyRequiredMapped($targets)] : [])],
+        $rules = [
+            'fields'                           => ['present', 'array', 'max:' . Limits::get('max_fields')],
             'fields.*'                         => ['array'],
-            'fields.*.target_key'              => ['required', 'string', 'distinct', Rule::in(array_map(fn(FieldDefinition $target): string => $target->key, $targets))],
+            'fields.*.target_key'              => ['required', 'string', 'distinct'],
             'fields.*.label'                   => ['nullable', 'string', "max:{$text}"],
             'fields.*.drop_text_next_to_blank' => ['boolean'],
-            'fields.*.pieces'                  => ['required', 'array', 'max:' . $this->limit('max_pieces')],
+            'fields.*.pieces'                  => ['required', 'array', 'max:' . Limits::get('max_pieces')],
             'fields.*.pieces.*.type'           => ['required', Rule::in(['source', 'text'])],
             'fields.*.pieces.*.source_key'     => ['exclude_unless:fields.*.pieces.*.type,source', 'required', 'string', "max:{$text}"],
             'fields.*.pieces.*.text'           => ['exclude_unless:fields.*.pieces.*.type,text', new NonEmptyText($text)],
-            'fields.*.pieces.*.steps'          => ['exclude_unless:fields.*.pieces.*.type,source', 'array', 'max:' . $this->limit('max_piece_steps')],
-            ...$this->steps('fields.*.pieces.*.steps', $requireAllRequired, $allowedStepTypes),
-            'fields.*.steps'                  => ['array', 'max:' . $this->limit('max_field_steps')],
-            ...$this->steps('fields.*.steps', $requireAllRequired, $allowedStepTypes),
+            'fields.*.pieces.*.steps'          => ['exclude_unless:fields.*.pieces.*.type,source', 'array', 'max:' . Limits::get('max_piece_steps')],
+            'fields.*.pieces.*.steps.*.type'   => $types,
+            'fields.*.steps'                   => ['array', 'max:' . Limits::get('max_field_steps')],
+            'fields.*.steps.*.type'            => $types,
         ];
-    }
 
-    /**
-     * @param ?list<StepType> $allowedStepTypes
-     *
-     * @return array<string, list<mixed>>
-     */
-    private function steps(string $path, bool $requireAllRequired, ?array $allowedStepTypes): array
-    {
-        $text  = $this->limit('max_text_length');
-        $types = Rule::enum(StepType::class);
-
-        return [
-            "{$path}.*.type"         => ['required', $allowedStepTypes === null ? $types : $types->only($allowedStepTypes)],
-            "{$path}.*.source_key"   => ["exclude_unless:{$path}.*.type,if_blank_source", 'required', 'string', "max:{$text}"],
-            "{$path}.*.text"         => ["exclude_unless:{$path}.*.type,if_blank_text", new NonEmptyText($text)],
-            "{$path}.*.date_format"  => ["exclude_unless:{$path}.*.type,parse_date,format_date", 'required', Rule::enum(DateFormat::class)],
-            "{$path}.*.unmatched"    => ["exclude_unless:{$path}.*.type,map", 'required', Rule::enum(Unmatched::class)],
-            "{$path}.*.pairs"        => ["exclude_unless:{$path}.*.type,map", $requireAllRequired ? 'required' : 'present', 'array', 'max:' . $this->limit('max_map_pairs'), $this->distinctFromValues()],
-            "{$path}.*.pairs.*.from" => ['required', 'string', "max:{$text}"],
-            "{$path}.*.pairs.*.to"   => ['required', 'string', "max:{$text}"],
-        ];
-    }
-
-    /**
-     * @param list<FieldDefinition> $targets
-     */
-    private function everyRequiredMapped(array $targets): Closure
-    {
-        return function(string $attribute, mixed $fields, Closure $fail) use ($targets): void {
-            $mapped = collect(is_array($fields) ? $fields : [])->pluck('target_key');
-
-            collect($targets)
-                ->filter(fn(FieldDefinition $target): bool => $target->required && !$mapped->contains($target->key))
-                ->each(fn(FieldDefinition $target) => $fail(sprintf('"%s" is required', $target->label)));
-        };
-    }
-
-    /**
-     * Compared the way the map step matches: ignoring case and surrounding whitespace, within this one map.
-     */
-    private function distinctFromValues(): Closure
-    {
-        return function(string $attribute, mixed $pairs, Closure $fail): void {
-            $from = collect(is_array($pairs) ? $pairs : [])
-                ->pluck('from')
-                ->filter(fn(mixed $value): bool => is_string($value))
-                ->map(fn(string $value): string => MapStep::normalise($value));
-
-            if ($from->duplicates()->isNotEmpty()) {
-                $fail('A map lists the same value more than once.');
+        foreach ($this->stepsIn($data) as $path => $type) {
+            foreach ($this->steps->class($type)::rules() as $setting => $settingRules) {
+                $rules["{$path}.{$setting}"] = $settingRules;
             }
-        };
+        }
+
+        return $rules;
     }
 
-    private function limit(string $key): int
+    /**
+     * Every registered step in the data, by its dotted path.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return array<string, string>
+     */
+    private function stepsIn(array $data): array
     {
-        $value = $this->config->get("loom.limits.{$key}");
+        $found = [];
 
-        return is_numeric($value) ? (int)$value : self::DEFAULT_LIMITS[$key];
+        foreach ($this->arrayAt($data, 'fields') as $f => $column) {
+            $lists = ["fields.{$f}.steps" => $this->arrayAt($column, 'steps')];
+
+            foreach ($this->arrayAt($column, 'pieces') as $p => $piece) {
+                if (is_array($piece) && ($piece['type'] ?? null) === 'source') {
+                    $lists["fields.{$f}.pieces.{$p}.steps"] = $this->arrayAt($piece, 'steps');
+                }
+            }
+
+            foreach ($lists as $path => $steps) {
+                foreach ($steps as $s => $step) {
+                    $type = is_array($step) ? ($step['type'] ?? null) : null;
+
+                    if (is_string($type) && $this->steps->has($type)) {
+                        $found["{$path}.{$s}"] = $type;
+                    }
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private function arrayAt(mixed $data, string $key): array
+    {
+        $value = is_array($data) ? ($data[$key] ?? null) : null;
+
+        return is_array($value) ? $value : [];
     }
 }

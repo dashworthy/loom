@@ -3,7 +3,6 @@
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\ParseDateStep;
 
@@ -48,5 +47,5 @@ it('passes a blank value through', function() {
 });
 
 it('is a parse date step', function() {
-    expect((new ParseDateStep(DateFormat::MonthDayYear))->type())->toBe(StepType::ParseDate);
+    expect(ParseDateStep::type())->toBe('parse_date');
 });

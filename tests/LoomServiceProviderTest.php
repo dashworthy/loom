@@ -1,18 +1,14 @@
 <?php
 
-use Dashworthy\Loom\Data\FieldDefinition;
+use Dashworthy\Loom\Support\StepRegistry;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
 
 function piecesErrors(int $pieces): array
 {
-    $fields = [['target_key' => 'name', 'pieces' => array_fill(0, $pieces, ['type' => 'text', 'text' => 'x']), 'steps' => []]];
-    $rules  = app(PatternRules::class)->rules(
-        targets: [new FieldDefinition(key: 'name', label: 'Name', required: true)],
-        requireAllRequired: true,
-    );
+    $data = ['fields' => [['target_key' => 'name', 'pieces' => array_fill(0, $pieces, ['type' => 'text', 'text' => 'x']), 'steps' => []]]];
 
-    return array_keys(Validator::make(['fields' => $fields], $rules)->errors()->messages());
+    return array_keys(Validator::make($data, app(PatternRules::class)->rules($data))->errors()->messages());
 }
 
 it('enforces the configured limits', function() {
@@ -36,4 +32,8 @@ it('ships the default limits in its config file', function() {
         'max_map_pairs'   => 200,
         'max_text_length' => 255,
     ]);
+});
+
+it('builds the step registry from the configured steps', function() {
+    expect(app(StepRegistry::class)->types())->toBe(['if_blank_source', 'if_blank_text', 'trim', 'upper', 'lower', 'parse_date', 'format_date', 'map']);
 });

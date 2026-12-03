@@ -1,10 +1,19 @@
 <?php
 
+use Dashworthy\Loom\Support\StepRegistry;
+
 return [
 
     /*
-     | The most a pattern may hold. The pattern validator enforces these, and a mapping editor reads them so it can
-     | stop the user before the server does.
+     | The steps a stored pattern may use. Add your own Step classes after the built-in ones.
+     */
+    'steps' => [
+        ...StepRegistry::BUILT_IN,
+    ],
+
+    /*
+     | The most a pattern may hold. PatternRules enforces these, and a mapping editor can read them to stop the user
+     | before the server does.
      */
     'limits' => [
         'max_fields'      => 200,

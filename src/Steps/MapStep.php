@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Steps;
 
+use Closure;
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
-use Dashworthy\Loom\Enums\FieldErrorCode;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Support\Limits;
+use Dashworthy\Loom\Support\Settings;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 final readonly class MapStep implements Step
 {
@@ -36,9 +39,49 @@ final readonly class MapStep implements Step
         return mb_strtolower(Str::trim($value));
     }
 
-    public function type(): StepType
+    public static function type(): string
     {
-        return StepType::Map;
+        return 'map';
+    }
+
+    public static function rules(): array
+    {
+        $text = Limits::get('max_text_length');
+
+        return [
+            'unmatched'    => ['required', Rule::enum(Unmatched::class)],
+            'pairs'        => ['present', 'array', 'max:' . Limits::get('max_map_pairs'), self::distinctFromValues()],
+            'pairs.*.from' => ['required', 'string', "max:{$text}"],
+            'pairs.*.to'   => ['required', 'string', "max:{$text}"],
+        ];
+    }
+
+    /**
+     * Stored pairs are [{from, to}, …]; the first pair wins for a repeated from-value.
+     */
+    public static function fromSettings(array $settings): static
+    {
+        $pairs = [];
+
+        foreach (Settings::list($settings, 'pairs') as $pair) {
+            $pair                                       = Settings::object($pair);
+            $pairs[Settings::string($pair, 'from')] ??= Settings::string($pair, 'to');
+        }
+
+        $unmatched = Settings::string($settings, 'unmatched');
+
+        return new self(
+            pairs: $pairs,
+            unmatched: Unmatched::tryFrom($unmatched) ?? throw new InvalidArgumentException(sprintf('Unknown unmatched behaviour "%s"', $unmatched)),
+        );
+    }
+
+    public function settings(): array
+    {
+        return [
+            'unmatched' => $this->unmatched->value,
+            'pairs'     => collect($this->pairs)->map(fn(string $to, int|string $from): array => ['from' => (string)$from, 'to' => $to])->values()->all(),
+        ];
     }
 
     public function apply(Value $value, Row $row): Value
@@ -56,7 +99,24 @@ final readonly class MapStep implements Step
         return match ($this->unmatched) {
             Unmatched::Keep  => $value,
             Unmatched::Blank => new Value(null),
-            Unmatched::Fail  => throw new StepFailed(FieldErrorCode::NotInList, ['input' => $value->asText()], $value->cell),
+            Unmatched::Fail  => throw new StepFailed(messageKey: 'loom::errors.not_in_list', parameters: ['input' => $value->asText()], input: $value->cell),
+        };
+    }
+
+    /**
+     * Compared the way apply() matches: ignoring case and surrounding whitespace, within this one map.
+     */
+    private static function distinctFromValues(): Closure
+    {
+        return function(string $attribute, mixed $pairs, Closure $fail): void {
+            $from = collect(is_array($pairs) ? $pairs : [])
+                ->pluck('from')
+                ->filter(fn(mixed $value): bool => is_string($value))
+                ->map(fn(string $value): string => self::normalise($value));
+
+            if ($from->duplicates()->isNotEmpty()) {
+                $fail('A map lists the same value more than once.');
+            }
         };
     }
 }

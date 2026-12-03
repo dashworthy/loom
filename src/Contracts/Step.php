@@ -6,15 +6,45 @@ namespace Dashworthy\Loom\Contracts;
 
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use InvalidArgumentException;
 
+/**
+ * One clean-up step. A step describes itself, so the package can validate, store and load steps it has never seen:
+ * register the class in config('loom.steps').
+ */
 interface Step
 {
-    public function type(): StepType;
+    /**
+     * The name a stored pattern uses for this step, e.g. 'trim'. Unique among the registered steps.
+     */
+    public static function type(): string;
 
     /**
-     * @throws StepFailed when the value can't be cleaned; the field stops here
+     * Laravel validation rules for this step's settings, keyed relative to the step, e.g. ['times' => ['required']].
+     *
+     * @return array<string, mixed>
+     */
+    public static function rules(): array;
+
+    /**
+     * Builds the step from its stored settings, which have passed rules().
+     *
+     * @param array<array-key, mixed> $settings
+     *
+     * @throws InvalidArgumentException when a setting it needs is missing or invalid
+     */
+    public static function fromSettings(array $settings): static;
+
+    /**
+     * The settings to store, the inverse of fromSettings().
+     *
+     * @return array<string, mixed>
+     */
+    public function settings(): array;
+
+    /**
+     * @throws StepFailed when the value can't be cleaned; the column stops here
      */
     public function apply(Value $value, Row $row): Value;
 }

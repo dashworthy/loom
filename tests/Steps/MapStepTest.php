@@ -2,7 +2,6 @@
 
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Enums\Unmatched;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\MapStep;
@@ -47,5 +46,5 @@ it('passes a blank value through even when unmatched values fail', function() {
 });
 
 it('is a map step', function() {
-    expect((new MapStep([], Unmatched::Keep))->type())->toBe(StepType::Map);
+    expect(MapStep::type())->toBe('map');
 });

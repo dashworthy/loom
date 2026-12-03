@@ -2,7 +2,6 @@
 
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Steps\TrimStep;
 
 it('turns text that is only spaces into blank', function() {
@@ -31,5 +30,5 @@ it('leaves numbers alone', function() {
 });
 
 it('is a trim step', function() {
-    expect((new TrimStep)->type())->toBe(StepType::Trim);
+    expect(TrimStep::type())->toBe('trim');
 });

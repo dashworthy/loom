@@ -1,23 +1,13 @@
 <?php
 
-use Dashworthy\Loom\Data\FieldDefinition;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
 
-function rulesCatalogue(): array
+function patternErrors(array $fields): array
 {
-    return [
-        new FieldDefinition(key: 'name', label: 'Name', required: true),
-        new FieldDefinition(key: 'notes', label: 'Notes', required: false),
-    ];
-}
+    $data = ['fields' => $fields];
 
-function patternErrors(array $fields, bool $strict = false, ?array $allowed = null): array
-{
-    $rules = app(PatternRules::class)->rules(targets: rulesCatalogue(), requireAllRequired: $strict, allowedStepTypes: $allowed);
-
-    return array_keys(Validator::make(['fields' => $fields], $rules)->errors()->messages());
+    return array_keys(Validator::make($data, app(PatternRules::class)->rules($data))->errors()->messages());
 }
 
 function jsonField(string $key = 'name', ?array $pieces = null, array $steps = [], ?string $label = null): array
@@ -47,29 +37,19 @@ function jsonMap(array $pairs, string $unmatched = 'keep'): array
 }
 
 it('accepts a valid pattern', function() {
-    expect(patternErrors([jsonField(steps: [['type' => 'trim'], ['type' => 'parse_date', 'date_format' => 'm/d/Y']])], strict: true))->toBe([]);
+    expect(patternErrors([jsonField(steps: [['type' => 'trim'], ['type' => 'parse_date', 'date_format' => 'm/d/Y']])]))->toBe([]);
 });
 
-it('rejects an unknown target', function() {
-    expect(patternErrors([jsonField('nmae')]))->toBe(['fields.0.target_key']);
-});
-
-it('rejects a target used twice', function() {
+it('rejects a target key used twice', function() {
     expect(patternErrors([jsonField(), jsonField()]))->toEqualCanonicalizing(['fields.0.target_key', 'fields.1.target_key']);
 });
 
-it('rejects a field with no pieces', function() {
+it('leaves which target keys exist to the consumer', function() {
+    expect(patternErrors([jsonField('anything_at_all')]))->toBe([]);
+});
+
+it('rejects a column with no pieces', function() {
     expect(patternErrors([jsonField(pieces: [])]))->toBe(['fields.0.pieces']);
-});
-
-it('does not require every required field unless asked', function() {
-    expect(patternErrors([jsonField('notes')], strict: false))->toBe([]);
-});
-
-it('names a missing required field when asked to require them', function() {
-    $rules = app(PatternRules::class)->rules(targets: rulesCatalogue(), requireAllRequired: true);
-
-    expect(Validator::make(['fields' => [jsonField('notes')]], $rules)->errors()->get('fields'))->toBe(['"Name" is required']);
 });
 
 it('rejects too many pieces under the default limits', function() {
@@ -102,9 +82,14 @@ it('rejects empty or overlong text, source keys and labels', function() {
         ->toEqualCanonicalizing(['fields.0.label', 'fields.0.pieces.0.text', 'fields.0.pieces.1.source_key', 'fields.0.pieces.2.text']);
 });
 
-it('rejects empty if-blank settings', function() {
+it('checks each step against its own rules', function() {
     expect(patternErrors([jsonField(steps: [['type' => 'if_blank_source', 'source_key' => ''], ['type' => 'if_blank_text', 'text' => '']])]))
         ->toEqualCanonicalizing(['fields.0.steps.0.source_key', 'fields.0.steps.1.text']);
+});
+
+it('checks the steps on a source piece too', function() {
+    expect(patternErrors([jsonField(pieces: [jsonSource('Start', [['type' => 'parse_date', 'date_format' => 'Y/m']])])]))
+        ->toBe(['fields.0.pieces.0.steps.0.date_format']);
 });
 
 it('rejects duplicate from-values within one map', function() {
@@ -117,20 +102,11 @@ it('allows the same from-value in two different maps', function() {
     expect(patternErrors([$field]))->toBe([]);
 });
 
-it('allows a map with no pairs unless asked to require everything', function() {
-    $fields = [jsonField(steps: [jsonMap([])])];
-
-    expect(patternErrors($fields, strict: false))->toBe([])
-        ->and(patternErrors($fields, strict: true))->toBe(['fields.0.steps.0.pairs']);
+it('allows a map with no pairs', function() {
+    expect(patternErrors([jsonField(steps: [jsonMap([])])]))->toBe([]);
 });
 
-it('rejects a step type the caller does not allow', function() {
-    $fields = [jsonField(pieces: [jsonSource('Start', [['type' => 'parse_date', 'date_format' => 'Y-m-d']])])];
-
-    expect(patternErrors($fields, allowed: [StepType::Trim, StepType::FormatDate]))->toBe(['fields.0.pieces.0.steps.0.type']);
-});
-
-it('rejects an unknown step type and an unknown date format', function() {
+it('rejects a step type nobody registered, and an unknown date format', function() {
     expect(patternErrors([jsonField(steps: [['type' => 'shout'], ['type' => 'format_date', 'date_format' => 'Y/m']])]))
         ->toEqualCanonicalizing(['fields.0.steps.0.type', 'fields.0.steps.1.date_format']);
 });

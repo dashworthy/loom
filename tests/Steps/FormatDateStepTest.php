@@ -3,7 +3,6 @@
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\FormatDateStep;
 
@@ -31,5 +30,5 @@ it('passes a blank value through', function() {
 });
 
 it('is a format date step', function() {
-    expect((new FormatDateStep(DateFormat::MonthDayYear))->type())->toBe(StepType::FormatDate);
+    expect(FormatDateStep::type())->toBe('format_date');
 });

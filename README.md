@@ -8,14 +8,16 @@ and errors back.
 
 ## Installation
 
-Laravel discovers `LoomServiceProvider` automatically. Publish the config to change the pattern limits:
+Laravel discovers `LoomServiceProvider` automatically. Publish the config to register your own steps or change the
+pattern limits:
 
 ```bash
 php artisan vendor:publish --tag=loom-config
 ```
 
-`config/loom.php` holds `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`,
-`max_map_pairs` and `max_text_length`. `PatternRules` reads them.
+`config/loom.php` holds `steps`, the step classes a stored pattern may use (the built-in eight, plus any you add),
+and `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`, `max_map_pairs` and
+`max_text_length`. `PatternRules` reads both.
 
 ## Patterns
 
@@ -29,7 +31,8 @@ A pattern is a list of **column patterns**, one per target key, in output order.
 
 The steps are `IfBlankSourceStep`, `IfBlankTextStep`, `TrimStep`, `UpperStep`, `LowerStep`, `ParseDateStep` (text →
 date), `FormatDateStep` (date → text) and `MapStep` (a list of pairs; an unmatched value is kept, blanked or failed).
-The first failing step stops that field. The other fields still run.
+The first failing step stops that field. The other fields still run. You can add your own steps: see
+[Writing your own step](#writing-your-own-step).
 
 ## Mapping a row
 
@@ -74,13 +77,14 @@ Error messages never name the field. The caller adds its own label.
 
 ### Errors
 
-A column that fails gives a `FieldError` with a `code`, the `parameters` its message needs, and the `failedInput`:
+A column that fails gives a `FieldError` with the failing step's type, a `messageKey` (a translation key), the
+`parameters` its message needs, and the `failedInput`:
 
-| Code | When | English message |
+| Step | `messageKey` | English message |
 |---|---|---|
-| `FieldErrorCode::NotADateInFormat` | `ParseDateStep` can't read the text in its format | `"13/45/2024" isn't a MM/DD/YYYY date` |
-| `FieldErrorCode::NotADate` | `FormatDateStep` is given something that isn't a date | `"soon" isn't a date` |
-| `FieldErrorCode::NotInList` | `MapStep` with `Unmatched::Fail` finds no match | `"ZZ" isn't in the list` |
+| `parse_date` | `loom::errors.not_a_date_in_format` | `"13/45/2024" isn't a MM/DD/YYYY date` |
+| `format_date` | `loom::errors.not_a_date` | `"soon" isn't a date` |
+| `map` (unmatched: fail) | `loom::errors.not_in_list` | `"ZZ" isn't in the list` |
 
 `message(locale: 'fr')` translates when called, using the current locale when none is given. Publish the
 translations to change the wording or add a language:
@@ -107,7 +111,7 @@ $problems = $loom->checkSources(availableSourceKeys: ['First', 'Start'], require
 
 ## Stored patterns: validating and loading
 
-A pattern is stored as JSON in the stored pattern's snake_case keys:
+A pattern is stored as JSON in snake_case keys:
 
 ```json
 {"fields": [{
@@ -119,34 +123,210 @@ A pattern is stored as JSON in the stored pattern's snake_case keys:
 }]}
 ```
 
-`PatternRules` gives Laravel validation rules for that JSON. Use them in a form request or with `Validator::make()`:
+`PatternRules::rules($data)` gives Laravel validation rules for that JSON. It takes the data being validated, so each
+step is checked by its own type's rules:
 
 ```php
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Pattern\PatternJsonAdapter;
 use Dashworthy\Loom\Validation\PatternRules;
 
-$rules = app(PatternRules::class)->rules(
-    targets: $fields,                         // list<FieldDefinition>: key, label, required
-    requireAllRequired: true,                 // Active mappings; a Draft passes false
-    allowedStepTypes: [StepType::Trim, StepType::Map],
-);
-
-$json   = Validator::make(data: ['fields' => $input['fields']], rules: $rules)->validate();
-$pattern = new PatternJsonAdapter()->toPattern(json: $json);
+$rules   = app(PatternRules::class)->rules(data: $input);
+$json    = Validator::make(data: $input, rules: $rules)->validate();
+$pattern = app(PatternJsonAdapter::class)->toPattern(json: $json);
 ```
 
-The rules check:
+The rules check the pattern's own shape:
 
-- **Targets:** unknown or duplicate target keys, fields with no pieces, and missing required fields (only when
-  `requireAllRequired` is on).
+- **Structure:** every column has a unique `target_key` and at least one piece; piece and step types are known.
 - **Limits:** the counts in `config/loom.php`.
 - **Text:** empty or overlong text, source keys and labels. A lone space is a valid separator.
-- **Step settings:** step and date-format types, steps the caller doesn't allow, and map pairs. That includes
-  duplicate from-values, compared the way the map matches: ignoring case and surrounding whitespace.
+- **Step settings:** each step's `rules()`, such as a valid `date_format`, or a map with no repeated from-value.
+
+What your app allows is yours to add next to them: which target keys exist, and whether every required one must be
+mapped. See the form request under [Saving patterns to the database](#saving-patterns-to-the-database).
 
 Errors come back on dotted paths such as `fields.0.pieces.1.source_key`. `PatternJsonAdapter::toJson()` turns a
 `Pattern` back into the same JSON.
+
+## Writing your own step
+
+A step is a class that implements `Dashworthy\Loom\Contracts\Step`. It describes itself, so Loom can validate, store
+and load it like a built-in step. This one shouts the value, with a configurable number of exclamation marks, and
+refuses to shout a question:
+
+```php
+namespace App\Loom;
+
+use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Exceptions\StepFailed;
+
+final readonly class ShoutStep implements Step
+{
+    public function __construct(public int $times) {}
+
+    // The name a stored pattern uses: {"type": "shout", "times": 2}
+    public static function type(): string
+    {
+        return 'shout';
+    }
+
+    // Laravel rules for the step's settings, keyed relative to the step
+    public static function rules(): array
+    {
+        return ['times' => ['required', 'integer', 'min:1', 'max:5']];
+    }
+
+    public static function fromSettings(array $settings): static
+    {
+        return new self(times: (int)$settings['times']);
+    }
+
+    public function settings(): array
+    {
+        return ['times' => $this->times];
+    }
+
+    public function apply(Value $value, Row $row): Value
+    {
+        if (str_contains($value->asText(), '?')) {
+            throw new StepFailed(messageKey: 'shout::errors.question', parameters: ['input' => $value->asText()], input: $value->cell);
+        }
+
+        return new Value(mb_strtoupper($value->asText()) . str_repeat('!', $this->times));
+    }
+}
+```
+
+Register it after the built-in steps in `config/loom.php`:
+
+```php
+'steps' => [
+    ...StepRegistry::BUILT_IN,
+    App\Loom\ShoutStep::class,
+],
+```
+
+That's all. `PatternRules` now checks `{"type": "shout", "times": 9}` against `max:5` and reports
+`fields.0.steps.1.times`, `PatternJsonAdapter` loads and saves it, and a failure reports your own message through
+`FieldError::message()`. Load a translation file for the `shout::` namespace in your app, or use any key your app
+already translates. `tests/CustomStepTest.php` runs this exact step (`tests/Fixtures/ShoutStep.php`) through the whole cycle.
+
+Two things to know:
+
+- **Types are unique.** Two registered classes claiming the same `type()` fail when the registry is built.
+- **The source check only knows the built-in fallbacks.** `checkSources()` treats `if_blank_source` and
+  `if_blank_text` as fallbacks for a missing column. A custom step that supplies a fallback isn't counted.
+
+## Saving patterns to the database
+
+Store the pattern's JSON in a `json` column and let a cast turn it into a `Pattern` and back.
+
+**Migration:**
+
+```php
+Schema::create('column_mappings', function (Blueprint $table) {
+    $table->id();
+    $table->string('name');
+    $table->json('pattern');
+    $table->timestamps();
+});
+```
+
+**A cast that uses `PatternJsonAdapter`,** so custom steps are saved and loaded too:
+
+```php
+namespace App\Casts;
+
+use Dashworthy\Loom\Pattern\Pattern;
+use Dashworthy\Loom\Pattern\PatternJsonAdapter;
+use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Database\Eloquent\Model;
+
+final class AsPattern implements CastsAttributes
+{
+    public function get(Model $model, string $key, mixed $value, array $attributes): ?Pattern
+    {
+        return $value === null
+            ? null
+            : app(PatternJsonAdapter::class)->toPattern(json: json_decode($value, true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    public function set(Model $model, string $key, mixed $value, array $attributes): ?string
+    {
+        return $value === null
+            ? null
+            : json_encode(app(PatternJsonAdapter::class)->toJson(pattern: $value), JSON_THROW_ON_ERROR);
+    }
+}
+```
+
+**The model:**
+
+```php
+namespace App\Models;
+
+use App\Casts\AsPattern;
+use Illuminate\Database\Eloquent\Model;
+
+final class ColumnMapping extends Model
+{
+    protected $fillable = ['name', 'pattern'];
+
+    protected function casts(): array
+    {
+        return ['pattern' => AsPattern::class];
+    }
+}
+```
+
+**A form request** that adds your app's rules (which target keys exist, which must be mapped) to the package's:
+
+```php
+use Closure;
+use Dashworthy\Loom\Validation\PatternRules;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+final class StoreColumnMappingRequest extends FormRequest
+{
+    private const array COLUMNS  = ['name', 'email', 'starts_on'];
+    private const array REQUIRED = ['name', 'email'];
+
+    public function rules(): array
+    {
+        $rules = app(PatternRules::class)->rules(data: $this->all());
+
+        $rules['name']                  = ['required', 'string', 'max:255'];
+        $rules['fields.*.target_key'][] = Rule::in(self::COLUMNS);
+        $rules['fields'][]              = function (string $attribute, mixed $fields, Closure $fail) {
+            $mapped = collect($fields)->pluck('target_key');
+
+            collect(self::REQUIRED)->diff($mapped)->each(fn (string $key) => $fail("{$key} must be mapped"));
+        };
+
+        return $rules;
+    }
+}
+```
+
+Append to the package's rules rather than replacing them, so its limits and checks for `fields` stay in force.
+
+**Saving and loading:**
+
+```php
+$mapping = ColumnMapping::create([
+    'name'    => $request->validated('name'),
+    'pattern' => app(PatternJsonAdapter::class)->toPattern(json: $request->safe()->only('fields')),
+]);
+
+$loom   = new Loom(pattern: ColumnMapping::find($mapping->id)->pattern);
+$mapped = $loom->map(row: new Row(cells: $row));
+```
+
+The row in the database holds plain JSON, so it stays readable and can be queried with JSON operators. A custom step
+appears in it under its own `type`.
 
 ## Boundaries
 

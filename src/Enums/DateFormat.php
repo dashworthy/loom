@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Enums;
 
+use Dashworthy\Loom\Support\Settings;
 use DateTimeImmutable;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 enum DateFormat: string
 {
@@ -15,6 +18,28 @@ enum DateFormat: string
     case DayMonthYear         = 'd/m/Y';
     case YearMonthDay         = 'Y-m-d';
     case UnpaddedMonthDayYear = 'n/j/Y';
+
+    /**
+     * The settings rule for a step that takes a date format.
+     *
+     * @return array<string, mixed>
+     */
+    public static function settingRules(): array
+    {
+        return ['date_format' => ['required', Rule::enum(self::class)]];
+    }
+
+    /**
+     * @param array<array-key, mixed> $settings
+     *
+     * @throws InvalidArgumentException when the date format is missing or unknown
+     */
+    public static function fromSettings(array $settings): self
+    {
+        $value = Settings::string($settings, 'date_format');
+
+        return self::tryFrom($value) ?? throw new InvalidArgumentException(sprintf('Unknown date format "%s"', $value));
+    }
 
     public function label(): string
     {

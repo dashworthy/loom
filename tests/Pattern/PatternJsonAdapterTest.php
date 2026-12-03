@@ -44,7 +44,7 @@ function everyStepJson(): array
 }
 
 it('turns stored JSON into a pattern', function() {
-    $pattern = new PatternJsonAdapter()->toPattern(everyStepJson());
+    $pattern = app(PatternJsonAdapter::class)->toPattern(everyStepJson());
 
     expect($pattern)->toEqual(new Pattern(fields: [
         new ColumnPattern(
@@ -71,7 +71,7 @@ it('turns stored JSON into a pattern', function() {
 });
 
 it('turns a pattern back into the same JSON', function() {
-    $adapter = new PatternJsonAdapter;
+    $adapter = app(PatternJsonAdapter::class);
     $json    = everyStepJson();
     unset($json['fields'][1]['label']);
 
@@ -82,7 +82,7 @@ it('turns a pattern back into the same JSON', function() {
 });
 
 it('refuses an unknown step type', function() {
-    new PatternJsonAdapter()->toPattern(['fields' => [[
+    app(PatternJsonAdapter::class)->toPattern(['fields' => [[
         'target_key' => 'name',
         'pieces'     => [['type' => 'text', 'text' => 'x']],
         'steps'      => [['type' => 'shout']],
@@ -90,7 +90,7 @@ it('refuses an unknown step type', function() {
 })->throws(InvalidArgumentException::class, 'Unknown step type "shout"');
 
 it('refuses an unknown date format with the same exception as other bad JSON', function() {
-    new PatternJsonAdapter()->toPattern(json: ['fields' => [[
+    app(PatternJsonAdapter::class)->toPattern(json: ['fields' => [[
         'target_key' => 'starts_on',
         'pieces'     => [['type' => 'source', 'source_key' => 'Start', 'steps' => []]],
         'steps'      => [['type' => 'parse_date', 'date_format' => 'Y/m']],
@@ -98,7 +98,7 @@ it('refuses an unknown date format with the same exception as other bad JSON', f
 })->throws(InvalidArgumentException::class, 'Unknown date format "Y/m"');
 
 it('refuses an unknown unmatched behaviour with the same exception as other bad JSON', function() {
-    new PatternJsonAdapter()->toPattern(json: ['fields' => [[
+    app(PatternJsonAdapter::class)->toPattern(json: ['fields' => [[
         'target_key' => 'status',
         'pieces'     => [['type' => 'source', 'source_key' => 'Status', 'steps' => []]],
         'steps'      => [['type' => 'map', 'unmatched' => 'shrug', 'pairs' => []]],

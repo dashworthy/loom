@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Data;
 
-use Dashworthy\Loom\Enums\FieldErrorCode;
-use Dashworthy\Loom\Enums\StepType;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\Lang;
 
@@ -15,12 +13,14 @@ use Illuminate\Support\Facades\Lang;
 final readonly class FieldError
 {
     /**
+     * @param string                $stepType   the failing step's type(), e.g. 'parse_date'
+     * @param string                $messageKey a translation key, e.g. 'loom::errors.not_in_list'
      * @param array<string, string> $parameters the replacements its message needs, e.g. ['input' => 'ZZ']
      */
     public function __construct(
         public string $targetKey,
-        public StepType $stepType,
-        public FieldErrorCode $code,
+        public string $stepType,
+        public string $messageKey,
         public array $parameters,
         public string|int|float|bool|DateTimeImmutable|null $failedInput,
     ) {}
@@ -30,8 +30,8 @@ final readonly class FieldError
      */
     public function message(?string $locale = null): string
     {
-        $message = Lang::get("loom::errors.{$this->code->value}", $this->parameters, $locale);
+        $message = Lang::get($this->messageKey, $this->parameters, $locale);
 
-        return is_string($message) ? $message : $this->code->value;
+        return is_string($message) ? $message : $this->messageKey;
     }
 }

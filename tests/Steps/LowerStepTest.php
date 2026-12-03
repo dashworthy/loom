@@ -2,7 +2,6 @@
 
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
-use Dashworthy\Loom\Enums\StepType;
 use Dashworthy\Loom\Steps\LowerStep;
 
 it('lower-cases multibyte text', function() {
@@ -14,5 +13,5 @@ it('leaves numbers alone', function() {
 });
 
 it('is a lower step', function() {
-    expect((new LowerStep)->type())->toBe(StepType::Lower);
+    expect(LowerStep::type())->toBe('lower');
 });
