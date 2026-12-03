@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Dashworthy\ColumnMapping\Recipe;
+
+use Dashworthy\ColumnMapping\Steps\DateFormat;
+use Dashworthy\ColumnMapping\Steps\FormatDateStep;
+use Dashworthy\ColumnMapping\Steps\IfBlankSourceStep;
+use Dashworthy\ColumnMapping\Steps\IfBlankTextStep;
+use Dashworthy\ColumnMapping\Steps\LowerStep;
+use Dashworthy\ColumnMapping\Steps\MapPair;
+use Dashworthy\ColumnMapping\Steps\MapStep;
+use Dashworthy\ColumnMapping\Steps\ParseDateStep;
+use Dashworthy\ColumnMapping\Steps\Step;
+use Dashworthy\ColumnMapping\Steps\StepType;
+use Dashworthy\ColumnMapping\Steps\TrimStep;
+use Dashworthy\ColumnMapping\Steps\Unmatched;
+use Dashworthy\ColumnMapping\Steps\UpperStep;
+use InvalidArgumentException;
+
+/**
+ * Stored recipe JSON ↔ engine objects. Validate the JSON with RecipeRules first; this only refuses what it can't build.
+ */
+final class RecipeJsonAdapter
+{
+    /**
+     * @param array<array-key, mixed> $json
+     *
+     * @throws InvalidArgumentException when a piece or step type is unknown, or a required key is missing
+     */
+    public function toRecipe(array $json): Recipe
+    {
+        return new Recipe(fields: array_map($this->field(...), $this->list($json, 'fields')));
+    }
+
+    /**
+     * @return array{fields: list<array<string, mixed>>}
+     */
+    public function toJson(Recipe $recipe): array
+    {
+        return ['fields' => array_map(fn(FieldRecipe $field): array => [
+            'target_key'              => $field->targetKey,
+            'label'                   => $field->label,
+            'pieces'                  => array_map($this->pieceJson(...), $field->pieces),
+            'steps'                   => array_map($this->stepJson(...), $field->steps),
+            'drop_text_next_to_blank' => $field->dropTextNextToBlank,
+        ], $recipe->fields)];
+    }
+
+    private function field(mixed $json): FieldRecipe
+    {
+        $json  = $this->object($json);
+        $label = $json['label'] ?? null;
+
+        return new FieldRecipe(
+            targetKey: $this->string($json, 'target_key'),
+            pieces: array_map($this->piece(...), $this->list($json, 'pieces')),
+            steps: array_map($this->step(...), $this->list($json, 'steps', [])),
+            dropTextNextToBlank: (bool)($json['drop_text_next_to_blank'] ?? false),
+            label: is_string($label) ? $label : null,
+        );
+    }
+
+    private function piece(mixed $json): SourcePiece|TextPiece
+    {
+        $json = $this->object($json);
+
+        return match ($json['type'] ?? null) {
+            'source' => new SourcePiece(
+                sourceKey: $this->string($json, 'source_key'),
+                steps: array_map($this->step(...), $this->list($json, 'steps', [])),
+            ),
+            'text'  => new TextPiece(text: $this->string($json, 'text')),
+            default => throw new InvalidArgumentException(sprintf('Unknown piece type "%s"', $this->describe($json['type'] ?? null))),
+        };
+    }
+
+    private function step(mixed $json): Step
+    {
+        $json = $this->object($json);
+        $type = is_string($json['type'] ?? null) ? StepType::tryFrom($json['type']) : null;
+
+        return match ($type) {
+            StepType::IfBlankSource => new IfBlankSourceStep(sourceKey: $this->string($json, 'source_key')),
+            StepType::IfBlankText   => new IfBlankTextStep(text: $this->string($json, 'text')),
+            StepType::Trim          => new TrimStep,
+            StepType::Upper         => new UpperStep,
+            StepType::Lower         => new LowerStep,
+            StepType::ParseDate     => new ParseDateStep(format: DateFormat::from($this->string($json, 'date_format'))),
+            StepType::FormatDate    => new FormatDateStep(format: DateFormat::from($this->string($json, 'date_format'))),
+            StepType::Map           => new MapStep(
+                pairs: array_map(function(mixed $pair): MapPair {
+                    $pair = $this->object($pair);
+
+                    return new MapPair(from: $this->string($pair, 'from'), to: $this->string($pair, 'to'));
+                }, $this->list($json, 'pairs')),
+                unmatched: Unmatched::from($this->string($json, 'unmatched')),
+            ),
+            null => throw new InvalidArgumentException(sprintf('Unknown step type "%s"', $this->describe($json['type'] ?? null))),
+        };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pieceJson(SourcePiece|TextPiece $piece): array
+    {
+        return $piece instanceof SourcePiece
+            ? ['type' => 'source', 'source_key' => $piece->sourceKey, 'steps' => array_map($this->stepJson(...), $piece->steps)]
+            : ['type' => 'text', 'text' => $piece->text];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function stepJson(Step $step): array
+    {
+        return ['type' => $step->type()->value] + match (true) {
+            $step instanceof IfBlankSourceStep => ['source_key' => $step->sourceKey],
+            $step instanceof IfBlankTextStep   => ['text' => $step->text],
+            $step instanceof ParseDateStep,
+            $step instanceof FormatDateStep    => ['date_format' => $step->format->value],
+            $step instanceof MapStep           => [
+                'unmatched' => $step->unmatched->value,
+                'pairs'     => array_map(fn(MapPair $pair): array => ['from' => $pair->from, 'to' => $pair->to], $step->pairs),
+            ],
+            default => [],
+        };
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private function object(mixed $json): array
+    {
+        if (!is_array($json)) {
+            throw new InvalidArgumentException(sprintf('Expected an object, got %s', get_debug_type($json)));
+        }
+
+        return $json;
+    }
+
+    /**
+     * @param array<array-key, mixed> $json
+     * @param ?list<mixed>            $default
+     *
+     * @return list<mixed>
+     */
+    private function list(array $json, string $key, ?array $default = null): array
+    {
+        $value = $json[$key] ?? $default;
+
+        if (!is_array($value)) {
+            throw new InvalidArgumentException(sprintf('"%s" must be a list', $key));
+        }
+
+        return array_values($value);
+    }
+
+    /**
+     * @param array<array-key, mixed> $json
+     */
+    private function string(array $json, string $key): string
+    {
+        $value = $json[$key] ?? null;
+
+        if (!is_string($value)) {
+            throw new InvalidArgumentException(sprintf('"%s" must be text', $key));
+        }
+
+        return $value;
+    }
+
+    private function describe(mixed $value): string
+    {
+        return is_scalar($value) ? (string)$value : get_debug_type($value);
+    }
+}

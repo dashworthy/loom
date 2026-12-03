@@ -2,34 +2,30 @@
 
 use Dashworthy\ColumnMapping\Fields\FieldDefinition;
 use Dashworthy\ColumnMapping\Fields\FieldType;
-use Dashworthy\ColumnMapping\Recipe\FieldRecipe;
-use Dashworthy\ColumnMapping\Recipe\Recipe;
-use Dashworthy\ColumnMapping\Recipe\TextPiece;
-use Dashworthy\ColumnMapping\Validation\RecipeValidator;
-use Dashworthy\ColumnMapping\Validation\RecipeViolation;
-use Dashworthy\ColumnMapping\Validation\RecipeViolationCode;
+use Dashworthy\ColumnMapping\Validation\RecipeRules;
+use Illuminate\Support\Facades\Validator;
 
-function piecesViolations(int $pieces): array
+function piecesErrors(int $pieces): array
 {
-    $recipe = new Recipe([new FieldRecipe('name', array_fill(0, $pieces, new TextPiece('x')))]);
-    $fields = [new FieldDefinition('name', 'Name', FieldType::Text, required: true)];
-
-    return array_map(
-        fn(RecipeViolation $violation) => [$violation->path, $violation->code],
-        app(RecipeValidator::class)->validate($recipe, $fields, true),
+    $fields = [['target_key' => 'name', 'pieces' => array_fill(0, $pieces, ['type' => 'text', 'text' => 'x']), 'steps' => []]];
+    $rules  = app(RecipeRules::class)->rules(
+        targets: [new FieldDefinition(key: 'name', label: 'Name', type: FieldType::Text, required: true)],
+        requireAllRequired: true,
     );
+
+    return array_keys(Validator::make(['fields' => $fields], $rules)->errors()->messages());
 }
 
 it('enforces the configured limits', function() {
     config()->set('column-mapping.limits.max_pieces', 2);
 
-    expect(piecesViolations(3))->toBe([['fields.0.pieces', RecipeViolationCode::TooMany]]);
+    expect(piecesErrors(3))->toBe(['fields.0.pieces']);
 });
 
 it('falls back to the default limits when nothing is configured', function() {
     config()->set('column-mapping', []);
 
-    expect(piecesViolations(10))->toBe([]);
+    expect(piecesErrors(10))->toBe([]);
 });
 
 it('ships the default limits in its config file', function() {
