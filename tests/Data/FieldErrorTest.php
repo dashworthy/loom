@@ -1,6 +1,6 @@
 <?php
 
-use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Contracts\Conversion;
 use Dashworthy\Loom\Data\FieldError;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Enums\DateFormat;
@@ -13,14 +13,14 @@ use Dashworthy\Loom\Steps\Conversions\FormatDateStep;
 use Dashworthy\Loom\Steps\Conversions\MapStep;
 use Dashworthy\Loom\Steps\Conversions\ParseDateStep;
 
-function failOne(Step $step, string $input): FieldError
+function failOne(Conversion $step, string $input): FieldError
 {
-    $pattern = new Pattern(fields: [new ColumnPattern(targetKey: 'x', pieces: [new SourcePiece(sourceKey: 'x')], steps: [$step])]);
+    $pattern = new Pattern(fields: [new ColumnPattern(targetKey: 'x', pieces: [new SourcePiece(sourceKey: 'x')], conversions: [$step])]);
 
     return new Loom(pattern: $pattern)->map(row: new Row(cells: ['x' => $input]))->errors['x'];
 }
 
-it('gives each failure a code and the parameters its message needs', function(Step $step, string $input, string $code, array $parameters) {
+it('gives each failure a code and the parameters its message needs', function(Conversion $step, string $input, string $code, array $parameters) {
     $error = failOne($step, $input);
 
     expect($error->messageKey)->toBe($code)

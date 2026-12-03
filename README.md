@@ -15,9 +15,8 @@ pattern limits:
 php artisan vendor:publish --tag=loom-config
 ```
 
-`config/loom.php` holds `steps`, the step classes a stored pattern may use (every built-in step, listed in full, plus
-any you add),
-and `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`, `max_map_pairs` and
+`config/loom.php` holds three lists of step classes a stored pattern may use, `transforms`, `conversions` and `checks`
+(every built-in step, listed in full, plus any you add), and `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`, `max_map_pairs` and
 `max_text_length`. `PatternRules` reads both.
 
 ## Patterns
@@ -25,13 +24,14 @@ and `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`, 
 A pattern is a list of **column patterns**, one per target key, in output order. Each column pattern:
 
 1. evaluates its **pieces** in order. A piece is either a source column (`SourcePiece`) or fixed text (`TextPiece`).
-2. runs each source piece's own steps on that piece's value.
+2. runs each source piece's own transforms, conversions and checks on that piece's value.
 3. joins the pieces. A lone source piece keeps its type. Anything else becomes text: floats lose trailing zeros,
    bools become `1` or `0`, dates become `Y-m-d`, and an Excel time of day becomes `H:i:s`.
-4. runs the field's **steps** on the joined value.
+4. runs the column's **transforms**, then its **conversions**, then its **checks** on the joined value.
 
-The first failing step stops that field. The other fields still run. Steps come in three kinds, each with its own
-table under [Steps](#steps):
+The three kinds are kept in separate lists and always run in that order: tidy first, convert next, check last. The
+first conversion or check that fails stops that column. The other columns still run. Each kind has its own table
+under [Steps](#steps):
 
 - [**Transforms**](#transforms) change a value and never fail: `trim`, `replace`, `split_take` and the like.
 - [**Conversions**](#conversions) turn a value into another type or vocabulary, and fail when they can't:
@@ -79,12 +79,12 @@ $pattern = new Pattern(fields: [
     new ColumnPattern(
         targetKey: 'starts_on',
         pieces: [new SourcePiece(sourceKey: 'Start')],
-        steps: [new ParseDateStep(format: DateFormat::MonthDayYear)],
+        conversions: [new ParseDateStep(format: DateFormat::MonthDayYear)],
     ),
     new ColumnPattern(
         targetKey: 'status',
         pieces: [new SourcePiece(sourceKey: 'Status')],
-        steps: [new MapStep(pairs: ['Active' => 'A'], unmatched: Unmatched::Fail)],
+        conversions: [new MapStep(pairs: ['Active' => 'A'], unmatched: Unmatched::Fail)],
     ),
 ]);
 
@@ -146,8 +146,10 @@ A pattern is stored as JSON in snake_case keys:
 {"fields": [{
     "target_key": "status",
     "label": "Status",
-    "pieces": [{"type": "source", "source_key": "Status", "steps": [{"type": "trim"}]}],
-    "steps": [{"type": "map", "unmatched": "fail", "pairs": [{"from": "Active", "to": "A"}]}],
+    "pieces": [{"type": "source", "source_key": "Status", "transforms": [{"type": "trim"}]}],
+    "transforms": [],
+    "conversions": [{"type": "map", "unmatched": "fail", "pairs": [{"from": "Active", "to": "A"}]}],
+    "checks": [{"type": "require"}],
     "drop_text_next_to_blank": false
 }]}
 ```
@@ -178,7 +180,7 @@ What your app allows, you add as values, and the builder turns them into rules:
 | `at('pattern')` | the pattern sits under that key in the request; every rule and error path is prefixed with it |
 | `targets(['name', 'email'])` | a column's target key must be one of these (`Rules\KnownTarget`) |
 | `require(['name'])` | each of these must have a column (`Rules\RequiredTargets`), naming every one that's missing |
-| `steps(['trim', 'map'])` | only these step types may be used here |
+| `steps(['trim', 'map'])` | only these step types may be used here, whatever their kind |
 
 Their messages are translatable under `loom::validation`.
 
@@ -193,14 +195,15 @@ Every built-in step with its settings, and what it does to a value. Steps come i
 - **Conversions** turn a value into another type or vocabulary, and fail when they can't.
 - **Checks** never change a value: they pass it, or fail the column.
 
-In the examples, text is in quotes, numbers and true/false are bare, a date is written as it would print, and
+In a stored pattern each step goes in its kind's list (`transforms`, `conversions` or `checks`), on a column or on a
+source piece. In the examples, text is in quotes, numbers and true/false are bare, a date is written as it would print, and
 **fails** shows the error the column reports.
 
 ### Transforms
 
 A transform takes a value and gives back a changed one, and it always succeeds: whatever it's given, it returns
-something, even if that's blank. Use transforms to tidy and reshape values, usually before a conversion or a check
-reads them. Trim the spaces off a number before `parse_number` sees it, or split a full name before checking the
+something, even if that's blank. Use transforms to tidy and reshape values. They always run before a column's
+conversions and checks, so those read the tidied value. Trim the spaces off a number before `parse_number` sees it, or split a full name before checking the
 part you kept.
 
 - **Contract:** `Transform::transform(Value $value, Row $row): Value`.
@@ -368,14 +371,15 @@ Plain text only, never a regular expression.
 A conversion turns a value into a different type (text into a number, a date or true/false, or the other way round
 for an export) or into a different vocabulary (`"Active"` into `"A"`). Unlike a transform, it can be handed something
 it can't make sense of, like `"twelve"` for a number or `"13/45/2024"` for a date. When that happens it fails the
-column, with a message naming the input, and the column's remaining steps don't run. The other columns still run.
+column, with a message naming the input, and the column's remaining conversions and its checks don't run. The other
+columns still run.
 
 - **Contract:** `Conversion::convert(Value $value, Row $row): Value`. It throws `StepFailed` with a translation key
   when it can't convert.
 - **Blank passes through:** a blank value is returned as it is, so an empty cell isn't an error. Add `require` if it
   should be. The one exception is `parse_boolean` with `blank_is_false`, which turns blank into `false`.
-- **Tidy first:** put transforms before a conversion so it sees clean input, e.g. `trim` and `collapse_spaces` before
-  `parse_date`.
+- **Tidy first:** a column's transforms always run before its conversions, so `trim` and `collapse_spaces` clean the
+  input `parse_date` reads.
 
 | Step | Settings | Does | Fails when |
 |---|---|---|---|
@@ -525,8 +529,9 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 ### Checks
 
 A check looks at the value and either lets it through untouched or fails the column. It never returns a value, so it
-can't change one. Use checks to say what a value must look like at that point in the chain: that a column isn't empty,
-that a cleaned phone number has at least ten digits, or that the part kept from a split is letters only. A check is
+can't change one. Checks run last, after the transforms and conversions, so they say what the finished value must look
+like: that a column isn't empty, that a cleaned phone number has at least ten digits, or that the part kept from a
+split is letters only. A check is
 how a pattern catches a vendor changing their file's format, instead of importing the wrong values.
 
 - **Contract:** `Check::check(Value $value, Row $row): void`. It throws `StepFailed` when the value doesn't pass.
@@ -620,26 +625,27 @@ final readonly class ShoutStep implements Conversion
 }
 ```
 
-Publish the config (`php artisan vendor:publish --tag=loom-config`) and add it to the list in `config/loom.php`:
+Publish the config (`php artisan vendor:publish --tag=loom-config`) and add it to the list for its kind in
+`config/loom.php`:
 
 ```php
-'steps' => [
-    IfBlankSourceStep::class,
-    // … the other built-in steps …
-    MatchesStep::class,
+'conversions' => [
+    MapStep::class,
+    // … the other built-in conversions …
+    ParseTimeStep::class,
     App\Loom\ShoutStep::class,
 ],
 ```
 
-That's all. `PatternRules` now checks `{"type": "shout", "times": 9}` against `max:5` and reports
-`fields.0.steps.1.times`, `Pattern::fromArray()` and `toArray()` load and save it, and a failure reports your own message through
+That's all. `PatternRules` now checks `{"type": "shout", "times": 9}` in a column's `conversions` against `max:5`
+and reports `fields.0.conversions.0.times`, `Pattern::fromArray()` and `toArray()` load and save it, and a failure reports your own message through
 `FieldError::message()`. Load a translation file for the `shout::` namespace in your app, or use any key your app
 already translates. `tests/CustomStepTest.php` runs this exact step (`tests/Fixtures/ShoutStep.php`) through the whole cycle.
 
 Two things to know:
 
-- **Types are unique.** Two classes in the list claiming the same `type()` fail as soon as patterns are loaded or
-  validated.
+- **Types are unique within a kind.** Two classes in the same list claiming the same `type()` fail as soon as patterns
+  are loaded or validated.
 - **The source check only knows the built-in fallbacks.** `checkSources()` treats `if_blank_source` and
   `if_blank_text` as fallbacks for a missing column. A custom step that supplies a fallback isn't counted.
 

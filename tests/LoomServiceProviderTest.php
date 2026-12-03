@@ -1,12 +1,13 @@
 <?php
 
+use Dashworthy\Loom\Enums\StepKind;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
 
 function piecesErrors(int $pieces): array
 {
-    $data = ['fields' => [['target_key' => 'name', 'pieces' => array_fill(0, $pieces, ['type' => 'text', 'text' => 'x']), 'steps' => []]]];
+    $data = ['fields' => [['target_key' => 'name', 'pieces' => array_fill(0, $pieces, ['type' => 'text', 'text' => 'x'])]]];
 
     return array_keys(Validator::make($data, PatternRules::for($data)->toArray())->errors()->messages());
 }
@@ -34,6 +35,8 @@ it('ships the default limits in its config file', function() {
     ]);
 });
 
-it('ships the built-in steps in its config', function() {
-    expect(Pattern::stepTypes())->toBe(['if_blank_source', 'if_blank_text', 'trim', 'upper', 'lower', 'parse_date', 'format_date', 'map', 'parse_number', 'format_number', 'parse_boolean', 'format_boolean', 'parse_datetime', 'parse_time', 'collapse_spaces', 'title_case', 'replace', 'keep_digits', 'split_take', 'truncate', 'pad', 'require', 'matches']);
+it('ships the built-in steps in its config, by kind', function() {
+    expect(Pattern::stepTypes(StepKind::Transform))->toBe(['if_blank_source', 'if_blank_text', 'trim', 'collapse_spaces', 'upper', 'lower', 'title_case', 'replace', 'keep_digits', 'split_take', 'truncate', 'pad'])
+        ->and(Pattern::stepTypes(StepKind::Conversion))->toBe(['map', 'parse_number', 'format_number', 'parse_boolean', 'format_boolean', 'parse_date', 'format_date', 'parse_datetime', 'parse_time'])
+        ->and(Pattern::stepTypes(StepKind::Check))->toBe(['require', 'matches']);
 });

@@ -19,7 +19,6 @@ use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
 use Dashworthy\Loom\Support\SourceCheck;
-use InvalidArgumentException;
 
 final readonly class Loom
 {
@@ -68,7 +67,7 @@ final readonly class Loom
         foreach ($field->pieces as $piece) {
             $value = $piece instanceof TextPiece
                 ? new Value($piece->text)
-                : $this->clean($field->targetKey, $piece->steps, new Value($row->get($piece->sourceKey)), $row);
+                : $this->run($field->targetKey, $piece->transforms, $piece->conversions, $piece->checks, new Value($row->get($piece->sourceKey)), $row);
 
             if ($value instanceof FieldError) {
                 return $value;
@@ -77,38 +76,45 @@ final readonly class Loom
             $pieces[] = $value;
         }
 
-        return $this->clean($field->targetKey, $field->steps, $this->join($field, $pieces), $row);
+        return $this->run($field->targetKey, $field->transforms, $field->conversions, $field->checks, $this->join($field, $pieces), $row);
     }
 
     /**
-     * @param list<Step> $steps
+     * Transforms, then conversions, then checks. A transform never fails; the first conversion or check that does
+     * stops the column.
+     *
+     * @param list<Transform>  $transforms
+     * @param list<Conversion> $conversions
+     * @param list<Check>      $checks
      */
-    private function clean(string $targetKey, array $steps, Value $value, Row $row): Value|FieldError
+    private function run(string $targetKey, array $transforms, array $conversions, array $checks, Value $value, Row $row): Value|FieldError
     {
-        foreach ($steps as $step) {
+        foreach ($transforms as $transform) {
+            $value = $transform->transform($value, $row);
+        }
+
+        foreach ($conversions as $conversion) {
             try {
-                $value = match (true) {
-                    $step instanceof Transform  => $step->transform($value, $row),
-                    $step instanceof Conversion => $step->convert($value, $row),
-                    $step instanceof Check      => $this->checked($step, $value, $row),
-                    default                     => throw new InvalidArgumentException(sprintf('%s is not a Transform, Conversion or Check', $step::class)),
-                };
+                $value = $conversion->convert($value, $row);
             } catch (StepFailed $failure) {
-                return new FieldError($targetKey, $step::type(), $failure->messageKey, $failure->parameters, $failure->input);
+                return $this->failed($targetKey, $conversion, $failure);
+            }
+        }
+
+        foreach ($checks as $check) {
+            try {
+                $check->check($value, $row);
+            } catch (StepFailed $failure) {
+                return $this->failed($targetKey, $check, $failure);
             }
         }
 
         return $value;
     }
 
-    /**
-     * A check never changes the value: it passes it, or throws.
-     */
-    private function checked(Check $check, Value $value, Row $row): Value
+    private function failed(string $targetKey, Step $step, StepFailed $failure): FieldError
     {
-        $check->check($value, $row);
-
-        return $value;
+        return new FieldError($targetKey, $step::type(), $failure->messageKey, $failure->parameters, $failure->input);
     }
 
     /**

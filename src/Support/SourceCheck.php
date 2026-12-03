@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Support;
 
-use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Contracts\Transform;
 use Dashworthy\Loom\Data\SourceProblem;
 use Dashworthy\Loom\Enums\SourceProblemReason;
 use Dashworthy\Loom\Pattern\ColumnPattern;
@@ -66,7 +66,7 @@ final readonly class SourceCheck
      */
     private function missingWithoutFallback(ColumnPattern $field): Collection
     {
-        if ($this->hasWorkingFallback($field->steps)) {
+        if ($this->hasWorkingFallback($field->transforms)) {
             /** @var Collection<int, string> $none */
             $none = new Collection;
 
@@ -74,9 +74,9 @@ final readonly class SourceCheck
         }
 
         return $this->sourcePieces($field)
-            ->reject(fn(SourcePiece $piece): bool => $this->hasWorkingFallback($piece->steps))
-            ->flatMap(fn(SourcePiece $piece): Collection => $this->ifBlankSources($piece->steps)->prepend($piece->sourceKey))
-            ->concat($this->ifBlankSources($field->steps))
+            ->reject(fn(SourcePiece $piece): bool => $this->hasWorkingFallback($piece->transforms))
+            ->flatMap(fn(SourcePiece $piece): Collection => $this->ifBlankSources($piece->transforms)->prepend($piece->sourceKey))
+            ->concat($this->ifBlankSources($field->transforms))
             ->reject(fn(string $source): bool => isset($this->available[$source]))
             ->unique()
             ->values();
@@ -88,18 +88,18 @@ final readonly class SourceCheck
     private function canProduceValue(ColumnPattern $field): bool
     {
         return $this->referencedSources($field)->contains(fn(string $source): bool => isset($this->available[$source]))
-            || $this->allSteps($field)->contains(fn(Step $step): bool => $step instanceof IfBlankTextStep)
+            || $this->allTransforms($field)->contains(fn(Transform $step): bool => $step instanceof IfBlankTextStep)
             || collect($field->pieces)->contains(fn(SourcePiece|TextPiece $piece, int $index): bool => $piece instanceof TextPiece
                 && Str::trim($piece->text) !== ''
                 && (!$field->dropTextNextToBlank || !$this->isNextToSourcePiece($field, $index)));
     }
 
     /**
-     * @param list<Step> $steps
+     * @param list<Transform> $steps
      */
     private function hasWorkingFallback(array $steps): bool
     {
-        return collect($steps)->contains(fn(Step $step): bool => $step instanceof IfBlankTextStep
+        return collect($steps)->contains(fn(Transform $step): bool => $step instanceof IfBlankTextStep
             || ($step instanceof IfBlankSourceStep && isset($this->available[$step->sourceKey])));
     }
 
@@ -112,7 +112,7 @@ final readonly class SourceCheck
     }
 
     /**
-     * @param array<int, Step> $steps
+     * @param array<int, Transform> $steps
      *
      * @return Collection<int, string>
      */
@@ -131,17 +131,17 @@ final readonly class SourceCheck
     {
         return $this->sourcePieces($field)
             ->map(fn(SourcePiece $piece): string => $piece->sourceKey)
-            ->concat($this->ifBlankSources($this->allSteps($field)->all()));
+            ->concat($this->ifBlankSources($this->allTransforms($field)->all()));
     }
 
     /**
-     * @return Collection<int, Step>
+     * @return Collection<int, Transform>
      */
-    private function allSteps(ColumnPattern $field): Collection
+    private function allTransforms(ColumnPattern $field): Collection
     {
         return $this->sourcePieces($field)
-            ->flatMap(fn(SourcePiece $piece): array => $piece->steps)
-            ->concat($field->steps)
+            ->flatMap(fn(SourcePiece $piece): array => $piece->transforms)
+            ->concat($field->transforms)
             ->values();
     }
 

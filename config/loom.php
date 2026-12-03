@@ -27,38 +27,44 @@ use Dashworthy\Loom\Steps\Transforms\UpperStep;
 return [
 
     /*
-     | The steps a stored pattern may use. Add your own Step classes here, or remove a built-in one to stop patterns
-     | from using it.
+     | The steps a stored pattern may use, by kind. A column runs its transforms, then its conversions, then its
+     | checks. Add your own classes to the list for their kind, or remove a built-in one to stop patterns using it.
      */
-    'steps' => [
+    'transforms' => [
         IfBlankSourceStep::class,
         IfBlankTextStep::class,
         TrimStep::class,
+        CollapseSpacesStep::class,
         UpperStep::class,
         LowerStep::class,
-        ParseDateStep::class,
-        FormatDateStep::class,
-        MapStep::class,
-        ParseNumberStep::class,
-        FormatNumberStep::class,
-        ParseBooleanStep::class,
-        FormatBooleanStep::class,
-        ParseDateTimeStep::class,
-        ParseTimeStep::class,
-        CollapseSpacesStep::class,
         TitleCaseStep::class,
         ReplaceStep::class,
         KeepDigitsStep::class,
         SplitTakeStep::class,
         TruncateStep::class,
         PadStep::class,
+    ],
+
+    'conversions' => [
+        MapStep::class,
+        ParseNumberStep::class,
+        FormatNumberStep::class,
+        ParseBooleanStep::class,
+        FormatBooleanStep::class,
+        ParseDateStep::class,
+        FormatDateStep::class,
+        ParseDateTimeStep::class,
+        ParseTimeStep::class,
+    ],
+
+    'checks' => [
         RequireStep::class,
         MatchesStep::class,
     ],
 
     /*
      | The most a pattern may hold. PatternRules enforces these, and a mapping editor can read them to stop the user
-     | before the server does.
+     | before the server does. The step limits apply to each kind's list.
      */
     'limits' => [
         'max_fields'      => 200,
