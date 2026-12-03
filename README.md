@@ -184,15 +184,44 @@ $problems = $loom->checkSources(availableSourceKeys: ['First', 'Start'], require
 A pattern is stored as JSON in snake_case keys:
 
 ```json
-{"fields": [{
-    "target_key": "status",
-    "label": "Status",
-    "pieces": [{"type": "source", "source_key": "Status", "transforms": [{"type": "trim"}]}],
-    "transforms": [],
-    "conversions": [{"type": "map", "unmatched": "fail", "pairs": [{"from": "Active", "to": "A"}]}],
-    "checks": [{"type": "require"}],
-    "drop_text_next_to_blank": false
-}]}
+{
+    "fields": [
+        {
+            "target_key": "status",
+            "label": "Status",
+            "pieces": [
+                {
+                    "type": "source",
+                    "source_key": "Status",
+                    "transforms": [
+                        {
+                            "type": "trim"
+                        }
+                    ]
+                }
+            ],
+            "transforms": [],
+            "conversions": [
+                {
+                    "type": "map",
+                    "unmatched": "fail",
+                    "pairs": [
+                        {
+                            "from": "Active",
+                            "to": "A"
+                        }
+                    ]
+                }
+            ],
+            "checks": [
+                {
+                    "type": "require"
+                }
+            ],
+            "drop_text_next_to_blank": false
+        }
+    ]
+}
 ```
 
 `PatternRules::for($pattern)->toArray()` gives Laravel validation rules for that JSON. It takes the pattern being
@@ -261,7 +290,10 @@ part you kept.
 - **Fails when:** Never.
 
 ```json
-{"type": "if_blank_source", "source_key": "Phone"}
+{
+    "type": "if_blank_source",
+    "source_key": "Phone"
+}
 ```
 
 | Before | After | Why |
@@ -276,7 +308,10 @@ part you kept.
 - **Fails when:** Never.
 
 ```json
-{"type": "if_blank_text", "text": "Unknown"}
+{
+    "type": "if_blank_text",
+    "text": "Unknown"
+}
 ```
 
 | Before | After | Why |
@@ -293,7 +328,9 @@ part you kept.
 - **Fails when:** Never.
 
 ```json
-{"type": "trim"}
+{
+    "type": "trim"
+}
 ```
 
 | Before | After | Why |
@@ -309,7 +346,9 @@ part you kept.
 - **Fails when:** Never.
 
 ```json
-{"type": "collapse_spaces"}
+{
+    "type": "collapse_spaces"
+}
 ```
 
 | Before | After | Why |
@@ -324,7 +363,9 @@ part you kept.
 - **Fails when:** Never.
 
 ```json
-{"type": "upper"}
+{
+    "type": "upper"
+}
 ```
 
 | Step | Before | After | Why |
@@ -340,7 +381,9 @@ part you kept.
 - **Fails when:** Never.
 
 ```json
-{"type": "title_case"}
+{
+    "type": "title_case"
+}
 ```
 
 | Before | After | Why |
@@ -358,7 +401,12 @@ part you kept.
 - **Fails when:** Never.
 
 ```json
-{"type": "replace", "find": " Ltd.", "with": "", "ignore_case": false}
+{
+    "type": "replace",
+    "find": " Ltd.",
+    "with": "",
+    "ignore_case": false
+}
 ```
 
 | Settings | Before | After | Why |
@@ -377,7 +425,9 @@ Plain text only, never a regular expression.
 - **Fails when:** Never.
 
 ```json
-{"type": "keep_digits"}
+{
+    "type": "keep_digits"
+}
 ```
 
 | Before | After | Why |
@@ -395,7 +445,12 @@ Plain text only, never a regular expression.
 - **Fails when:** Never.
 
 ```json
-{"type": "split_take", "delimiter": ",", "part": 2, "trim": true}
+{
+    "type": "split_take",
+    "delimiter": ",",
+    "part": 2,
+    "trim": true
+}
 ```
 
 | Settings | Before | After | Why |
@@ -413,7 +468,10 @@ Plain text only, never a regular expression.
 - **Fails when:** Never.
 
 ```json
-{"type": "truncate", "length": 4}
+{
+    "type": "truncate",
+    "length": 4
+}
 ```
 
 | Before | After | Why |
@@ -428,7 +486,12 @@ Plain text only, never a regular expression.
 - **Fails when:** Never.
 
 ```json
-{"type": "pad", "length": 5, "with": "0", "side": "left"}
+{
+    "type": "pad",
+    "length": 5,
+    "with": "0",
+    "side": "left"
+}
 ```
 
 | Settings | Before | After | Why |
@@ -461,7 +524,20 @@ columns still run.
 - **Fails when:** `unmatched` is `fail` and the value isn't in the list.
 
 ```json
-{"type": "map", "unmatched": "fail", "pairs": [{"from": "Active", "to": "A"}, {"from": "Inactive", "to": "I"}]}
+{
+    "type": "map",
+    "unmatched": "fail",
+    "pairs": [
+        {
+            "from": "Active",
+            "to": "A"
+        },
+        {
+            "from": "Inactive",
+            "to": "I"
+        }
+    ]
+}
 ```
 
 | Unmatched | Before | After | Why |
@@ -481,7 +557,11 @@ columns still run.
 - **Fails when:** The text isn't a number, including a currency sign when `strip_currency` is off.
 
 ```json
-{"type": "parse_number", "decimal": ".", "strip_currency": true}
+{
+    "type": "parse_number",
+    "decimal": ".",
+    "strip_currency": true
+}
 ```
 
 | Settings | Before | After | Why |
@@ -501,7 +581,12 @@ columns still run.
 - **Fails when:** The value isn't a number or numeric text.
 
 ```json
-{"type": "format_number", "decimals": 2, "decimal": ".", "thousands": true}
+{
+    "type": "format_number",
+    "decimals": 2,
+    "decimal": ".",
+    "thousands": true
+}
 ```
 
 | Settings | Before | After | Why |
@@ -521,7 +606,10 @@ columns still run.
 - **Fails when:** The value isn't one of those words.
 
 ```json
-{"type": "parse_boolean", "blank_is_false": false}
+{
+    "type": "parse_boolean",
+    "blank_is_false": false
+}
 ```
 
 | Before | After | Why |
@@ -538,7 +626,11 @@ columns still run.
 - **Fails when:** The value isn't true, false, 1 or 0.
 
 ```json
-{"type": "format_boolean", "true": "Y", "false": "N"}
+{
+    "type": "format_boolean",
+    "true": "Y",
+    "false": "N"
+}
 ```
 
 | Before | After | Why |
@@ -556,7 +648,10 @@ columns still run.
 - **Fails when:** The text isn't a real date in that format (13/45, extra text, a two-digit year under a four-digit format), or it's an Excel time of day.
 
 ```json
-{"type": "parse_date", "date_format": "d/m/Y"}
+{
+    "type": "parse_date",
+    "date_format": "d/m/Y"
+}
 ```
 
 | Format | Before | After | Why |
@@ -575,7 +670,10 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 - **Fails when:** The value isn't a date, or `Y-m-d` / `Y-m-d H:i:s` text.
 
 ```json
-{"type": "format_date", "date_format": "m/d/Y"}
+{
+    "type": "format_date",
+    "date_format": "m/d/Y"
+}
 ```
 
 | Before | After | Why |
@@ -591,7 +689,10 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 - **Fails when:** The text isn't a real date and time in that format, or it's an Excel time of day.
 
 ```json
-{"type": "parse_datetime", "datetime_format": "m/d/Y g:i A"}
+{
+    "type": "parse_datetime",
+    "datetime_format": "m/d/Y g:i A"
+}
 ```
 
 | Format | Before | After | Why |
@@ -609,7 +710,10 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 - **Fails when:** The text isn't a real time in that format (25:99).
 
 ```json
-{"type": "parse_time", "time_format": "g:i A"}
+{
+    "type": "parse_time",
+    "time_format": "g:i A"
+}
 ```
 
 | Format | Before | After | Why |
@@ -641,7 +745,9 @@ how a pattern catches a vendor changing their file's format, instead of importin
 - **Fails when:** The value is blank.
 
 ```json
-{"type": "require"}
+{
+    "type": "require"
+}
 ```
 
 | Before | After | Why |
@@ -656,7 +762,12 @@ how a pattern catches a vendor changing their file's format, instead of importin
 - **Fails when:** The value is the wrong kind, or shorter than `min` or longer than `max`.
 
 ```json
-{"type": "matches", "kind": "digits", "min": 5, "max": 5}
+{
+    "type": "matches",
+    "kind": "digits",
+    "min": 5,
+    "max": 5
+}
 ```
 
 | Settings | Before | After | Why |
