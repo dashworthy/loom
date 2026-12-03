@@ -213,8 +213,8 @@ Every built-in step with its settings, and what it does to a value. Steps come i
 - **Conversions** turn a value into another type or vocabulary, and fail when they can't.
 - **Checks** never change a value: they pass it, or fail the column.
 
- Text is in quotes, numbers and true/false are
-bare, a date is written as it would print, and **fails** shows the error the column reports.
+In the examples, text is in quotes, numbers and true/false are bare, a date is written as it would print, and
+**fails** shows the error the column reports.
 
 ### Transforms
 
