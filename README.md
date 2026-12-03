@@ -1,3 +1,5 @@
+![loom — Weave messy spreadsheet rows into clean, typed values.](art/banner.svg)
+
 # dashworthy/loom
 
 A Laravel package that turns one source row into target values through a **pattern**. The same engine serves imports
