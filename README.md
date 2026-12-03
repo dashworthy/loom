@@ -125,31 +125,14 @@ $mapped->errors['status']->stepType;     // 'map'
 $mapped->errors['status']->message();    // '"Gone" isn't in the list'
 ```
 
-What happened to each column, step by step:
+What happened to each column:
 
-```text
-name        "ada" + " " + "LOVELACE  "
-  transform   collapse_spaces  →  "ada LOVELACE "
-  transform   trim             →  "ada LOVELACE"
-  transform   title_case       →  "Ada Lovelace"
-  check       require          ✓
-  result                          "Ada Lovelace"
-
-starts_on   " 03/05/2024"
-  transform   trim             →  "03/05/2024"
-  conversion  parse_date       →  2024-03-05 (a date)
-  result                          2024-03-05
-
-status      "Gone"
-  conversion  map              ✗  "Gone" isn't in the list
-  result                          error, reported on the row
-
-zip         "2139"
-  transform   keep_digits      →  "2139"
-  transform   pad              →  "02139"
-  check       matches          ✓
-  result                          "02139"
-```
+| Column | Came in as | Transforms | Conversions | Checks | Result |
+|---|---|---|---|---|---|
+| `name` | `"ada"` + `" "` + `"LOVELACE  "` | collapse spaces, trim, title case → `"Ada Lovelace"` | | not blank ✓ | `"Ada Lovelace"` |
+| `starts_on` | `" 03/05/2024"` | trim → `"03/05/2024"` | parse as MM/DD/YYYY → 2024-03-05 | | a date |
+| `status` | `"Gone"` | | not in the map → **fails** | | error: `"Gone" isn't in the list` |
+| `zip` | `"2139"` | keep digits, pad to 5 → `"02139"` | | five digits ✓ | `"02139"` |
 
 The failed `status` column doesn't stop the others: every column is mapped, and every failure is reported, so one
 pass over a row tells you everything wrong with it.
@@ -255,7 +238,7 @@ Every built-in step with its settings, and what it does to a value. Steps come i
 
 In a stored pattern each step goes in its kind's list (`transforms`, `conversions` or `checks`), on a column or on a
 source piece. In the examples, text is in quotes, numbers and true/false are bare, a date is written as it would print, and
-`✗` shows the error the column reports.
+**fails** shows the error the column reports.
 
 ### Transforms
 
@@ -283,7 +266,6 @@ part you kept.
 | `truncate` | `length` | cuts to at most `length` characters |
 | `pad` | `length`, `with` (default "0"), `side` | 42 → "00042" |
 
-
 #### Fallbacks
 
 ##### `if_blank_source`
@@ -292,10 +274,10 @@ part you kept.
 {"type": "if_blank_source", "source_key": "Phone"}
 ```
 
-```text
-blank (the row's Phone is "555-0199")  →  "555-0199"
-"555-0101"                             →  "555-0101"
-```
+| Before | After |
+|---|---|
+| blank (the row's `Phone` is `"555-0199"`) | `"555-0199"` |
+| `"555-0101"` | `"555-0101"` |
 
 ##### `if_blank_text`
 
@@ -303,10 +285,10 @@ blank (the row's Phone is "555-0199")  →  "555-0199"
 {"type": "if_blank_text", "text": "Unknown"}
 ```
 
-```text
-blank  →  "Unknown"
-"Ada"  →  "Ada"
-```
+| Before | After |
+|---|---|
+| blank | `"Unknown"` |
+| `"Ada"` | `"Ada"` |
 
 #### Text
 
@@ -316,11 +298,11 @@ blank  →  "Unknown"
 {"type": "trim"}
 ```
 
-```text
-"  Ada  "  →  "Ada"
-"   "      →  blank
-42         →  42
-```
+| Before | After |
+|---|---|
+| `"  Ada  "` | `"Ada"` |
+| `"   "` | blank |
+| `42` | `42` |
 
 ##### `collapse_spaces`
 
@@ -328,10 +310,10 @@ blank  →  "Unknown"
 {"type": "collapse_spaces"}
 ```
 
-```text
-"12  Main    St"            →  "12 Main St"
-"North⇥⇥Street" (two tabs)  →  "North Street"
-```
+| Before | After |
+|---|---|
+| `"12  Main    St"` | `"12 Main St"` |
+| `"North⇥⇥Street"` (two tabs) | `"North Street"` |
 
 ##### `upper` and `lower`
 
@@ -339,14 +321,11 @@ blank  →  "Unknown"
 {"type": "upper"}
 ```
 
-```text
-upper
-  "élan"  →  "ÉLAN"
-lower
-  "ÉLAN"  →  "élan"
-either
-  42      →  42
-```
+| Step | Before | After |
+|---|---|---|
+| `upper` | `"élan"` | `"ÉLAN"` |
+| `lower` | `"ÉLAN"` | `"élan"` |
+| either | `42` | `42` |
 
 ##### `title_case`
 
@@ -354,13 +333,13 @@ either
 {"type": "title_case"}
 ```
 
-```text
-"ada LOVELACE"      →  "Ada Lovelace"
-"ronald mcdonald"   →  "Ronald McDonald"
-"shaquille o'neal"  →  "Shaquille O'Neal"
-"mary-jane watson"  →  "Mary-Jane Watson"
-"po box 12"         →  "PO Box 12"
-```
+| Before | After |
+|---|---|
+| `"ada LOVELACE"` | `"Ada Lovelace"` |
+| `"ronald mcdonald"` | `"Ronald McDonald"` |
+| `"shaquille o'neal"` | `"Shaquille O'Neal"` |
+| `"mary-jane watson"` | `"Mary-Jane Watson"` |
+| `"po box 12"` | `"PO Box 12"` |
 
 ##### `replace`
 
@@ -368,16 +347,12 @@ either
 {"type": "replace", "find": " Ltd.", "with": "", "ignore_case": false}
 ```
 
-```text
-find " Ltd.", with ""
-  "ACME Ltd."    →  "ACME"
-find "street", with "St", ignore case
-  "Main STREET"  →  "Main St"
-find ".", with "-"
-  "a.b.c"        →  "a-b-c"
-find "N/A", with ""
-  "N/A"          →  blank
-```
+| Settings | Before | After |
+|---|---|---|
+| find `" Ltd."`, with `""` | `"ACME Ltd."` | `"ACME"` |
+| find `"street"`, with `"St"`, ignore case | `"Main STREET"` | `"Main St"` |
+| find `"."`, with `"-"` | `"a.b.c"` | `"a-b-c"` |
+| find `"N/A"`, with `""` | `"N/A"` | blank |
 
 Plain text only, never a regular expression.
 
@@ -387,11 +362,11 @@ Plain text only, never a regular expression.
 {"type": "keep_digits"}
 ```
 
-```text
-"+1 (555) 010-0199"  →  "15550100199"
-12345                →  "12345"
-"none"               →  blank
-```
+| Before | After |
+|---|---|
+| `"+1 (555) 010-0199"` | `"15550100199"` |
+| `12345` | `"12345"` |
+| `"none"` | blank |
 
 #### Shape
 
@@ -401,17 +376,13 @@ Plain text only, never a regular expression.
 {"type": "split_take", "delimiter": ",", "part": 2, "trim": true}
 ```
 
-```text
-",", part 2
-  "Smith, John"  →  "John"
-  "Smith"        →  blank
-",", part 1
-  "Smith, John"  →  "Smith"
-"/", part -1 (last)
-  "a/b/c"        →  "c"
-",", part 2, trim off
-  "Smith, John"  →  " John"
-```
+| Settings | Before | After |
+|---|---|---|
+| `","`, part 2 | `"Smith, John"` | `"John"` |
+| `","`, part 1 | `"Smith, John"` | `"Smith"` |
+| `"/"`, part -1 (last) | `"a/b/c"` | `"c"` |
+| `","`, part 2, trim off | `"Smith, John"` | `" John"` |
+| `","`, part 2 | `"Smith"` | blank |
 
 ##### `truncate`
 
@@ -419,10 +390,10 @@ Plain text only, never a regular expression.
 {"type": "truncate", "length": 4}
 ```
 
-```text
-"Crème brûlée"  →  "Crèm"
-"Ada"           →  "Ada"
-```
+| Before | After |
+|---|---|
+| `"Crème brûlée"` | `"Crèm"` |
+| `"Ada"` | `"Ada"` |
 
 ##### `pad`
 
@@ -430,14 +401,11 @@ Plain text only, never a regular expression.
 {"type": "pad", "length": 5, "with": "0", "side": "left"}
 ```
 
-```text
-length 5
-  42       →  "00042"
-length 6, with ".", right
-  "ab"     →  "ab...."
-length 2
-  "12345"  →  "12345"
-```
+| Settings | Before | After |
+|---|---|---|
+| length 5 | `42` | `"00042"` |
+| length 6, with `"."`, right | `"ab"` | `"ab...."` |
+| length 2 | `"12345"` | `"12345"` |
 
 ### Conversions
 
@@ -466,7 +434,6 @@ columns still run.
 | `parse_datetime` | `datetime_format` | text → date and time | the text isn't a real date and time in that format, or it's an Excel time of day |
 | `parse_time` | `time_format` | text → time of day; joins as `H:i:s` | the text isn't a real time in that format (25:99) |
 
-
 #### Lists
 
 ##### `map`
@@ -475,17 +442,13 @@ columns still run.
 {"type": "map", "unmatched": "fail", "pairs": [{"from": "Active", "to": "A"}, {"from": "Inactive", "to": "I"}]}
 ```
 
-```text
-(any settings)
-  " active "  →  "A" (ignores case and surrounding spaces)
-  blank       →  blank
-unmatched: keep
-  "ZZ"        →  "ZZ"
-unmatched: blank
-  "ZZ"        →  blank
-unmatched: fail
-  "ZZ"        →  ✗  "ZZ" isn't in the list
-```
+| Unmatched | Before | After |
+|---|---|---|
+| any | `" active "` | `"A"` (ignores case and surrounding spaces) |
+| `keep` | `"ZZ"` | `"ZZ"` |
+| `blank` | `"ZZ"` | blank |
+| `fail` | `"ZZ"` | **fails:** `"ZZ" isn't in the list` |
+| any | blank | blank |
 
 #### Numbers
 
@@ -495,18 +458,15 @@ unmatched: fail
 {"type": "parse_number", "decimal": ".", "strip_currency": true}
 ```
 
-```text
-defaults
-  "1,234.50"  →  1234.5
-  "$12"       →  12
-  "(45)"      →  -45
-  "12%"       →  0.12
-  "twelve"    →  ✗  "twelve" isn't a number
-decimal ","
-  "1.234,50"  →  1234.5
-strip currency off
-  "$12"       →  ✗  "$12" isn't a number
-```
+| Settings | Before | After |
+|---|---|---|
+| defaults | `"1,234.50"` | `1234.5` |
+| defaults | `"$12"` | `12` |
+| defaults | `"(45)"` | `-45` |
+| defaults | `"12%"` | `0.12` |
+| decimal `","` | `"1.234,50"` | `1234.5` |
+| strip currency off | `"$12"` | **fails:** `"$12" isn't a number` |
+| defaults | `"twelve"` | **fails:** `"twelve" isn't a number` |
 
 ##### `format_number`
 
@@ -514,18 +474,13 @@ strip currency off
 {"type": "format_number", "decimals": 2, "decimal": ".", "thousands": true}
 ```
 
-```text
-2 decimals
-  1234.5  →  "1234.50"
-2 decimals, thousands
-  1234.5  →  "1,234.50"
-1 decimal, decimal ",", thousands
-  1234.5  →  "1.234,5"
-0 decimals
-  "42"    →  "42"
-(any settings)
-  "lots"  →  ✗  "lots" isn't a number
-```
+| Settings | Before | After |
+|---|---|---|
+| 2 decimals | `1234.5` | `"1234.50"` |
+| 2 decimals, thousands | `1234.5` | `"1,234.50"` |
+| 1 decimal, decimal `","`, thousands | `1234.5` | `"1.234,5"` |
+| 0 decimals | `"42"` | `"42"` |
+| any | `"lots"` | **fails:** `"lots" isn't a number` |
 
 #### Yes and no
 
@@ -535,12 +490,12 @@ strip currency off
 {"type": "parse_boolean", "blank_is_false": false}
 ```
 
-```text
-"Yes", "y", "TRUE", "1", "x", 1  →  true
-"No", "n", "false", "0", 0       →  false
-blank                            →  blank (or false with blank_is_false)
-"maybe"                          →  ✗  "maybe" isn't yes or no
-```
+| Before | After |
+|---|---|
+| `"Yes"`, `"y"`, `"TRUE"`, `"1"`, `"x"`, `1` | `true` |
+| `"No"`, `"n"`, `"false"`, `"0"`, `0` | `false` |
+| blank | blank (or `false` with `blank_is_false`) |
+| `"maybe"` | **fails:** `"maybe" isn't yes or no` |
 
 ##### `format_boolean`
 
@@ -548,11 +503,11 @@ blank                            →  blank (or false with blank_is_false)
 {"type": "format_boolean", "true": "Y", "false": "N"}
 ```
 
-```text
-true or 1     →  "Y"
-false or "0"  →  "N"
-"maybe"       →  ✗  "maybe" isn't yes or no
-```
+| Before | After |
+|---|---|
+| `true` or `1` | `"Y"` |
+| `false` or `"0"` | `"N"` |
+| `"maybe"` | **fails:** `"maybe" isn't yes or no` |
 
 #### Dates and times
 
@@ -562,15 +517,12 @@ false or "0"  →  "N"
 {"type": "parse_date", "date_format": "d/m/Y"}
 ```
 
-```text
-date_format: d/m/Y
-  "05/03/2024"  →  2024-03-05 (a date)
-date_format: m/d/Y
-  "13/45/2024"  →  ✗  "13/45/2024" isn't a MM/DD/YYYY date
-  "03/05/24"    →  ✗  "03/05/24" isn't a MM/DD/YYYY date
-(any settings)
-  a date cell   →  the same date
-```
+| Format | Before | After |
+|---|---|---|
+| `d/m/Y` | `"05/03/2024"` | 2024-03-05 (a date) |
+| `m/d/Y` | `"13/45/2024"` | **fails:** `"13/45/2024" isn't a MM/DD/YYYY date` |
+| `m/d/Y` | `"03/05/24"` | **fails:** `"03/05/24" isn't a MM/DD/YYYY date` |
+| any | a date cell | the same date |
 
 Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
@@ -580,11 +532,11 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 {"type": "format_date", "date_format": "m/d/Y"}
 ```
 
-```text
-2024-03-05 (a date)                    →  "03/05/2024"
-"2024-03-05 10:15:00" (database text)  →  "03/05/2024"
-"soon"                                 →  ✗  "soon" isn't a date
-```
+| Before | After |
+|---|---|
+| 2024-03-05 (a date) | `"03/05/2024"` |
+| `"2024-03-05 10:15:00"` (database text) | `"03/05/2024"` |
+| `"soon"` | **fails:** `"soon" isn't a date` |
 
 ##### `parse_datetime`
 
@@ -592,14 +544,11 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 {"type": "parse_datetime", "datetime_format": "m/d/Y g:i A"}
 ```
 
-```text
-datetime_format: m/d/Y g:i A
-  "03/05/2024 2:30 PM"   →  2024-03-05 14:30
-datetime_format: Y-m-d\TH:i:s
-  "2024-03-05T14:30:00"  →  2024-03-05 14:30
-datetime_format: m/d/Y H:i
-  "13/45/2024 14:30"     →  ✗  "13/45/2024 14:30" isn't a MM/DD/YYYY HH:MM date and time
-```
+| Format | Before | After |
+|---|---|---|
+| `m/d/Y g:i A` | `"03/05/2024 2:30 PM"` | 2024-03-05 14:30 |
+| `Y-m-d\TH:i:s` | `"2024-03-05T14:30:00"` | 2024-03-05 14:30 |
+| `m/d/Y H:i` | `"13/45/2024 14:30"` | **fails:** `"13/45/2024 14:30" isn't a MM/DD/YYYY HH:MM date and time` |
 
 Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
@@ -609,16 +558,12 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 {"type": "parse_time", "time_format": "g:i A"}
 ```
 
-```text
-time_format: g:i A
-  "2:30 PM"                           →  14:30:00 (a time of day)
-time_format: H:i:s
-  "14:30:05"                          →  14:30:05
-(any settings)
-  2024-03-05 09:45 (a date and time)  →  09:45:00
-time_format: H:i
-  "25:99"                             →  ✗  "25:99" isn't a HH:MM time
-```
+| Format | Before | After |
+|---|---|---|
+| `g:i A` | `"2:30 PM"` | 14:30:00 (a time of day) |
+| `H:i:s` | `"14:30:05"` | 14:30:05 |
+| any | 2024-03-05 09:45 (a date and time) | 09:45:00 |
+| `H:i` | `"25:99"` | **fails:** `"25:99" isn't a HH:MM time` |
 
 Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
@@ -640,17 +585,16 @@ how a pattern catches a vendor changing their file's format, instead of importin
 | `require` | | the value is blank |
 | `matches` | `kind` (digits, letters, alphanumeric, email), `min`, `max` | the value is the wrong kind, or shorter than `min` or longer than `max` |
 
-
 #### `require`
 
 ```json
 {"type": "require"}
 ```
 
-```text
-"0"    →  "0"
-blank  →  ✗  A value is required
-```
+| Before | After |
+|---|---|
+| `"0"` | `"0"` |
+| blank | **fails:** `A value is required` |
 
 #### `matches`
 
@@ -658,21 +602,16 @@ blank  →  ✗  A value is required
 {"type": "matches", "kind": "digits", "min": 5, "max": 5}
 ```
 
-```text
-digits, exactly 5
-  "02139"  →  "02139"
-  "9021"   →  ✗  "9021" must be at least 5 characters
-  "ABC12"  →  ✗  "ABC12" must be digits only
-letters
-  "Zoë"    →  "Zoë"
-  "Ada1"   →  ✗  "Ada1" must be letters only
-alphanumeric
-  "A-1"    →  ✗  "A-1" must be letters and digits only
-email
-  "ada@"   →  ✗  "ada@" isn't an email address
-(any settings)
-  blank    →  blank (put require first to reject blanks)
-```
+| Settings | Before | After |
+|---|---|---|
+| digits, exactly 5 | `"02139"` | `"02139"` |
+| digits, exactly 5 | `"9021"` | **fails:** `"9021" must be at least 5 characters` |
+| digits, exactly 5 | `"ABC12"` | **fails:** `"ABC12" must be digits only` |
+| letters | `"Zoë"` | `"Zoë"` |
+| letters | `"Ada1"` | **fails:** `"Ada1" must be letters only` |
+| alphanumeric | `"A-1"` | **fails:** `"A-1" must be letters and digits only` |
+| email | `"ada@"` | **fails:** `"ada@" isn't an email address` |
+| any | blank | blank (put `require` first to reject blanks) |
 
 
 ## Writing your own step
