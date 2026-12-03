@@ -59,6 +59,17 @@ The first failing step stops that field. The other fields still run. The built-i
 Date, date-and-time and time parsing are strict, through Carbon: a date that doesn't exist (13/45), trailing or
 partial input, or a two-digit year under a four-digit format fails.
 
+A stored pattern always names one of the package's formats (`DateFormat`, `DateTimeFormat`, `TimeFormat`), so it
+means the same thing whatever the locale or Carbon version. To pre-select one in a mapping editor, ask for the case
+that matches how a locale writes it, from Carbon's locale formats:
+
+```php
+DateFormat::suggestFor('en_GB');      // DateFormat::DayMonthYear (DD/MM/YYYY)
+DateTimeFormat::suggestFor('en');     // DateTimeFormat::MonthDayYear12Hour (MM/DD/YYYY H:MM AM)
+TimeFormat::suggestFor('de');         // TimeFormat::TwentyFourHour (HH:MM)
+DateFormat::suggestFor('de');         // null: none of the package's date formats is DD.MM.YYYY
+```
+
 You can add your own steps: see
 [Writing your own step](#writing-your-own-step).
 

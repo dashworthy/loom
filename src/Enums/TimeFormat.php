@@ -20,6 +20,11 @@ enum TimeFormat: string
         return 'time_format';
     }
 
+    public static function localeFormat(): string
+    {
+        return 'LT';
+    }
+
     public function label(): string
     {
         return match ($this) {

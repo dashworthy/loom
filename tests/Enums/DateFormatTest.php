@@ -39,3 +39,12 @@ it('rejects text that is not strictly in its format', function(DateFormat $forma
 it('formats a date in its format', function() {
     expect(DateFormat::MonthDayYear->format(new DateTimeImmutable('2024-03-05')))->toBe('03/05/2024');
 });
+
+it('suggests the date format a locale writes dates in', function(string $locale, ?DateFormat $format) {
+    expect(DateFormat::suggestFor($locale))->toBe($format);
+})->with([
+    'US'      => ['en', DateFormat::MonthDayYear],
+    'UK'      => ['en_GB', DateFormat::DayMonthYear],
+    'France'  => ['fr', DateFormat::DayMonthYear],
+    'Germany' => ['de', null],
+]);

@@ -21,6 +21,11 @@ enum DateTimeFormat: string
         return 'datetime_format';
     }
 
+    public static function localeFormat(): string
+    {
+        return 'L LT';
+    }
+
     public function label(): string
     {
         return match ($this) {
