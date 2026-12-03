@@ -10,7 +10,6 @@ use Dashworthy\Loom\Steps\FormatDateStep;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 use Dashworthy\Loom\Steps\IfBlankTextStep;
 use Dashworthy\Loom\Steps\LowerStep;
-use Dashworthy\Loom\Steps\MapPair;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
 use Dashworthy\Loom\Steps\TrimStep;
@@ -65,7 +64,7 @@ it('turns stored JSON into a pattern', function() {
             steps: [
                 new ParseDateStep(format: DateFormat::MonthDayYear),
                 new FormatDateStep(format: DateFormat::YearMonthDay),
-                new MapStep(pairs: [new MapPair(from: 'Active', to: 'A')], unmatched: Unmatched::Fail),
+                new MapStep(pairs: ['Active' => 'A'], unmatched: Unmatched::Fail),
             ],
         ),
     ]));

@@ -1,7 +1,6 @@
 <?php
 
 use Dashworthy\Loom\Fields\FieldDefinition;
-use Dashworthy\Loom\Fields\FieldType;
 use Dashworthy\Loom\Loom;
 use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
@@ -12,7 +11,6 @@ use Dashworthy\Loom\Row;
 use Dashworthy\Loom\SourceProblem;
 use Dashworthy\Loom\SourceProblemReason;
 use Dashworthy\Loom\Steps\DateFormat;
-use Dashworthy\Loom\Steps\MapPair;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
 use Dashworthy\Loom\Steps\StepType;
@@ -35,7 +33,7 @@ it('runs the README mapping and source-check examples as written', function() {
         new ColumnPattern(
             targetKey: 'status',
             pieces: [new SourcePiece(sourceKey: 'Status')],
-            steps: [new MapStep(pairs: [new MapPair(from: 'Active', to: 'A')], unmatched: Unmatched::Fail)],
+            steps: [new MapStep(pairs: ['Active' => 'A'], unmatched: Unmatched::Fail)],
         ),
     ]);
 
@@ -65,7 +63,7 @@ it('runs the README stored-pattern example as written', function() {
     }]}', true);
 
     $rules = app(PatternRules::class)->rules(
-        targets: [new FieldDefinition(key: 'status', label: 'Status', type: FieldType::Text, required: true)],
+        targets: [new FieldDefinition(key: 'status', label: 'Status', required: true)],
         requireAllRequired: true,
         allowedStepTypes: [StepType::Trim, StepType::Map],
     );
@@ -76,7 +74,7 @@ it('runs the README stored-pattern example as written', function() {
     expect($pattern)->toEqual(new Pattern(fields: [new ColumnPattern(
         targetKey: 'status',
         pieces: [new SourcePiece(sourceKey: 'Status', steps: [new TrimStep])],
-        steps: [new MapStep(pairs: [new MapPair(from: 'Active', to: 'A')], unmatched: Unmatched::Fail)],
+        steps: [new MapStep(pairs: ['Active' => 'A'], unmatched: Unmatched::Fail)],
         label: 'Status',
     )]));
 });

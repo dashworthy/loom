@@ -9,7 +9,6 @@ use Dashworthy\Loom\Steps\FormatDateStep;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 use Dashworthy\Loom\Steps\IfBlankTextStep;
 use Dashworthy\Loom\Steps\LowerStep;
-use Dashworthy\Loom\Steps\MapPair;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
 use Dashworthy\Loom\Steps\Step;
@@ -90,15 +89,28 @@ final class PatternJsonAdapter
             StepType::ParseDate     => new ParseDateStep(format: DateFormat::from($this->string($json, 'date_format'))),
             StepType::FormatDate    => new FormatDateStep(format: DateFormat::from($this->string($json, 'date_format'))),
             StepType::Map           => new MapStep(
-                pairs: array_map(function(mixed $pair): MapPair {
-                    $pair = $this->object($pair);
-
-                    return new MapPair(from: $this->string($pair, 'from'), to: $this->string($pair, 'to'));
-                }, $this->list($json, 'pairs')),
+                pairs: $this->pairs($this->list($json, 'pairs')),
                 unmatched: Unmatched::from($this->string($json, 'unmatched')),
             ),
             null => throw new InvalidArgumentException(sprintf('Unknown step type "%s"', $this->describe($json['type'] ?? null))),
         };
+    }
+
+    /**
+     * @param list<mixed> $json [{from, to}, …]; the first pair wins for a repeated from-value
+     *
+     * @return array<array-key, string>
+     */
+    private function pairs(array $json): array
+    {
+        $pairs = [];
+
+        foreach ($json as $pair) {
+            $pair                                  = $this->object($pair);
+            $pairs[$this->string($pair, 'from')] ??= $this->string($pair, 'to');
+        }
+
+        return $pairs;
     }
 
     /**
@@ -123,7 +135,7 @@ final class PatternJsonAdapter
             $step instanceof FormatDateStep    => ['date_format' => $step->format->value],
             $step instanceof MapStep           => [
                 'unmatched' => $step->unmatched->value,
-                'pairs'     => array_map(fn(MapPair $pair): array => ['from' => $pair->from, 'to' => $pair->to], $step->pairs),
+                'pairs'     => collect($step->pairs)->map(fn(string $to, int|string $from): array => ['from' => (string)$from, 'to' => $to])->values()->all(),
             ],
             default => [],
         };

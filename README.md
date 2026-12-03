@@ -41,7 +41,6 @@ use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
 use Dashworthy\Loom\Row;
 use Dashworthy\Loom\Steps\DateFormat;
-use Dashworthy\Loom\Steps\MapPair;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
 use Dashworthy\Loom\Steps\Unmatched;
@@ -59,7 +58,7 @@ $pattern = new Pattern(fields: [
     new ColumnPattern(
         targetKey: 'status',
         pieces: [new SourcePiece(sourceKey: 'Status')],
-        steps: [new MapStep(pairs: [new MapPair(from: 'Active', to: 'A')], unmatched: Unmatched::Fail)],
+        steps: [new MapStep(pairs: ['Active' => 'A'], unmatched: Unmatched::Fail)],
     ),
 ]);
 
@@ -111,7 +110,7 @@ use Dashworthy\Loom\Steps\StepType;
 use Dashworthy\Loom\Validation\PatternRules;
 
 $rules = app(PatternRules::class)->rules(
-    targets: $importer->fieldCatalogue(),     // list<FieldDefinition>, from any ProvidesFieldCatalogue
+    targets: $fields,                         // list<FieldDefinition>: key, label, required
     requireAllRequired: true,                 // Active mappings; a Draft passes false
     allowedStepTypes: [StepType::Trim, StepType::Map],
 );

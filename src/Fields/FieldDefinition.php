@@ -12,8 +12,6 @@ final readonly class FieldDefinition
     public function __construct(
         public string $key,
         public string $label,
-        public FieldType $type,
         public bool $required,
-        public ?string $description = null,
     ) {}
 }

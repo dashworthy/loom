@@ -16,13 +16,13 @@ final readonly class MapStep implements Step
     private array $lookup;
 
     /**
-     * @param list<MapPair> $pairs
+     * @param array<array-key, string> $pairs from-value → to-value, e.g. ['Active' => 'A']
      */
     public function __construct(public array $pairs, public Unmatched $unmatched)
     {
         $this->lookup = collect($pairs)
-            ->unique(fn(MapPair $pair): string => self::normalise($pair->from))
-            ->mapWithKeys(fn(MapPair $pair): array => [self::normalise($pair->from) => $pair->to])
+            ->reverse()
+            ->mapWithKeys(fn(string $to, int|string $from): array => [self::normalise((string)$from) => $to])
             ->all();
     }
 

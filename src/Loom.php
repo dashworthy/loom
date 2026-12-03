@@ -14,7 +14,7 @@ use Dashworthy\Loom\Support\SourceCheck;
 
 final readonly class Loom
 {
-    public function __construct(private Pattern $pattern, private ?StepObserver $observer = null) {}
+    public function __construct(private Pattern $pattern) {}
 
     /**
      * The first failing step stops that field; the other fields still run.
@@ -78,15 +78,10 @@ final readonly class Loom
     {
         foreach ($steps as $step) {
             try {
-                $out = $step->apply($value, $row);
+                $value = $step->apply($value, $row);
             } catch (StepFailed $failure) {
-                $this->observer?->observed($targetKey, $step, $value, null, $failure);
-
                 return new FieldError($targetKey, $step->type(), $failure->getMessage(), $failure->input);
             }
-
-            $this->observer?->observed($targetKey, $step, $value, $out, null);
-            $value = $out;
         }
 
         return $value;

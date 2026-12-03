@@ -1,7 +1,6 @@
 <?php
 
 use Dashworthy\Loom\Fields\FieldDefinition;
-use Dashworthy\Loom\Fields\FieldType;
 use Dashworthy\Loom\Steps\StepType;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
@@ -9,8 +8,8 @@ use Illuminate\Support\Facades\Validator;
 function rulesCatalogue(): array
 {
     return [
-        new FieldDefinition(key: 'name', label: 'Name', type: FieldType::Text, required: true),
-        new FieldDefinition(key: 'notes', label: 'Notes', type: FieldType::Text, required: false),
+        new FieldDefinition(key: 'name', label: 'Name', required: true),
+        new FieldDefinition(key: 'notes', label: 'Notes', required: false),
     ];
 }
 

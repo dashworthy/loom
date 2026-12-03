@@ -6,7 +6,6 @@ use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Row;
 use Dashworthy\Loom\Steps\DateFormat;
-use Dashworthy\Loom\Steps\MapPair;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\ParseDateStep;
 use Dashworthy\Loom\Steps\StepType;
@@ -25,7 +24,7 @@ it('stops a field at its first failing step and keeps the failed input', functio
 });
 
 it('fails the field when a piece step fails', function() {
-    $piece  = new SourcePiece('code', [new MapStep([new MapPair('AA', 'Alpha')], Unmatched::Fail)]);
+    $piece  = new SourcePiece('code', [new MapStep(['AA' => 'Alpha'], Unmatched::Fail)]);
     $mapped = (new Loom(new Pattern([new ColumnPattern('code', [$piece])])))->map(new Row(['code' => 'ZZ']));
 
     expect($mapped->errors['code']->stepType)->toBe(StepType::Map)
@@ -35,7 +34,7 @@ it('fails the field when a piece step fails', function() {
 it('reports every bad field on the row', function() {
     $pattern = new Pattern([
         new ColumnPattern('start', [new SourcePiece('start')], [new ParseDateStep(DateFormat::YearMonthDay)]),
-        new ColumnPattern('type', [new SourcePiece('type')], [new MapStep([new MapPair('AA', 'Alpha')], Unmatched::Fail)]),
+        new ColumnPattern('type', [new SourcePiece('type')], [new MapStep(['AA' => 'Alpha'], Unmatched::Fail)]),
     ]);
 
     $mapped = (new Loom($pattern))->map(new Row(['start' => 'nope', 'type' => 'ZZ']));
