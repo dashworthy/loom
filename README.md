@@ -47,7 +47,7 @@ and errors back.
 
 ## Installation
 
-Loom needs PHP 8.4 with the `intl` extension, and Laravel 12 or 13.
+Loom needs PHP 8.4 with the `intl` extension, and Laravel 13.
 
 Laravel discovers `LoomServiceProvider` automatically. Publish the config to register your own steps, or change the pattern limits:
 
