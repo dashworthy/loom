@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping;
+namespace Dashworthy\Loom;
 
-use Dashworthy\ColumnMapping\Steps\StepType;
+use Dashworthy\Loom\Steps\StepType;
 use DateTimeImmutable;
 
 /**

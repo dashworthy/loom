@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping;
+namespace Dashworthy\Loom;
 
-use Dashworthy\ColumnMapping\Recipe\FieldRecipe;
-use Dashworthy\ColumnMapping\Recipe\Recipe;
-use Dashworthy\ColumnMapping\Recipe\SourcePiece;
-use Dashworthy\ColumnMapping\Recipe\TextPiece;
-use Dashworthy\ColumnMapping\Steps\Step;
-use Dashworthy\ColumnMapping\Steps\StepFailed;
-use Dashworthy\ColumnMapping\Support\SourceCheck;
+use Dashworthy\Loom\Recipe\FieldRecipe;
+use Dashworthy\Loom\Recipe\Recipe;
+use Dashworthy\Loom\Recipe\SourcePiece;
+use Dashworthy\Loom\Recipe\TextPiece;
+use Dashworthy\Loom\Steps\Step;
+use Dashworthy\Loom\Steps\StepFailed;
+use Dashworthy\Loom\Support\SourceCheck;
 
 final readonly class Mapper
 {

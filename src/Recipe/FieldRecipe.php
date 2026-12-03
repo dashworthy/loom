@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Recipe;
+namespace Dashworthy\Loom\Recipe;
 
-use Dashworthy\ColumnMapping\Steps\Step;
+use Dashworthy\Loom\Steps\Step;
 
 final readonly class FieldRecipe
 {

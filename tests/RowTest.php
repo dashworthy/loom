@@ -1,6 +1,6 @@
 <?php
 
-use Dashworthy\ColumnMapping\Row;
+use Dashworthy\Loom\Row;
 
 it('reports a row blank when every cell is null, so fixed text never makes it a record', function() {
     expect((new Row(['a' => null, 'b' => null]))->isBlank())->toBeTrue();

@@ -1,9 +1,9 @@
 <?php
 
-use Dashworthy\ColumnMapping\Fields\FieldDefinition;
-use Dashworthy\ColumnMapping\Fields\FieldType;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Validation\RecipeRules;
+use Dashworthy\Loom\Fields\FieldDefinition;
+use Dashworthy\Loom\Fields\FieldType;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Validation\RecipeRules;
 use Illuminate\Support\Facades\Validator;
 
 function rulesCatalogue(): array
@@ -82,7 +82,7 @@ it('rejects too many steps on a piece', function() {
 });
 
 it('honours configured limits', function(string $limit, int $value, array $fields, string $path) {
-    config()->set("column-mapping.limits.{$limit}", $value);
+    config()->set("loom.limits.{$limit}", $value);
 
     expect(recipeErrors($fields))->toBe([$path]);
 })->with([

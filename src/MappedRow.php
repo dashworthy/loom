@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping;
+namespace Dashworthy\Loom;
 
 /**
  * @phpstan-import-type Cell from Row

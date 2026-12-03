@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Recipe;
+namespace Dashworthy\Loom\Recipe;
 
-use Dashworthy\ColumnMapping\Steps\DateFormat;
-use Dashworthy\ColumnMapping\Steps\FormatDateStep;
-use Dashworthy\ColumnMapping\Steps\IfBlankSourceStep;
-use Dashworthy\ColumnMapping\Steps\IfBlankTextStep;
-use Dashworthy\ColumnMapping\Steps\LowerStep;
-use Dashworthy\ColumnMapping\Steps\MapPair;
-use Dashworthy\ColumnMapping\Steps\MapStep;
-use Dashworthy\ColumnMapping\Steps\ParseDateStep;
-use Dashworthy\ColumnMapping\Steps\Step;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Steps\TrimStep;
-use Dashworthy\ColumnMapping\Steps\Unmatched;
-use Dashworthy\ColumnMapping\Steps\UpperStep;
+use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Steps\FormatDateStep;
+use Dashworthy\Loom\Steps\IfBlankSourceStep;
+use Dashworthy\Loom\Steps\IfBlankTextStep;
+use Dashworthy\Loom\Steps\LowerStep;
+use Dashworthy\Loom\Steps\MapPair;
+use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\Step;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Steps\TrimStep;
+use Dashworthy\Loom\Steps\Unmatched;
+use Dashworthy\Loom\Steps\UpperStep;
 use InvalidArgumentException;
 
 /**

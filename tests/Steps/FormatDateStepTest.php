@@ -1,11 +1,11 @@
 <?php
 
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Steps\DateFormat;
-use Dashworthy\ColumnMapping\Steps\FormatDateStep;
-use Dashworthy\ColumnMapping\Steps\StepFailed;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Value;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Steps\FormatDateStep;
+use Dashworthy\Loom\Steps\StepFailed;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Value;
 
 it('re-formats database date-time text', function() {
     expect((new FormatDateStep(DateFormat::MonthDayYear))->apply(new Value('2024-03-05 10:15:00'), new Row([]))->cell)

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Support;
+namespace Dashworthy\Loom\Support;
 
 use DateTimeImmutable;
 

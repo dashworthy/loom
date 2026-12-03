@@ -1,17 +1,17 @@
 <?php
 
-use Dashworthy\ColumnMapping\Mapper;
-use Dashworthy\ColumnMapping\Recipe\FieldRecipe;
-use Dashworthy\ColumnMapping\Recipe\Recipe;
-use Dashworthy\ColumnMapping\Recipe\SourcePiece;
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\StepObserver;
-use Dashworthy\ColumnMapping\Steps\DateFormat;
-use Dashworthy\ColumnMapping\Steps\ParseDateStep;
-use Dashworthy\ColumnMapping\Steps\Step;
-use Dashworthy\ColumnMapping\Steps\StepFailed;
-use Dashworthy\ColumnMapping\Steps\TrimStep;
-use Dashworthy\ColumnMapping\Value;
+use Dashworthy\Loom\Mapper;
+use Dashworthy\Loom\Recipe\FieldRecipe;
+use Dashworthy\Loom\Recipe\Recipe;
+use Dashworthy\Loom\Recipe\SourcePiece;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\StepObserver;
+use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\Step;
+use Dashworthy\Loom\Steps\StepFailed;
+use Dashworthy\Loom\Steps\TrimStep;
+use Dashworthy\Loom\Value;
 
 final class RecordingObserver implements StepObserver
 {

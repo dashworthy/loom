@@ -1,12 +1,12 @@
 <?php
 
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Steps\MapPair;
-use Dashworthy\ColumnMapping\Steps\MapStep;
-use Dashworthy\ColumnMapping\Steps\StepFailed;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Steps\Unmatched;
-use Dashworthy\ColumnMapping\Value;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Steps\MapPair;
+use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\StepFailed;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Steps\Unmatched;
+use Dashworthy\Loom\Value;
 
 it('matches ignoring case and surrounding whitespace', function() {
     $step = new MapStep([new MapPair('Active', 'A')], Unmatched::Fail);

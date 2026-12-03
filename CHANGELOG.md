@@ -1,4 +1,4 @@
 # Changelog
 
-All notable changes to `column-mapping` will be documented in this file.
+All notable changes to `loom` will be documented in this file.
 

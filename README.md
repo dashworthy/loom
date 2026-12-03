@@ -1,4 +1,4 @@
-# dashworthy/column-mapping
+# dashworthy/loom
 
 A Laravel package that turns one source row into target values through a **recipe**. The same engine serves imports
 (a vendor's spreadsheet row → our fields) and exports (a grid row → someone else's layout).
@@ -8,13 +8,13 @@ and errors back.
 
 ## Installation
 
-Laravel discovers `ColumnMappingServiceProvider` automatically. Publish the config to change the recipe limits:
+Laravel discovers `LoomServiceProvider` automatically. Publish the config to change the recipe limits:
 
 ```bash
-php artisan vendor:publish --tag=column-mapping-config
+php artisan vendor:publish --tag=loom-config
 ```
 
-`config/column-mapping.php` holds `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`,
+`config/loom.php` holds `limits`: `max_fields`, `max_pieces`, `max_piece_steps`, `max_field_steps`,
 `max_map_pairs` and `max_text_length`. `RecipeRules` reads them.
 
 ## Recipes
@@ -34,17 +34,17 @@ The first failing step stops that field. The other fields still run.
 ## Mapping a row
 
 ```php
-use Dashworthy\ColumnMapping\Mapper;
-use Dashworthy\ColumnMapping\Recipe\FieldRecipe;
-use Dashworthy\ColumnMapping\Recipe\Recipe;
-use Dashworthy\ColumnMapping\Recipe\SourcePiece;
-use Dashworthy\ColumnMapping\Recipe\TextPiece;
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Steps\DateFormat;
-use Dashworthy\ColumnMapping\Steps\MapPair;
-use Dashworthy\ColumnMapping\Steps\MapStep;
-use Dashworthy\ColumnMapping\Steps\ParseDateStep;
-use Dashworthy\ColumnMapping\Steps\Unmatched;
+use Dashworthy\Loom\Mapper;
+use Dashworthy\Loom\Recipe\FieldRecipe;
+use Dashworthy\Loom\Recipe\Recipe;
+use Dashworthy\Loom\Recipe\SourcePiece;
+use Dashworthy\Loom\Recipe\TextPiece;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Steps\MapPair;
+use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\Unmatched;
 
 $recipe = new Recipe(fields: [
     new FieldRecipe(
@@ -106,9 +106,9 @@ A recipe is stored as JSON in the stored recipe's snake_case keys:
 `RecipeRules` gives Laravel validation rules for that JSON. Use them in a form request or with `Validator::make()`:
 
 ```php
-use Dashworthy\ColumnMapping\Recipe\RecipeJsonAdapter;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Validation\RecipeRules;
+use Dashworthy\Loom\Recipe\RecipeJsonAdapter;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Validation\RecipeRules;
 
 $rules = app(RecipeRules::class)->rules(
     targets: $importer->fieldCatalogue(),     // list<FieldDefinition>, from any ProvidesFieldCatalogue
@@ -124,7 +124,7 @@ The rules check:
 
 - **Targets:** unknown or duplicate target keys, fields with no pieces, and missing required fields (only when
   `requireAllRequired` is on).
-- **Limits:** the counts in `config/column-mapping.php`.
+- **Limits:** the counts in `config/loom.php`.
 - **Text:** empty or overlong text, source keys and labels. A lone space is a valid separator.
 - **Step settings:** step and date-format types, steps the caller doesn't allow, and map pairs. That includes
   duplicate from-values, compared the way the map matches: ignoring case and surrounding whitespace.

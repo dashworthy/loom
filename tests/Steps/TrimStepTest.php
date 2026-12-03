@@ -1,9 +1,9 @@
 <?php
 
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Steps\TrimStep;
-use Dashworthy\ColumnMapping\Value;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Steps\TrimStep;
+use Dashworthy\Loom\Value;
 
 it('turns text that is only spaces into blank', function() {
     expect((new TrimStep)->apply(new Value('   '), new Row([]))->cell)->toBeNull();

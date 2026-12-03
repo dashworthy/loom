@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Support;
+namespace Dashworthy\Loom\Support;
 
-use Dashworthy\ColumnMapping\Recipe\FieldRecipe;
-use Dashworthy\ColumnMapping\Recipe\Recipe;
-use Dashworthy\ColumnMapping\Recipe\SourcePiece;
-use Dashworthy\ColumnMapping\Recipe\TextPiece;
-use Dashworthy\ColumnMapping\SourceProblem;
-use Dashworthy\ColumnMapping\SourceProblemReason;
-use Dashworthy\ColumnMapping\Steps\IfBlankSourceStep;
-use Dashworthy\ColumnMapping\Steps\IfBlankTextStep;
-use Dashworthy\ColumnMapping\Steps\Step;
+use Dashworthy\Loom\Recipe\FieldRecipe;
+use Dashworthy\Loom\Recipe\Recipe;
+use Dashworthy\Loom\Recipe\SourcePiece;
+use Dashworthy\Loom\Recipe\TextPiece;
+use Dashworthy\Loom\SourceProblem;
+use Dashworthy\Loom\SourceProblemReason;
+use Dashworthy\Loom\Steps\IfBlankSourceStep;
+use Dashworthy\Loom\Steps\IfBlankTextStep;
+use Dashworthy\Loom\Steps\Step;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 

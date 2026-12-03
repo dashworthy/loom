@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Steps;
+namespace Dashworthy\Loom\Steps;
 
 final readonly class MapPair
 {

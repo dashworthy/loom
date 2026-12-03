@@ -1,8 +1,8 @@
 <?php
 
-namespace Dashworthy\ColumnMapping\Tests;
+namespace Dashworthy\Loom\Tests;
 
-use Dashworthy\ColumnMapping\ColumnMappingServiceProvider;
+use Dashworthy\Loom\LoomServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 class TestCase extends Orchestra
@@ -10,7 +10,7 @@ class TestCase extends Orchestra
     protected function getPackageProviders($app): array
     {
         return [
-            ColumnMappingServiceProvider::class,
+            LoomServiceProvider::class,
         ];
     }
 }

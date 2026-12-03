@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Steps;
+namespace Dashworthy\Loom\Steps;
 
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Support\Text;
-use Dashworthy\ColumnMapping\Value;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Support\Text;
+use Dashworthy\Loom\Value;
 use DateTimeImmutable;
 
 /**

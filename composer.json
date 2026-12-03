@@ -1,9 +1,10 @@
 {
-    "name": "dashworthy/column-mapping",
+    "name": "dashworthy/loom",
     "description": "Column mapping engine for Laravel: recipes of pieces and steps that turn source rows into target columns, for imports and exports alike.",
     "keywords": [
         "dashworthy",
         "laravel",
+        "loom",
         "column-mapping"
     ],
     "type": "library",
@@ -30,12 +31,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Dashworthy\\ColumnMapping\\": "src/"
+            "Dashworthy\\Loom\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Dashworthy\\ColumnMapping\\Tests\\": "tests/"
+            "Dashworthy\\Loom\\Tests\\": "tests/"
         }
     },
     "minimum-stability": "dev",
@@ -50,7 +51,7 @@
     "extra": {
         "laravel": {
             "providers": [
-                "Dashworthy\\ColumnMapping\\ColumnMappingServiceProvider"
+                "Dashworthy\\Loom\\LoomServiceProvider"
             ]
         }
     },

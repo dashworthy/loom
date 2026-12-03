@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping;
+namespace Dashworthy\Loom;
 
 final readonly class SourceProblem
 {

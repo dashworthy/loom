@@ -1,9 +1,9 @@
 <?php
 
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Steps\LowerStep;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Value;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Steps\LowerStep;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Value;
 
 it('lower-cases multibyte text', function() {
     expect((new LowerStep)->apply(new Value('ÉLAN'), new Row([]))->cell)->toBe('élan');

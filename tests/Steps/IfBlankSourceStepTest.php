@@ -1,9 +1,9 @@
 <?php
 
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Steps\IfBlankSourceStep;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Value;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Steps\IfBlankSourceStep;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Value;
 
 it('fills a blank value from another column', function() {
     $value = (new IfBlankSourceStep('phone'))->apply(new Value(null), new Row(['mobile' => null, 'phone' => '555-0100']));

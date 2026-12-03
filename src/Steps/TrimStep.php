@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Steps;
+namespace Dashworthy\Loom\Steps;
 
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Value;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Value;
 use Illuminate\Support\Str;
 
 final readonly class TrimStep implements Step

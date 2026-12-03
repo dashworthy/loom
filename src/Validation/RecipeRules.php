@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Validation;
+namespace Dashworthy\Loom\Validation;
 
 use Closure;
-use Dashworthy\ColumnMapping\Fields\FieldDefinition;
-use Dashworthy\ColumnMapping\Steps\DateFormat;
-use Dashworthy\ColumnMapping\Steps\MapStep;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Steps\Unmatched;
+use Dashworthy\Loom\Fields\FieldDefinition;
+use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Steps\Unmatched;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Validation\Rule;
 
 /**
- * Laravel validation rules for a stored recipe's JSON, with limits from config/column-mapping.php.
+ * Laravel validation rules for a stored recipe's JSON, with limits from config/loom.php.
  */
 final readonly class RecipeRules
 {
@@ -112,7 +112,7 @@ final readonly class RecipeRules
 
     private function limit(string $key): int
     {
-        $value = $this->config->get("column-mapping.limits.{$key}");
+        $value = $this->config->get("loom.limits.{$key}");
 
         return is_numeric($value) ? (int)$value : self::DEFAULT_LIMITS[$key];
     }

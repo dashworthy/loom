@@ -1,7 +1,7 @@
 <?php
 
 arch('the engine uses nothing from the application')
-    ->expect('Dashworthy\ColumnMapping')
+    ->expect('Dashworthy\Loom')
     ->not->toUse('App');
 
 it('names no application class anywhere in its source, installed or not', function() {

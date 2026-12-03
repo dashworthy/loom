@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping;
+namespace Dashworthy\Loom;
 
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 
-final class ColumnMappingServiceProvider extends PackageServiceProvider
+final class LoomServiceProvider extends PackageServiceProvider
 {
     public function configurePackage(Package $package): void
     {
         $package
-            ->name('column-mapping')
+            ->name('loom')
             ->hasConfigFile();
     }
 }

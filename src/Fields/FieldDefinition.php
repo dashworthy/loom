@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Fields;
+namespace Dashworthy\Loom\Fields;
 
 /**
  * One field a recipe can map to: an importer's field, or a grid's column.

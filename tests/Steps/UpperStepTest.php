@@ -1,9 +1,9 @@
 <?php
 
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Steps\UpperStep;
-use Dashworthy\ColumnMapping\Value;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Steps\UpperStep;
+use Dashworthy\Loom\Value;
 
 it('upper-cases multibyte text', function() {
     expect((new UpperStep)->apply(new Value('élan'), new Row([]))->cell)->toBe('ÉLAN');

@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Recipe;
+namespace Dashworthy\Loom\Recipe;
 
 interface Piece {}

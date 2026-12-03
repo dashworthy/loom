@@ -1,9 +1,9 @@
 <?php
 
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Steps\IfBlankTextStep;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Value;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Steps\IfBlankTextStep;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Value;
 
 it('fills a blank value with its text', function() {
     expect((new IfBlankTextStep('new'))->apply(new Value(null), new Row([]))->cell)->toBe('new');

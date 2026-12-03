@@ -1,24 +1,24 @@
 <?php
 
-use Dashworthy\ColumnMapping\Fields\FieldDefinition;
-use Dashworthy\ColumnMapping\Fields\FieldType;
-use Dashworthy\ColumnMapping\Mapper;
-use Dashworthy\ColumnMapping\Recipe\FieldRecipe;
-use Dashworthy\ColumnMapping\Recipe\Recipe;
-use Dashworthy\ColumnMapping\Recipe\RecipeJsonAdapter;
-use Dashworthy\ColumnMapping\Recipe\SourcePiece;
-use Dashworthy\ColumnMapping\Recipe\TextPiece;
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\SourceProblem;
-use Dashworthy\ColumnMapping\SourceProblemReason;
-use Dashworthy\ColumnMapping\Steps\DateFormat;
-use Dashworthy\ColumnMapping\Steps\MapPair;
-use Dashworthy\ColumnMapping\Steps\MapStep;
-use Dashworthy\ColumnMapping\Steps\ParseDateStep;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Steps\TrimStep;
-use Dashworthy\ColumnMapping\Steps\Unmatched;
-use Dashworthy\ColumnMapping\Validation\RecipeRules;
+use Dashworthy\Loom\Fields\FieldDefinition;
+use Dashworthy\Loom\Fields\FieldType;
+use Dashworthy\Loom\Mapper;
+use Dashworthy\Loom\Recipe\FieldRecipe;
+use Dashworthy\Loom\Recipe\Recipe;
+use Dashworthy\Loom\Recipe\RecipeJsonAdapter;
+use Dashworthy\Loom\Recipe\SourcePiece;
+use Dashworthy\Loom\Recipe\TextPiece;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\SourceProblem;
+use Dashworthy\Loom\SourceProblemReason;
+use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Steps\MapPair;
+use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Steps\TrimStep;
+use Dashworthy\Loom\Steps\Unmatched;
+use Dashworthy\Loom\Validation\RecipeRules;
 use Illuminate\Support\Facades\Validator;
 
 it('runs the README mapping and source-check examples as written', function() {

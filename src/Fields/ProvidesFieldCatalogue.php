@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Fields;
+namespace Dashworthy\Loom\Fields;
 
 interface ProvidesFieldCatalogue
 {

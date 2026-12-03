@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping;
+namespace Dashworthy\Loom;
 
-use Dashworthy\ColumnMapping\Steps\Step;
-use Dashworthy\ColumnMapping\Steps\StepFailed;
+use Dashworthy\Loom\Steps\Step;
+use Dashworthy\Loom\Steps\StepFailed;
 
 /**
  * Sees every step the mapper runs, for preview hints. $out is null when the step failed.

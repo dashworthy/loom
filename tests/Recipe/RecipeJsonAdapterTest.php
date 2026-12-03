@@ -1,21 +1,21 @@
 <?php
 
-use Dashworthy\ColumnMapping\Recipe\FieldRecipe;
-use Dashworthy\ColumnMapping\Recipe\Recipe;
-use Dashworthy\ColumnMapping\Recipe\RecipeJsonAdapter;
-use Dashworthy\ColumnMapping\Recipe\SourcePiece;
-use Dashworthy\ColumnMapping\Recipe\TextPiece;
-use Dashworthy\ColumnMapping\Steps\DateFormat;
-use Dashworthy\ColumnMapping\Steps\FormatDateStep;
-use Dashworthy\ColumnMapping\Steps\IfBlankSourceStep;
-use Dashworthy\ColumnMapping\Steps\IfBlankTextStep;
-use Dashworthy\ColumnMapping\Steps\LowerStep;
-use Dashworthy\ColumnMapping\Steps\MapPair;
-use Dashworthy\ColumnMapping\Steps\MapStep;
-use Dashworthy\ColumnMapping\Steps\ParseDateStep;
-use Dashworthy\ColumnMapping\Steps\TrimStep;
-use Dashworthy\ColumnMapping\Steps\Unmatched;
-use Dashworthy\ColumnMapping\Steps\UpperStep;
+use Dashworthy\Loom\Recipe\FieldRecipe;
+use Dashworthy\Loom\Recipe\Recipe;
+use Dashworthy\Loom\Recipe\RecipeJsonAdapter;
+use Dashworthy\Loom\Recipe\SourcePiece;
+use Dashworthy\Loom\Recipe\TextPiece;
+use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Steps\FormatDateStep;
+use Dashworthy\Loom\Steps\IfBlankSourceStep;
+use Dashworthy\Loom\Steps\IfBlankTextStep;
+use Dashworthy\Loom\Steps\LowerStep;
+use Dashworthy\Loom\Steps\MapPair;
+use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\TrimStep;
+use Dashworthy\Loom\Steps\Unmatched;
+use Dashworthy\Loom\Steps\UpperStep;
 
 function everyStepJson(): array
 {

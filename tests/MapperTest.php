@@ -1,17 +1,17 @@
 <?php
 
-use Dashworthy\ColumnMapping\Mapper;
-use Dashworthy\ColumnMapping\Recipe\FieldRecipe;
-use Dashworthy\ColumnMapping\Recipe\Recipe;
-use Dashworthy\ColumnMapping\Recipe\SourcePiece;
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Steps\DateFormat;
-use Dashworthy\ColumnMapping\Steps\MapPair;
-use Dashworthy\ColumnMapping\Steps\MapStep;
-use Dashworthy\ColumnMapping\Steps\ParseDateStep;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Steps\Unmatched;
-use Dashworthy\ColumnMapping\Steps\UpperStep;
+use Dashworthy\Loom\Mapper;
+use Dashworthy\Loom\Recipe\FieldRecipe;
+use Dashworthy\Loom\Recipe\Recipe;
+use Dashworthy\Loom\Recipe\SourcePiece;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Steps\MapPair;
+use Dashworthy\Loom\Steps\MapStep;
+use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Steps\Unmatched;
+use Dashworthy\Loom\Steps\UpperStep;
 
 it('stops a field at its first failing step and keeps the failed input', function() {
     $recipe = new Recipe([new FieldRecipe('start', [new SourcePiece('start')], [new ParseDateStep(DateFormat::MonthDayYear), new UpperStep])]);

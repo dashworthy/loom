@@ -1,11 +1,11 @@
 <?php
 
-use Dashworthy\ColumnMapping\Row;
-use Dashworthy\ColumnMapping\Steps\DateFormat;
-use Dashworthy\ColumnMapping\Steps\ParseDateStep;
-use Dashworthy\ColumnMapping\Steps\StepFailed;
-use Dashworthy\ColumnMapping\Steps\StepType;
-use Dashworthy\ColumnMapping\Value;
+use Dashworthy\Loom\Row;
+use Dashworthy\Loom\Steps\DateFormat;
+use Dashworthy\Loom\Steps\ParseDateStep;
+use Dashworthy\Loom\Steps\StepFailed;
+use Dashworthy\Loom\Steps\StepType;
+use Dashworthy\Loom\Value;
 
 it('parses valid text into a date', function() {
     $value = (new ParseDateStep(DateFormat::DayMonthYear))->apply(new Value('05/03/2024'), new Row([]));

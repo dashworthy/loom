@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping\Validation;
+namespace Dashworthy\Loom\Validation;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;

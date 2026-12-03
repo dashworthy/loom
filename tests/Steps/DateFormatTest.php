@@ -1,6 +1,6 @@
 <?php
 
-use Dashworthy\ColumnMapping\Steps\DateFormat;
+use Dashworthy\Loom\Steps\DateFormat;
 
 it('offers the six date formats with their labels', function() {
     $labels = array_combine(

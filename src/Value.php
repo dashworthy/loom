@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Dashworthy\ColumnMapping;
+namespace Dashworthy\Loom;
 
-use Dashworthy\ColumnMapping\Support\Text;
+use Dashworthy\Loom\Support\Text;
 use DateTimeImmutable;
 
 /**
