@@ -256,7 +256,9 @@ part you kept.
 
 ##### `if_blank_source`
 
-Uses another column when the value is blank. Settings: `source_key`.
+- **Does:** Uses another column when the value is blank.
+- **Settings:** `source_key`
+- **Fails when:** Never.
 
 ```json
 {"type": "if_blank_source", "source_key": "Phone"}
@@ -269,7 +271,9 @@ Uses another column when the value is blank. Settings: `source_key`.
 
 ##### `if_blank_text`
 
-Uses fixed text when the value is blank. Settings: `text`.
+- **Does:** Uses fixed text when the value is blank.
+- **Settings:** `text`
+- **Fails when:** Never.
 
 ```json
 {"type": "if_blank_text", "text": "Unknown"}
@@ -284,7 +288,9 @@ Uses fixed text when the value is blank. Settings: `text`.
 
 ##### `trim`
 
-Removes spaces at both ends; blank if nothing is left.
+- **Does:** Removes spaces at both ends; blank if nothing is left.
+- **Settings:** none
+- **Fails when:** Never.
 
 ```json
 {"type": "trim"}
@@ -298,7 +304,9 @@ Removes spaces at both ends; blank if nothing is left.
 
 ##### `collapse_spaces`
 
-Turns runs of spaces, tabs and non-breaking spaces into one space.
+- **Does:** Turns runs of spaces, tabs and non-breaking spaces into one space.
+- **Settings:** none
+- **Fails when:** Never.
 
 ```json
 {"type": "collapse_spaces"}
@@ -311,7 +319,9 @@ Turns runs of spaces, tabs and non-breaking spaces into one space.
 
 ##### `upper` and `lower`
 
-Changes case.
+- **Does:** Changes case.
+- **Settings:** none
+- **Fails when:** Never.
 
 ```json
 {"type": "upper"}
@@ -325,7 +335,9 @@ Changes case.
 
 ##### `title_case`
 
-"ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box".
+- **Does:** Title-cases names and addresses: "ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal", "po box" → "PO Box".
+- **Settings:** none
+- **Fails when:** Never.
 
 ```json
 {"type": "title_case"}
@@ -341,7 +353,9 @@ Changes case.
 
 ##### `replace`
 
-Plain find and replace, never a regex; an empty `with` removes every match. Settings: `find`, `with` (default ""), `ignore_case`.
+- **Does:** Plain find and replace, never a regex; an empty `with` removes every match.
+- **Settings:** `find`, `with` (default ""), `ignore_case`
+- **Fails when:** Never.
 
 ```json
 {"type": "replace", "find": " Ltd.", "with": "", "ignore_case": false}
@@ -358,7 +372,9 @@ Plain text only, never a regular expression.
 
 ##### `keep_digits`
 
-Keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank.
+- **Does:** Keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank.
+- **Settings:** none
+- **Fails when:** Never.
 
 ```json
 {"type": "keep_digits"}
@@ -374,7 +390,9 @@ Keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank.
 
 ##### `split_take`
 
-"Smith, John" with "," and part 2 → "John"; a negative part counts from the end; a missing part gives blank. Settings: `delimiter`, `part`, `trim`.
+- **Does:** Splits on a delimiter and keeps one part: "Smith, John" with "," and part 2 → "John". A negative part counts from the end; a missing part gives blank.
+- **Settings:** `delimiter`, `part`, `trim`
+- **Fails when:** Never.
 
 ```json
 {"type": "split_take", "delimiter": ",", "part": 2, "trim": true}
@@ -390,7 +408,9 @@ Keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank.
 
 ##### `truncate`
 
-Cuts to at most `length` characters. Settings: `length`.
+- **Does:** Cuts to at most `length` characters.
+- **Settings:** `length`
+- **Fails when:** Never.
 
 ```json
 {"type": "truncate", "length": 4}
@@ -403,7 +423,9 @@ Cuts to at most `length` characters. Settings: `length`.
 
 ##### `pad`
 
-42 → "00042". Settings: `length`, `with` (default "0"), `side`.
+- **Does:** Pads to a length, e.g. 42 → "00042".
+- **Settings:** `length`, `with` (default "0"), `side`
+- **Fails when:** Never.
 
 ```json
 {"type": "pad", "length": 5, "with": "0", "side": "left"}
@@ -430,21 +452,13 @@ columns still run.
 - **Tidy first:** a column's transforms always run before its conversions, so `trim` and `collapse_spaces` clean the
   input `parse_date` reads.
 
-| Step | Settings | Does | Fails when |
-|---|---|---|---|
-| `map` | `pairs`, `unmatched` | translates values through a list; unmatched ones are kept, blanked or failed | `unmatched` is `fail` and the value isn't in the list |
-| `parse_number` | `decimal` ("." or ","), `strip_currency` | "1,234.50", "$12", "(45)", "12%" → 1234.5, 12, -45, 0.12 | the text isn't a number, including a currency sign when `strip_currency` is off |
-| `format_number` | `decimals`, `decimal`, `thousands` | 1234.5 → "1,234.50" | the value isn't a number or numeric text |
-| `parse_boolean` | `blank_is_false` | yes/no, y/n, true/false, 1/0, x → true or false | the value isn't one of those words |
-| `format_boolean` | `true`, `false` | true/false → e.g. "Y"/"N" | the value isn't true, false, 1 or 0 |
-| `parse_date` | `date_format` | text → date in one of six formats | the text isn't a real date in that format (13/45, extra text, a two-digit year under a four-digit format), or it's an Excel time of day |
-| `format_date` | `date_format` | date → text in one of six formats | the value isn't a date, or `Y-m-d` / `Y-m-d H:i:s` text |
-| `parse_datetime` | `datetime_format` | text → date and time | the text isn't a real date and time in that format, or it's an Excel time of day |
-| `parse_time` | `time_format` | text → time of day; joins as `H:i:s` | the text isn't a real time in that format (25:99) |
-
 #### Lists
 
 ##### `map`
+
+- **Does:** Translates values through a list; unmatched ones are kept, blanked or failed.
+- **Settings:** `pairs`, `unmatched`
+- **Fails when:** `unmatched` is `fail` and the value isn't in the list.
 
 ```json
 {"type": "map", "unmatched": "fail", "pairs": [{"from": "Active", "to": "A"}, {"from": "Inactive", "to": "I"}]}
@@ -462,6 +476,10 @@ columns still run.
 
 ##### `parse_number`
 
+- **Does:** Reads text as a number: "1,234.50", "$12", "(45)", "12%" → 1234.5, 12, -45, 0.12.
+- **Settings:** `decimal` ("." or ","), `strip_currency`
+- **Fails when:** The text isn't a number, including a currency sign when `strip_currency` is off.
+
 ```json
 {"type": "parse_number", "decimal": ".", "strip_currency": true}
 ```
@@ -477,6 +495,10 @@ columns still run.
 | defaults | `"twelve"` | **fails:** `"twelve" isn't a number` | a word where a number should be stops the row |
 
 ##### `format_number`
+
+- **Does:** Writes a number as text with fixed decimals, e.g. 1234.5 → "1,234.50".
+- **Settings:** `decimals`, `decimal`, `thousands`
+- **Fails when:** The value isn't a number or numeric text.
 
 ```json
 {"type": "format_number", "decimals": 2, "decimal": ".", "thousands": true}
@@ -494,6 +516,10 @@ columns still run.
 
 ##### `parse_boolean`
 
+- **Does:** Reads yes/no, y/n, true/false, 1/0 and x as true or false.
+- **Settings:** `blank_is_false`
+- **Fails when:** The value isn't one of those words.
+
 ```json
 {"type": "parse_boolean", "blank_is_false": false}
 ```
@@ -506,6 +532,10 @@ columns still run.
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything ambiguous stops the row |
 
 ##### `format_boolean`
+
+- **Does:** Writes true or false as the text the other system expects, e.g. "Y" / "N".
+- **Settings:** `true`, `false`
+- **Fails when:** The value isn't true, false, 1 or 0.
 
 ```json
 {"type": "format_boolean", "true": "Y", "false": "N"}
@@ -520,6 +550,10 @@ columns still run.
 #### Dates and times
 
 ##### `parse_date`
+
+- **Does:** Reads text as a date, in one of six formats.
+- **Settings:** `date_format`
+- **Fails when:** The text isn't a real date in that format (13/45, extra text, a two-digit year under a four-digit format), or it's an Excel time of day.
 
 ```json
 {"type": "parse_date", "date_format": "d/m/Y"}
@@ -536,6 +570,10 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 ##### `format_date`
 
+- **Does:** Writes a date as text, in one of six formats.
+- **Settings:** `date_format`
+- **Fails when:** The value isn't a date, or `Y-m-d` / `Y-m-d H:i:s` text.
+
 ```json
 {"type": "format_date", "date_format": "m/d/Y"}
 ```
@@ -547,6 +585,10 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 | `"soon"` | **fails:** `"soon" isn't a date` | text that is not a date stops the export row |
 
 ##### `parse_datetime`
+
+- **Does:** Reads text as a date and time.
+- **Settings:** `datetime_format`
+- **Fails when:** The text isn't a real date and time in that format, or it's an Excel time of day.
 
 ```json
 {"type": "parse_datetime", "datetime_format": "m/d/Y g:i A"}
@@ -561,6 +603,10 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
 ##### `parse_time`
+
+- **Does:** Reads text as a time of day, which joins as `H:i:s`.
+- **Settings:** `time_format`
+- **Fails when:** The text isn't a real time in that format (25:99).
 
 ```json
 {"type": "parse_time", "time_format": "g:i A"}
@@ -588,12 +634,11 @@ how a pattern catches a vendor changing their file's format, instead of importin
 - **Blank:** only `require` fails on a blank value. `matches` lets blank through, so a column can be optional but must
   be well formed when it's filled in.
 
-| Step | Settings | Fails when |
-|---|---|---|
-| `require` | | the value is blank |
-| `matches` | `kind` (digits, letters, alphanumeric, email), `min`, `max` | the value is the wrong kind, or shorter than `min` or longer than `max` |
-
 #### `require`
+
+- **Does:** Passes the value through unchanged.
+- **Settings:** none
+- **Fails when:** The value is blank.
 
 ```json
 {"type": "require"}
@@ -605,6 +650,10 @@ how a pattern catches a vendor changing their file's format, instead of importin
 | blank | **fails:** `A value is required` | a missing value stops the row with a clear message |
 
 #### `matches`
+
+- **Does:** Passes the value through unchanged.
+- **Settings:** `kind` (digits, letters, alphanumeric, email), `min`, `max`
+- **Fails when:** The value is the wrong kind, or shorter than `min` or longer than `max`.
 
 ```json
 {"type": "matches", "kind": "digits", "min": 5, "max": 5}
