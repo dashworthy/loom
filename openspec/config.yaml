@@ -21,12 +21,10 @@ rules:
 operations:
   apply:
     guidance:
-      # Starting
       - "Before task 1, confirm the Depends on slice has an open PR with passing checks, and wait if it hasn't"
       - "Branch from loom/0.x when the dependency is \"none\" or already merged, and from the dependency's branch otherwise"
       - "Create the worktree with `git worktree add -b <change> .claude/worktrees/<change> <base>`, enter it with EnterWorktree by path, and run `composer install`"
       - "Run Pest only on the tests a task touches (`vendor/bin/pest <test files>`) until the finishing steps"
-      # Finishing, once, in order, after the last behaviour task
       - "Revert every drive-by refactor (a rename, reformat, move or fix on lines the specs don't need), and confirm no smaller change would make the specs pass"
       - "Run /code-review and /security-review in parallel, each in a fresh Opus subagent given the proposal, design and specs"
       - "Fix a review finding only after a test proves it, report one no test can prove as not reproduced, and report a defect already on the base to the user"

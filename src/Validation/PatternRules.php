@@ -13,23 +13,9 @@ use Illuminate\Contracts\Validation\ParameterizedRule;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationRuleParser;
-use InvalidArgumentException;
 
-/**
- * Laravel validation rules for a stored pattern. The package checks the pattern's shape, its limits and each step's
- * settings; the app adds its own policy as values, and the builder turns them into rules:
- *
- *     PatternRules::for($this->input('pattern'))
- *         ->at('pattern')
- *         ->targets(['name', 'email'])
- *         ->require(['name'])
- *         ->toArray();
- */
 final readonly class PatternRules
 {
-    /**
-     * Rules whose parameters are all other settings of the same step.
-     */
     private const array SIBLING_RULES = ['required_with', 'required_with_all', 'required_without', 'required_without_all', 'prohibits'];
 
     /**
@@ -45,25 +31,17 @@ final readonly class PatternRules
         private ?array $steps = null,
     ) {}
 
-    /**
-     * @param mixed $pattern the pattern being validated, so each step is checked by its own type's rules
-     */
     public static function for(mixed $pattern): self
     {
         return new self($pattern);
     }
 
-    /**
-     * Where the pattern sits in the data being validated, e.g. 'pattern' for {"pattern": {"fields": [...]}}.
-     */
     public function at(string $prefix): self
     {
         return new self($this->pattern, $prefix, $this->targets, $this->required, $this->steps);
     }
 
     /**
-     * The only target keys a column may use.
-     *
      * @param list<string> $keys
      */
     public function targets(array $keys): self
@@ -72,8 +50,6 @@ final readonly class PatternRules
     }
 
     /**
-     * Target keys that must each have a column.
-     *
      * @param list<string> $keys
      */
     public function require(array $keys): self
@@ -82,11 +58,7 @@ final readonly class PatternRules
     }
 
     /**
-     * The step types this pattern may use, from those in config('loom.steps').
-     *
      * @param list<string> $types
-     *
-     * @throws InvalidArgumentException when a type isn't in config('loom.steps')
      */
     public function steps(array $types): self
     {
@@ -136,14 +108,6 @@ final readonly class PatternRules
         return $rules;
     }
 
-    /**
-     * A step's rules name its other settings as it stores them (required_without:max), so point those names at the
-     * same step in the pattern (required_without:fields.0.flow.1.max). The rules may be an array or one pipe-delimited
-     * string, and a sibling rule may be text in any case Laravel reads (RequiredWithout:max) or a Rule object
-     * (Rule::prohibits('source_key')).
-     *
-     * @param mixed $settingRules the rules for one setting, as Step::rules() gives them
-     */
     private function besideStep(mixed $settingRules, string $step): mixed
     {
         $rules = is_string($settingRules) ? explode('|', $settingRules) : $settingRules;
@@ -184,8 +148,6 @@ final readonly class PatternRules
     }
 
     /**
-     * The step types this pattern may use.
-     *
      * @return list<string>
      */
     private function allowed(): array
@@ -196,9 +158,6 @@ final readonly class PatternRules
     }
 
     /**
-     * Every flow entry in the pattern whose step may be used here, by its dotted path within the pattern. Only list
-     * keys are walked, as the rules allow no others, so no key in the data can reach a rule's name or parameters.
-     *
      * @return array<string, string>
      */
     private function stepsInPattern(): array
@@ -230,8 +189,6 @@ final readonly class PatternRules
     }
 
     /**
-     * The list under $key, keeping only its int keys.
-     *
      * @return array<int, mixed>
      */
     private function arrayAt(mixed $data, string $key): array

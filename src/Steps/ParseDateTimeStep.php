@@ -11,9 +11,6 @@ use Dashworthy\Loom\Enums\DateTimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use DateTimeImmutable;
 
-/**
- * Text → date and time, for imports.
- */
 final readonly class ParseDateTimeStep implements Step
 {
     public function __construct(public DateTimeFormat $format) {}

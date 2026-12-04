@@ -10,10 +10,6 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
-/**
- * A setting that must not come before another setting of the same step, e.g. a max below its min. The other setting
- * is found beside this one, so the rule works on a step's own settings and inside a stored pattern alike.
- */
 final class NotBefore implements DataAwareRule, ValidationRule
 {
     /**
@@ -22,9 +18,7 @@ final class NotBefore implements DataAwareRule, ValidationRule
     private array $data = [];
 
     /**
-     * @param string                       $other   the setting this one must not come before
-     * @param Closure(mixed, mixed): ?bool $inOrder whether the other setting and this one are in order; null when that
-     *                                              can't be told, which passes
+     * @param Closure(mixed, mixed): ?bool $inOrder
      */
     public function __construct(private readonly string $other, private readonly Closure $inOrder) {}
 

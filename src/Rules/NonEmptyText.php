@@ -7,10 +7,6 @@ namespace Dashworthy\Loom\Rules;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
-/**
- * Text a pattern joins as-is: a lone space is a real separator, empty text is not. Implicit, because Laravel skips
- * ordinary rules for text that trims to nothing.
- */
 final class NonEmptyText implements ValidationRule
 {
     public bool $implicit = true;

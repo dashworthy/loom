@@ -9,11 +9,6 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Support\Limits;
 
-/**
- * Replaces the value with text when a yes or no is true or false, reading yes/no the way parse_boolean does. The yes
- * or no is the value itself, or another column's when source_key is set. Leave true or false unset to keep the value
- * on that side. Anything that isn't a yes or no leaves the value as it was, so it never fails.
- */
 final readonly class IfBoolStep implements Step
 {
     public function __construct(public ?string $true = null, public ?string $false = null, public ?string $sourceKey = null) {}

@@ -9,9 +9,6 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Support\Settings;
 
-/**
- * Cuts text to at most this many characters.
- */
 final readonly class TruncateStep implements Step
 {
     public function __construct(public int $length) {}

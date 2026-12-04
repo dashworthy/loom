@@ -13,11 +13,6 @@ use Dashworthy\Loom\Support\Settings;
 use Illuminate\Support\Number;
 use RuntimeException;
 
-/**
- * Number → money text the way a locale writes it, e.g. 1234.5 → "$1,234.50" (USD, en_US) or "1.234,50 €" (EUR,
- * de_DE), for exports. The locale places the symbol and picks the separators; the currency picks the decimals unless
- * precision is set. Needs PHP's intl extension.
- */
 final readonly class FormatCurrencyStep implements Step
 {
     public function __construct(public string $currency, public string $locale = 'en', public ?int $precision = null) {}

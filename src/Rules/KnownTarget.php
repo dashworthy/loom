@@ -7,9 +7,6 @@ namespace Dashworthy\Loom\Rules;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
-/**
- * A column's target key is one the app allows.
- */
 final readonly class KnownTarget implements ValidationRule
 {
     /**

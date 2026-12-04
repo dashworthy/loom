@@ -6,12 +6,6 @@ namespace Dashworthy\Loom\Support;
 
 use Dashworthy\Loom\Data\Value;
 
-/**
- * Reads the value a number step is given: an int or float, or numeric text, as long as it is finite. "1e999", INF and
- * NAN are not numbers here, so they never reach a result.
- *
- * @internal
- */
 final class NumberReader
 {
     public static function read(Value $value): int|float|null
@@ -25,9 +19,6 @@ final class NumberReader
         return $number === null || is_finite($number) ? $number : null;
     }
 
-    /**
-     * The number, with negative zero as zero, or null when it isn't finite.
-     */
     public static function finite(int|float $number): int|float|null
     {
         return match (true) {

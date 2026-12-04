@@ -11,10 +11,6 @@ use Dashworthy\Loom\Rules\NonEmptyText;
 use Dashworthy\Loom\Support\Limits;
 use Dashworthy\Loom\Support\Settings;
 
-/**
- * Plain find and replace. Never a regular expression: patterns people build themselves are easy to get wrong and can
- * hang on catastrophic backtracking. Replacing with nothing removes every match.
- */
 final readonly class ReplaceStep implements Step
 {
     public function __construct(public string $find, public string $with = '', public bool $ignoreCase = false) {}

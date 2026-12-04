@@ -9,16 +9,9 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Support\ValueList;
 
-/**
- * Turns placeholder values such as N/A, -, TBD or 0000-00-00 into blank, so the steps after it see a real blank.
- * Compares ignoring case and surrounding whitespace; a number or date is compared as its text, so 0 can be listed.
- * Anything else passes through unchanged.
- */
 final readonly class BlankIfStep implements Step
 {
     /**
-     * The values, normalised once for lookups.
-     *
      * @var array<string, true>
      */
     private array $set;

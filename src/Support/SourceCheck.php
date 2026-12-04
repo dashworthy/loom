@@ -19,9 +19,6 @@ use Dashworthy\Loom\Steps\RequireIfStep;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-/**
- * @internal
- */
 final readonly class SourceCheck
 {
     /**
@@ -65,8 +62,6 @@ final readonly class SourceCheck
     }
 
     /**
-     * The value columns no fallback covers, then every condition or offset column, which no fallback stands in for.
-     *
      * @return Collection<int, string>
      */
     private function missingWithoutFallback(ColumnPattern $field): Collection
@@ -84,9 +79,6 @@ final readonly class SourceCheck
             ->values();
     }
 
-    /**
-     * A separator or label beside a missing column is not a value.
-     */
     private function canProduceValue(ColumnPattern $field): bool
     {
         return $this->referencedSources($field)->contains(fn(string $source): bool => isset($this->available[$source]))
@@ -114,8 +106,6 @@ final readonly class SourceCheck
     }
 
     /**
-     * The columns steps read a value from: if_blank_source's.
-     *
      * @param array<int, Step> $steps
      *
      * @return Collection<int, string>
@@ -128,9 +118,6 @@ final readonly class SourceCheck
     }
 
     /**
-     * The columns steps read only to decide what to do: require_if's condition, if_bool's yes or no, add_days' offset.
-     * They never give the field its value.
-     *
      * @param array<int, Step> $steps
      *
      * @return Collection<int, string>

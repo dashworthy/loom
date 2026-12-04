@@ -14,15 +14,8 @@ use Dashworthy\Loom\Support\NumberReader;
 use Dashworthy\Loom\Support\Settings;
 use InvalidArgumentException;
 
-/**
- * Fails a number below min or above max, e.g. a quantity that must be 1 to 99. Reads numbers and numeric text, and
- * passes the value through unchanged. A blank value passes, so use require for that.
- */
 final readonly class BetweenStep implements Step
 {
-    /**
-     * @throws InvalidArgumentException when neither bound is set, or min is above max
-     */
     public function __construct(public int|float|null $min = null, public int|float|null $max = null)
     {
         if ($min === null && $max === null) {

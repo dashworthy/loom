@@ -12,19 +12,15 @@ use Dashworthy\Loom\Support\Limits;
 use Dashworthy\Loom\Support\Settings;
 use Dashworthy\Loom\Support\ValueList;
 
-/**
- * Translates values through a list of pairs, ignoring case and surrounding whitespace. A value with no pair is left as
- * it was; to stop the row on one, add a one_of check.
- */
 final readonly class MapStep implements Step
 {
     /**
-     * @var array<string, string> normalised from-value → to-value, first pair wins
+     * @var array<string, string>
      */
     private array $lookup;
 
     /**
-     * @param array<array-key, string> $pairs from-value → to-value, e.g. ['Active' => 'A']
+     * @param array<array-key, string> $pairs
      */
     public function __construct(public array $pairs)
     {
@@ -55,9 +51,6 @@ final readonly class MapStep implements Step
         ];
     }
 
-    /**
-     * Stored pairs are [{from, to}, …]; the first pair wins for a repeated from-value.
-     */
     public static function fromSettings(array $settings): static
     {
         $pairs = [];
@@ -88,9 +81,6 @@ final readonly class MapStep implements Step
         return $to === null ? $value : new Value($to);
     }
 
-    /**
-     * Compared the way transform() matches: ignoring case and surrounding whitespace, within this one map.
-     */
     private static function distinctFromValues(): Closure
     {
         return function(string $attribute, mixed $pairs, Closure $fail): void {

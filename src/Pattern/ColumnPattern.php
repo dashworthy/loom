@@ -6,15 +6,11 @@ namespace Dashworthy\Loom\Pattern;
 
 use Dashworthy\Loom\Contracts\Step;
 
-/**
- * One output column: its pieces are joined, then its flow runs on the joined value, in the order given.
- */
 final readonly class ColumnPattern
 {
     /**
-     * @param list<SourcePiece|TextPiece> $pieces joined in order
-     * @param list<Step>                  $flow   run in order on the joined value
-     * @param ?string                     $label  a display name for this column
+     * @param list<SourcePiece|TextPiece> $pieces
+     * @param list<Step>                  $flow
      */
     public function __construct(
         public string $targetKey,

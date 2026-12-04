@@ -21,9 +21,6 @@ final readonly class Loom
 {
     public function __construct(private Pattern $pattern) {}
 
-    /**
-     * The first failing step stops that field; the other fields still run.
-     */
     public function map(Row $row): MappedRow
     {
         $values = [];
@@ -44,11 +41,8 @@ final readonly class Loom
     }
 
     /**
-     * Run before work is queued. Reports every source the pattern uses that isn't available and has no fallback, for
-     * optional fields too; every required key with no field; and every required key that can produce no value.
-     *
-     * @param list<string> $availableSourceKeys the columns the source rows have
-     * @param list<string> $requiredKeys        target keys that must get a value
+     * @param list<string> $availableSourceKeys
+     * @param list<string> $requiredKeys
      *
      * @return list<SourceProblem>
      */
@@ -77,8 +71,6 @@ final readonly class Loom
     }
 
     /**
-     * Runs a flow in order; the first step that fails stops the column.
-     *
      * @param list<Step> $flow
      */
     private function run(string $targetKey, array $flow, Value $value, Row $row): Value|FieldError

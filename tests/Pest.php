@@ -6,9 +6,6 @@ uses(TestCase::class)->in(__DIR__);
 
 require_once __DIR__ . '/Fixtures/ShoutStep.php';
 
-/**
- * Runs the callback with PHP's and the app's timezone set to $timezone, restoring both after.
- */
 function inTimezone(string $timezone, Closure $callback): mixed
 {
     $php = date_default_timezone_get();

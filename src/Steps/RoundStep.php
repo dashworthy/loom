@@ -15,23 +15,12 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
-/**
- * Rounds a number to a multiple of increment: to the nearest (halves away from zero), up (towards positive infinity)
- * or down (towards negative infinity), e.g. 2.1 → 2.25 rounding up to quarters. Reads numbers and numeric text. The
- * result is an int when the increment and the result are whole, otherwise a float with the increment's decimals.
- */
 final readonly class RoundStep implements Step
 {
     public const array MODES = ['nearest', 'up', 'down'];
 
-    /**
-     * The smallest increment: below it, the increment's decimals can't be counted exactly.
-     */
     public const float MIN_INCREMENT = 0.0000000001;
 
-    /**
-     * @throws InvalidArgumentException when the increment is below MIN_INCREMENT or the mode is unknown
-     */
     public function __construct(public int|float $increment = 1, public string $mode = 'nearest')
     {
         if ($increment < self::MIN_INCREMENT) {
@@ -90,15 +79,11 @@ final readonly class RoundStep implements Step
 
         return match (true) {
             $result === null                                                                                   => throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $value->value),
-            // A whole result is an int only inside the int range, where the cast can't wrap.
             $decimals === 0 && floor($result) === $result && abs($result) < (float)PHP_INT_MAX                 => new Value((int)$result),
             default                                                                                            => new Value($result),
         };
     }
 
-    /**
-     * How many decimal places the increment has: 0 for 5, 2 for 0.25.
-     */
     private function decimals(): int
     {
         return Str::length(Str::after(rtrim(sprintf('%.10F', $this->increment), '0'), '.'));

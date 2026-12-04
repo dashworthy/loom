@@ -13,10 +13,6 @@ use Dashworthy\Loom\Support\Settings;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
-/**
- * Checks a value's kind (digits, letters, letters and digits, an email address) and length, failing when it doesn't
- * fit. A blank value passes, so use require for that.
- */
 final readonly class MatchesStep implements Step
 {
     public function __construct(public ?TextKind $kind = null, public ?int $min = null, public ?int $max = null) {}

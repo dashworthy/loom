@@ -11,9 +11,6 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Support\Settings;
 use Illuminate\Support\Str;
 
-/**
- * Text → true or false: reads yes/no, y/n, true/false, 1/0 and x, ignoring case and surrounding spaces.
- */
 final readonly class ParseBooleanStep implements Step
 {
     private const array TRUE = ['yes', 'y', 'true', '1', 'x'];
@@ -55,9 +52,6 @@ final readonly class ParseBooleanStep implements Step
             : new Value($read);
     }
 
-    /**
-     * True, false, or null when the value isn't one this step understands. Blank is null.
-     */
     public static function read(Value $value): ?bool
     {
         if (is_bool($value->value)) {

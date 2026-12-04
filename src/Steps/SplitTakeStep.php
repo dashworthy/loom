@@ -12,10 +12,6 @@ use Dashworthy\Loom\Support\Limits;
 use Dashworthy\Loom\Support\Settings;
 use Illuminate\Support\Str;
 
-/**
- * Splits on a delimiter and keeps one part: "Smith, John" with "," and part 2 gives "John". Part 1 is the first; a
- * negative part counts from the end. A part that doesn't exist gives blank.
- */
 final readonly class SplitTakeStep implements Step
 {
     public function __construct(public string $delimiter, public int $part, public bool $trim = true) {}

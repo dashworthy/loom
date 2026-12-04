@@ -15,20 +15,10 @@ use Dashworthy\Loom\Support\Settings;
 use DateTimeZone;
 use InvalidArgumentException;
 
-/**
- * Converts a date and time to the to timezone, e.g. a vendor's local times to UTC on import, or UTC to a customer's
- * zone on export. The time is taken to be in the offset ISO 8601 text gives, otherwise in from when that is set
- * (relabelling the clock time), otherwise in the zone the value already has: the app's timezone for text. Reads a date,
- * or text in an unambiguous format or in one of date_formats, tried in order. A date gives a date back, and text gives
- * text in the format it was read in. Text in a date-only format passes through, since converting midnight would
- * move the date; a date value is always converted.
- */
 final readonly class TimezoneStep implements Step
 {
     /**
-     * @param list<DateFormat> $formats the formats text is read in, besides the unambiguous ones
-     *
-     * @throws InvalidArgumentException when to or from isn't a known timezone
+     * @param list<DateFormat> $formats
      */
     public function __construct(public string $to, public ?string $from = null, public array $formats = [])
     {
@@ -82,13 +72,10 @@ final readonly class TimezoneStep implements Step
         $date   = CarbonImmutable::instance($read['date']);
         $format = $read['format'];
 
-        // Only text in a format with no time is a date with no time; a date value always has one.
         if ($format !== null && !str_contains($format, 'H')) {
             return $value;
         }
 
-        // An offset the text writes says which zone its time is in. Otherwise from relabels the clock time; text with no
-        // offset, which DateReader reads in UTC, is otherwise taken in the app's timezone.
         $date = match (true) {
             $read['offset']                     => $date,
             $this->from !== null                => $date->shiftTimezone($this->from),

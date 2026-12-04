@@ -11,15 +11,9 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Support\Settings;
 use Dashworthy\Loom\Support\ValueList;
 
-/**
- * Fails unless the value is one of a list, e.g. the codes a map should have produced. A blank value passes, so use
- * require for that.
- */
 final readonly class OneOfStep implements Step
 {
     /**
-     * The values, normalised once for lookups.
-     *
      * @var array<string, true>
      */
     private array $set;

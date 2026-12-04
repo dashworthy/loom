@@ -24,7 +24,6 @@ jobs:
           - { name: Code style (Pint), script: test:lint }
           - { name: Static analysis (Larastan), script: test:types }
     steps:
-      # actions/checkout makes a SHA-1 repository, which can't fetch from this SHA-256 one.
       - name: Check out
         env:
           TOKEN: ${{ github.token }}
@@ -56,7 +55,6 @@ jobs:
           - php: '8.4'
             stability: prefer-lowest
     steps:
-      # actions/checkout makes a SHA-1 repository, which can't fetch from this SHA-256 one.
       - name: Check out
         env:
           TOKEN: ${{ github.token }}
@@ -81,7 +79,6 @@ jobs:
     name: Coverage (100%)
     runs-on: ubuntu-latest
     steps:
-      # actions/checkout makes a SHA-1 repository, which can't fetch from this SHA-256 one.
       - name: Check out
         env:
           TOKEN: ${{ github.token }}

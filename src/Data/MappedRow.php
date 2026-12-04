@@ -10,8 +10,8 @@ namespace Dashworthy\Loom\Data;
 final readonly class MappedRow
 {
     /**
-     * @param array<string, SourceValue> $values every target key in the pattern, in pattern order
-     * @param array<string, FieldError>  $errors keyed by target key
+     * @param array<string, SourceValue> $values
+     * @param array<string, FieldError>  $errors
      */
     public function __construct(public array $values, public array $errors) {}
 
