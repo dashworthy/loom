@@ -18,9 +18,19 @@ use Dashworthy\Loom\Support\ValueList;
 final readonly class OneOfStep implements Step
 {
     /**
+     * The values, normalised once for lookups.
+     *
+     * @var array<string, true>
+     */
+    private array $set;
+
+    /**
      * @param list<string> $values
      */
-    public function __construct(public array $values, public bool $ignoreCase = false) {}
+    public function __construct(public array $values, public bool $ignoreCase = false)
+    {
+        $this->set = ValueList::set($values);
+    }
 
     public static function type(): string
     {
@@ -56,7 +66,7 @@ final readonly class OneOfStep implements Step
 
         $text  = $value->asText();
         $found = $this->ignoreCase
-            ? ValueList::contains($this->values, $text)
+            ? ValueList::inSet($this->set, $text)
             : in_array($text, $this->values, true);
 
         if (!$found) {

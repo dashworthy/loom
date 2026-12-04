@@ -19,9 +19,19 @@ use Dashworthy\Loom\Support\ValueList;
 final readonly class RequireIfStep implements Step
 {
     /**
+     * The values, normalised once for lookups.
+     *
+     * @var array<string, true>
+     */
+    private array $set;
+
+    /**
      * @param ?list<string> $values
      */
-    public function __construct(public string $sourceKey, public ?array $values = null) {}
+    public function __construct(public string $sourceKey, public ?array $values = null)
+    {
+        $this->set = ValueList::set($values ?? []);
+    }
 
     public static function type(): string
     {
@@ -56,7 +66,7 @@ final readonly class RequireIfStep implements Step
         }
 
         $other = new Value($row->get($this->sourceKey));
-        $holds = $this->values === null ? !$other->isBlank() : !$other->isBlank() && ValueList::contains($this->values, $other->asText());
+        $holds = $this->values === null ? !$other->isBlank() : !$other->isBlank() && ValueList::inSet($this->set, $other->asText());
 
         if ($holds) {
             throw new StepFailed(messageKey: 'loom::errors.required_if', parameters: ['source' => $this->sourceKey, 'other' => $other->asText()], input: $value->value);
