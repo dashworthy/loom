@@ -41,7 +41,7 @@ it('fails an offset that is not a whole number', function(mixed $offset, string 
     'words'     => ['30 days', '"30 days" isn\'t a number'],
     'a decimal' => [30.5, '"30.5" isn\'t a number'],
     'a yes'     => [true, '"1" isn\'t a number'],
-    'a date'    => [new DateTimeImmutable('2024-01-30'), '"2024-01-30" isn\'t a number'],
+    'a date'    => [new DateTimeImmutable('2024-01-30', new DateTimeZone('UTC')), '"2024-01-30T00:00:00+00:00" isn\'t a number'],
 ]);
 
 it('gives text back in the format it read', function(string $text, array $formats, string $moved) {

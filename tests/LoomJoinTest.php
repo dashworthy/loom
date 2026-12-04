@@ -30,10 +30,10 @@ it('drops trailing zeros from a float when joined', function() {
     expect(mapOne(new ColumnPattern('price', [new SourcePiece('price'), new TextPiece(' USD')]), ['price' => 3.0]))->toBe('3 USD');
 });
 
-it('joins a date as Y-m-d', function() {
+it('joins a date at midnight as ISO 8601 too', function() {
     $field = new ColumnPattern('when', [new TextPiece('on '), new SourcePiece('day')]);
 
-    expect(mapOne($field, ['day' => new DateTimeImmutable('2024-03-05 00:00:00')]))->toBe('on 2024-03-05');
+    expect(mapOne($field, ['day' => new DateTimeImmutable('2024-03-05 00:00:00', new DateTimeZone('UTC'))]))->toBe('on 2024-03-05T00:00:00+00:00');
 });
 
 it('joins a date and time as ISO 8601 with its offset', function() {

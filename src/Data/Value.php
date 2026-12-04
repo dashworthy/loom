@@ -19,15 +19,15 @@ final readonly class Value
     }
 
     /**
-     * Floats lose trailing zeros and bools are "1" or "0". Dates are ISO 8601: Y-m-d at midnight, otherwise the date,
-     * time and the value's own offset (2024-03-05T14:30:00+00:00), so a later date step can read them back. format_date,
-     * format_time or format_datetime write a date any other way.
+     * Floats lose trailing zeros and bools are "1" or "0". Dates are ISO 8601 with their own offset
+     * (2024-03-05T14:30:00+00:00), so a later date step can read them back; format_date, format_time or format_datetime
+     * write a date any other way.
      */
     public function asText(): string
     {
         return match (true) {
             $this->value === null                     => '',
-            $this->value instanceof DateTimeImmutable => $this->value->format($this->value->format('H:i:s.u') === '00:00:00.000000' ? 'Y-m-d' : DATE_ATOM),
+            $this->value instanceof DateTimeImmutable => $this->value->format(DATE_ATOM),
             is_bool($this->value)                     => $this->value ? '1' : '0',
             default                                   => (string)$this->value,
         };

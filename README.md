@@ -79,10 +79,9 @@ A pattern is a list of **column patterns**, one per target key, in output order.
 1. evaluates its **pieces** in order. A piece is either a source column (`SourcePiece`) or fixed text (`TextPiece`).
 2. runs each source piece's own **flow** on that piece's value.
 3. joins the pieces. A lone source piece keeps its type. Anything else becomes text: floats lose trailing zeros,
-   bools become `1` or `0`, and dates become ISO 8601: `Y-m-d` at midnight, otherwise the date, time and the value's
-   own offset (`2024-03-05T14:30:00+00:00`), which the date steps read back. A time from `parse_time` joins this way
-   too, on today's date, unless `format_time` follows it. Use `format_date`, `format_time` or `format_datetime` for any
-   other form.
+   bools become `1` or `0`, and dates become ISO 8601 with their own offset (`2024-03-05T14:30:00+00:00`), which the
+   date steps read back. A date from `parse_date` joins as `2024-03-05T00:00:00+00:00`, and a time from `parse_time`
+   joins on today's date. Use `format_date`, `format_time` or `format_datetime` for any other form.
 4. runs the column's **flow** on the joined value.
 
 A flow is an ordered list of [**steps**](#steps), and they run in the order you write them. A step takes a value and
