@@ -37,7 +37,7 @@ final readonly class RequireStep implements Step
     public function apply(Value $value, Row $row): Value
     {
         if ($value->isBlank()) {
-            throw new StepFailed(messageKey: 'loom::errors.required', parameters: [], input: $value->cell);
+            throw new StepFailed(messageKey: 'loom::errors.required', parameters: [], input: $value->value);
         }
 
         return $value;

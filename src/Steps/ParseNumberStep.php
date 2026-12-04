@@ -47,14 +47,14 @@ final readonly class ParseNumberStep implements Step
 
     public function apply(Value $value, Row $row): Value
     {
-        if ($value->isBlank() || is_int($value->cell) || is_float($value->cell)) {
+        if ($value->isBlank() || is_int($value->value) || is_float($value->value)) {
             return $value;
         }
 
         $number = $this->read($value->asText());
 
         if ($number === null) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $value->cell);
+            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
         return new Value($number);

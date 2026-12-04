@@ -9,7 +9,6 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateTimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
-use Dashworthy\Loom\Support\CellText;
 use DateTimeImmutable;
 
 /**
@@ -45,7 +44,7 @@ final readonly class ParseDateTimeStep implements Step
             return $value;
         }
 
-        if ($value->cell instanceof DateTimeImmutable && !CellText::isTimeOfDay($value->cell)) {
+        if ($value->value instanceof DateTimeImmutable) {
             return $value;
         }
 
@@ -55,7 +54,7 @@ final readonly class ParseDateTimeStep implements Step
             throw new StepFailed(
                 messageKey: 'loom::errors.not_a_datetime_in_format',
                 parameters: ['input' => $value->asText(), 'format' => $this->format->label()],
-                input: $value->cell,
+                input: $value->value,
             );
         }
 

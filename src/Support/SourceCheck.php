@@ -11,9 +11,11 @@ use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
+use Dashworthy\Loom\Steps\AddDaysStep;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 use Dashworthy\Loom\Steps\IfBlankTextStep;
 use Dashworthy\Loom\Steps\IfBoolStep;
+use Dashworthy\Loom\Steps\RequireIfStep;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -63,21 +65,20 @@ final readonly class SourceCheck
     }
 
     /**
+     * The value columns no fallback covers, then every condition or offset column, which no fallback stands in for.
+     *
      * @return Collection<int, string>
      */
     private function missingWithoutFallback(ColumnPattern $field): Collection
     {
-        if ($this->hasWorkingFallback($field->flow)) {
-            /** @var Collection<int, string> $none */
-            $none = new Collection;
-
-            return $none;
-        }
-
-        return $this->sourcePieces($field)
+        /** @var Collection<int, string> $values */
+        $values = $this->hasWorkingFallback($field->flow) ? new Collection : $this->sourcePieces($field)
             ->reject(fn(SourcePiece $piece): bool => $this->hasWorkingFallback($piece->flow))
-            ->flatMap(fn(SourcePiece $piece): Collection => $this->stepSources($piece->flow)->prepend($piece->sourceKey))
-            ->concat($this->stepSources($field->flow))
+            ->flatMap(fn(SourcePiece $piece): Collection => $this->valueSources($piece->flow)->prepend($piece->sourceKey))
+            ->concat($this->valueSources($field->flow));
+
+        return $values
+            ->concat($this->conditionSources($this->allSteps($field)->all()))
             ->reject(fn(string $source): bool => isset($this->available[$source]))
             ->unique()
             ->values();
@@ -113,16 +114,34 @@ final readonly class SourceCheck
     }
 
     /**
+     * The columns steps read a value from: if_blank_source's.
+     *
      * @param array<int, Step> $steps
      *
      * @return Collection<int, string>
      */
-    private function stepSources(array $steps): Collection
+    private function valueSources(array $steps): Collection
+    {
+        return collect($steps)
+            ->flatMap(fn(Step $step): array => $step instanceof IfBlankSourceStep ? [$step->sourceKey] : [])
+            ->values();
+    }
+
+    /**
+     * The columns steps read only to decide what to do: require_if's condition, if_bool's yes or no, add_days' offset.
+     * They never give the field its value.
+     *
+     * @param array<int, Step> $steps
+     *
+     * @return Collection<int, string>
+     */
+    private function conditionSources(array $steps): Collection
     {
         return collect($steps)
             ->flatMap(fn(Step $step): array => match (true) {
-                $step instanceof IfBlankSourceStep                         => [$step->sourceKey],
+                $step instanceof RequireIfStep                             => [$step->sourceKey],
                 $step instanceof IfBoolStep && $step->sourceKey !== null   => [$step->sourceKey],
+                $step instanceof AddDaysStep && $step->sourceKey !== null  => [$step->sourceKey],
                 default                                                    => [],
             })
             ->values();
@@ -135,7 +154,7 @@ final readonly class SourceCheck
     {
         return $this->sourcePieces($field)
             ->map(fn(SourcePiece $piece): string => $piece->sourceKey)
-            ->concat($this->stepSources($this->allSteps($field)->all()));
+            ->concat($this->valueSources($this->allSteps($field)->all()));
     }
 
     /**

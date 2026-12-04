@@ -9,7 +9,10 @@ use Dashworthy\Loom\Rules\KnownTarget;
 use Dashworthy\Loom\Rules\NonEmptyText;
 use Dashworthy\Loom\Rules\RequiredTargets;
 use Dashworthy\Loom\Support\Limits;
+use Illuminate\Contracts\Validation\ParameterizedRule;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationRuleParser;
 use InvalidArgumentException;
 
 /**
@@ -24,6 +27,11 @@ use InvalidArgumentException;
  */
 final readonly class PatternRules
 {
+    /**
+     * Rules whose parameters are all other settings of the same step.
+     */
+    private const array SIBLING_RULES = ['required_with', 'required_with_all', 'required_without', 'required_without_all', 'prohibits'];
+
     /**
      * @param ?list<string> $targets
      * @param list<string>  $required
@@ -97,12 +105,12 @@ final readonly class PatternRules
         $at    = $this->prefix === null ? '' : "{$this->prefix}.";
         $text  = Limits::get('max_text_length');
         $rules = [
-            "{$at}fields"                           => ['present', 'array', 'max:' . Limits::get('max_fields'), ...$this->requiredTargets()],
+            "{$at}fields"                           => ['present', 'array', 'list', 'max:' . Limits::get('max_fields'), ...$this->requiredTargets()],
             "{$at}fields.*"                         => ['array'],
             "{$at}fields.*.target_key"              => ['required', 'string', 'distinct', ...$this->knownTarget()],
             "{$at}fields.*.label"                   => ['nullable', 'string', "max:{$text}"],
             "{$at}fields.*.drop_text_next_to_blank" => ['boolean'],
-            "{$at}fields.*.pieces"                  => ['required', 'array', 'max:' . Limits::get('max_pieces')],
+            "{$at}fields.*.pieces"                  => ['required', 'array', 'list', 'max:' . Limits::get('max_pieces')],
             "{$at}fields.*.pieces.*.type"           => ['required', Rule::in(['source', 'text'])],
             "{$at}fields.*.pieces.*.source_key"     => ["exclude_unless:{$at}fields.*.pieces.*.type,source", 'required', 'string', "max:{$text}"],
             "{$at}fields.*.pieces.*.text"           => ["exclude_unless:{$at}fields.*.pieces.*.type,text", new NonEmptyText($text)],
@@ -110,9 +118,9 @@ final readonly class PatternRules
 
         $steps = ['required', 'string', Rule::in($this->allowed())];
 
-        $rules["{$at}fields.*.pieces.*.flow"]        = ["exclude_unless:{$at}fields.*.pieces.*.type,source", 'array', 'max:' . Limits::get('max_piece_steps')];
+        $rules["{$at}fields.*.pieces.*.flow"]        = ["exclude_unless:{$at}fields.*.pieces.*.type,source", 'array', 'list', 'max:' . Limits::get('max_piece_steps')];
         $rules["{$at}fields.*.pieces.*.flow.*.step"] = $steps;
-        $rules["{$at}fields.*.flow"]                 = ['array', 'max:' . Limits::get('max_field_steps')];
+        $rules["{$at}fields.*.flow"]                 = ['array', 'list', 'max:' . Limits::get('max_field_steps')];
         $rules["{$at}fields.*.flow.*.step"]          = $steps;
 
         if ($this->prefix !== null) {
@@ -121,11 +129,42 @@ final readonly class PatternRules
 
         foreach ($this->stepsInPattern() as $path => $type) {
             foreach (Pattern::stepClass($type)::rules() as $setting => $settingRules) {
-                $rules["{$at}{$path}.{$setting}"] = $settingRules;
+                $rules["{$at}{$path}.{$setting}"] = $this->besideStep($settingRules, "{$at}{$path}");
             }
         }
 
         return $rules;
+    }
+
+    /**
+     * A step's rules name its other settings as it stores them (required_without:max), so point those names at the
+     * same step in the pattern (required_without:fields.0.flow.1.max). The rules may be an array or one pipe-delimited
+     * string, and a sibling rule may be text in any case Laravel reads (RequiredWithout:max) or a Rule object
+     * (Rule::prohibits('source_key')).
+     *
+     * @param mixed $settingRules the rules for one setting, as Step::rules() gives them
+     */
+    private function besideStep(mixed $settingRules, string $step): mixed
+    {
+        $rules = is_string($settingRules) ? explode('|', $settingRules) : $settingRules;
+
+        if (!is_array($rules)) {
+            return $settingRules;
+        }
+
+        return array_map(function(mixed $rule) use ($step): mixed {
+            if (!is_string($rule) && !$rule instanceof ParameterizedRule) {
+                return $rule;
+            }
+
+            [$name, $parameters] = ValidationRuleParser::parse($rule instanceof ParameterizedRule ? $rule->toArray() : $rule);
+
+            if (!is_string($name) || !is_array($parameters) || !in_array(Str::snake($name), self::SIBLING_RULES, true)) {
+                return $rule;
+            }
+
+            return Str::snake($name) . ':' . implode(',', array_map(fn(mixed $setting): string => $step . '.' . (is_scalar($setting) ? (string)$setting : ''), $parameters));
+        }, $rules);
     }
 
     /**
@@ -157,7 +196,8 @@ final readonly class PatternRules
     }
 
     /**
-     * Every flow entry in the pattern whose step may be used here, by its dotted path within the pattern.
+     * Every flow entry in the pattern whose step may be used here, by its dotted path within the pattern. Only list
+     * keys are walked, as the rules allow no others, so no key in the data can reach a rule's name or parameters.
      *
      * @return array<string, string>
      */
@@ -190,12 +230,14 @@ final readonly class PatternRules
     }
 
     /**
-     * @return array<array-key, mixed>
+     * The list under $key, keeping only its int keys.
+     *
+     * @return array<int, mixed>
      */
     private function arrayAt(mixed $data, string $key): array
     {
         $value = is_array($data) ? ($data[$key] ?? null) : null;
 
-        return is_array($value) ? $value : [];
+        return is_array($value) ? array_filter($value, is_int(...), ARRAY_FILTER_USE_KEY) : [];
     }
 }

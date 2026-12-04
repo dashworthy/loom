@@ -9,15 +9,18 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
-use DateTimeImmutable;
-use Illuminate\Support\Str;
+use Dashworthy\Loom\Support\DateReader;
 
 /**
- * Date → text, for exports. Also reads the Y-m-d and Y-m-d H:i:s text a database gives.
+ * Date → text, for exports. Reads a date, or text in an unambiguous format (Y-m-d, Y-m-d H:i:s, ISO 8601) or in one
+ * of date_formats, tried in order.
  */
 final readonly class FormatDateStep implements Step
 {
-    public function __construct(public DateFormat $format) {}
+    /**
+     * @param list<DateFormat> $formats the formats text is read in, besides the unambiguous ones
+     */
+    public function __construct(public DateFormat $format, public array $formats = []) {}
 
     public static function type(): string
     {
@@ -26,17 +29,17 @@ final readonly class FormatDateStep implements Step
 
     public static function rules(): array
     {
-        return DateFormat::settingRules();
+        return [...DateFormat::settingRules(), ...DateFormat::listRules(required: false)];
     }
 
     public static function fromSettings(array $settings): static
     {
-        return new self(format: DateFormat::fromSettings($settings));
+        return new self(format: DateFormat::fromSettings($settings), formats: DateFormat::listFromSettings($settings));
     }
 
     public function settings(): array
     {
-        return ['date_format' => $this->format->value];
+        return ['date_format' => $this->format->value, 'date_formats' => DateFormat::listToSettings($this->formats)];
     }
 
     public function apply(Value $value, Row $row): Value
@@ -45,19 +48,12 @@ final readonly class FormatDateStep implements Step
             return $value;
         }
 
-        $date = $value->cell instanceof DateTimeImmutable ? $value->cell : $this->fromDatabaseText($value->asText());
+        $read = DateReader::read($value, $this->formats);
 
-        if (!$date instanceof DateTimeImmutable) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $value->cell);
+        if ($read === null) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
-        return new Value($this->format->format($date));
-    }
-
-    private function fromDatabaseText(string $text): ?DateTimeImmutable
-    {
-        $text = Str::trim($text);
-
-        return DateFormat::strictly('!Y-m-d H:i:s', $text) ?? DateFormat::strictly('!Y-m-d', $text);
+        return new Value($this->format->format($read['date']));
     }
 }

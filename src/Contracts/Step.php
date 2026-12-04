@@ -23,6 +23,9 @@ interface Step
 
     /**
      * Laravel validation rules for this step's settings, keyed relative to the step, e.g. ['times' => ['required']].
+     * required_with, required_with_all, required_without, required_without_all and prohibits may name other settings
+     * of the step the same way (['min' => ['required_without:max']]), as text in an array or a pipe-delimited string,
+     * or as a Rule object (Rule::prohibits('source_key')); PatternRules points them at the same step.
      *
      * @return array<string, mixed>
      */

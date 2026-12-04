@@ -8,7 +8,7 @@ use Dashworthy\Loom\Steps\ParseDateTimeStep;
 use Illuminate\Support\Facades\Validator;
 
 it('reads a date and time in its format', function(DateTimeFormat $format, string $text) {
-    expect(new ParseDateTimeStep(format: $format)->apply(new Value($text), new Row([]))->cell->format('Y-m-d H:i:s'))->toBe('2024-03-05 14:30:00');
+    expect(new ParseDateTimeStep(format: $format)->apply(new Value($text), new Row([]))->value->format('Y-m-d H:i:s'))->toBe('2024-03-05 14:30:00');
 })->with([
     'ISO'      => [DateTimeFormat::Iso, '2024-03-05T14:30:00'],
     'database' => [DateTimeFormat::Database, '2024-03-05 14:30:00'],
@@ -20,10 +20,10 @@ it('fails on text that is not strictly in its format', function() {
     new ParseDateTimeStep(format: DateTimeFormat::MonthDayYear24Hour)->apply(new Value('13/45/2024 14:30'), new Row([]));
 })->throws(StepFailed::class, '"13/45/2024 14:30" isn\'t a MM/DD/YYYY HH:MM date and time');
 
-it('passes a real date cell through', function() {
+it('passes a real date through', function() {
     $date = new DateTimeImmutable('2024-03-05 14:30:00');
 
-    expect(new ParseDateTimeStep(format: DateTimeFormat::Iso)->apply(new Value($date), new Row([]))->cell)->toBe($date);
+    expect(new ParseDateTimeStep(format: DateTimeFormat::Iso)->apply(new Value($date), new Row([]))->value)->toBe($date);
 });
 
 it('round-trips its settings and refuses an unknown format', function() {
@@ -33,7 +33,7 @@ it('round-trips its settings and refuses an unknown format', function() {
 });
 
 it('passes blank through', function() {
-    expect(new ParseDateTimeStep(DateTimeFormat::Iso)->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new ParseDateTimeStep(DateTimeFormat::Iso)->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('rejects a missing or unknown format', function(array $settings) {

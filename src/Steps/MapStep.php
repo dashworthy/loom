@@ -10,7 +10,7 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Support\Limits;
 use Dashworthy\Loom\Support\Settings;
-use Illuminate\Support\Str;
+use Dashworthy\Loom\Support\ValueList;
 
 /**
  * Translates values through a list of pairs, ignoring case and surrounding whitespace. A value with no pair is left as
@@ -36,7 +36,7 @@ final readonly class MapStep implements Step
 
     public static function normalise(string $value): string
     {
-        return mb_strtolower(Str::trim($value));
+        return ValueList::normalise($value);
     }
 
     public static function type(): string

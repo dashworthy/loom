@@ -45,8 +45,8 @@ function everyStepJson(): array
             'pieces'                  => [['type' => 'source', 'source_key' => 'Start', 'flow' => []]],
             'flow'                    => [
                 ['step' => 'map', 'pairs' => [['from' => 'today', 'to' => '01/02/2024']]],
-                ['step' => 'parse_date', 'date_format' => 'm/d/Y'],
-                ['step' => 'format_date', 'date_format' => 'Y-m-d'],
+                ['step' => 'parse_date', 'date_formats' => ['m/d/Y']],
+                ['step' => 'format_date', 'date_format' => 'Y-m-d', 'date_formats' => null],
                 ['step' => 'one_of', 'values' => ['2024-01-02'], 'ignore_case' => false],
             ],
             'drop_text_next_to_blank' => false,
@@ -74,7 +74,7 @@ it('turns stored JSON into a pattern, keeping each flow in the order written', f
             pieces: [new SourcePiece(sourceKey: 'Start')],
             flow: [
                 new MapStep(pairs: ['today' => '01/02/2024']),
-                new ParseDateStep(format: DateFormat::MonthDayYear),
+                new ParseDateStep(formats: [DateFormat::MonthDayYear]),
                 new FormatDateStep(format: DateFormat::YearMonthDay),
                 new OneOfStep(values: ['2024-01-02']),
             ],
@@ -112,7 +112,7 @@ it('refuses an unknown date format with the same exception as other bad JSON', f
     Pattern::fromArray(json: ['fields' => [[
         'target_key' => 'starts_on',
         'pieces'     => [['type' => 'source', 'source_key' => 'Start']],
-        'flow'       => [['step' => 'parse_date', 'date_format' => 'Y/m']],
+        'flow'       => [['step' => 'parse_date', 'date_formats' => ['Y/m']]],
     ]]]);
 })->throws(InvalidArgumentException::class, 'Unknown date format "Y/m"');
 

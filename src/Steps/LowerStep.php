@@ -32,6 +32,6 @@ final readonly class LowerStep implements Step
 
     public function apply(Value $value, Row $row): Value
     {
-        return is_string($value->cell) ? new Value(mb_strtolower($value->cell)) : $value;
+        return is_string($value->value) ? new Value(mb_strtolower($value->value)) : $value;
     }
 }

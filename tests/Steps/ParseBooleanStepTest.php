@@ -6,13 +6,13 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\ParseBooleanStep;
 use Illuminate\Support\Facades\Validator;
 
-function parseBoolean(mixed $cell, bool $blankIsFalse = false): mixed
+function parseBoolean(mixed $input, bool $blankIsFalse = false): mixed
 {
-    return new ParseBooleanStep(blankIsFalse: $blankIsFalse)->apply(new Value($cell), new Row([]))->cell;
+    return new ParseBooleanStep(blankIsFalse: $blankIsFalse)->apply(new Value($input), new Row([]))->value;
 }
 
-it('reads the usual ways of writing yes and no', function(mixed $cell, bool $bool) {
-    expect(parseBoolean($cell))->toBe($bool);
+it('reads the usual ways of writing yes and no', function(mixed $input, bool $bool) {
+    expect(parseBoolean($input))->toBe($bool);
 })->with([
     'Yes' => ['Yes', true], 'y' => ['y', true], 'TRUE' => ['TRUE', true], '1' => ['1', true], 'x' => [' X ', true], 'int 1' => [1, true],
     'No'  => ['No', false], 'n' => ['n', false], 'false' => ['false', false], '0' => ['0', false], 'int 0' => [0, false],

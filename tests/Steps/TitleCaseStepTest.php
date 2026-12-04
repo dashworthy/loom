@@ -5,7 +5,7 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Steps\TitleCaseStep;
 
 it('title-cases names and addresses, minding the usual exceptions', function(string $text, string $title) {
-    expect(new TitleCaseStep()->apply(new Value($text), new Row([]))->cell)->toBe($title);
+    expect(new TitleCaseStep()->apply(new Value($text), new Row([]))->value)->toBe($title);
 })->with([
     'plain'      => ['ada LOVELACE', 'Ada Lovelace'],
     'Mc'         => ['ronald mcdonald', 'Ronald McDonald'],
@@ -21,6 +21,6 @@ it('has no settings', function() {
 });
 
 it('leaves numbers alone and declares no rules', function() {
-    expect(new TitleCaseStep()->apply(new Value(42), new Row([]))->cell)->toBe(42)
+    expect(new TitleCaseStep()->apply(new Value(42), new Row([]))->value)->toBe(42)
         ->and(TitleCaseStep::rules())->toBe([]);
 });

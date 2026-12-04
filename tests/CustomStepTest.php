@@ -30,13 +30,13 @@ it('validates a registered custom step with the rules it declares', function() {
 it('loads a custom step from JSON, maps with it and writes it back', function() {
     $pattern = Pattern::fromArray(json: shoutPattern(2));
 
-    expect(new Loom(pattern: $pattern)->map(row: new Row(cells: ['Name' => ' ada ']))->values['name'])->toBe('ADA!!')
+    expect(new Loom(pattern: $pattern)->map(row: new Row(values: ['Name' => ' ada ']))->values['name'])->toBe('ADA!!')
         ->and($pattern->toArray()['fields'][0]['flow'])->toBe([['step' => 'trim'], ['step' => 'shout', 'times' => 2]]);
 });
 
 it('reports a custom step failure with its own message', function() {
     $pattern = Pattern::fromArray(json: shoutPattern(1));
-    $error   = new Loom(pattern: $pattern)->map(row: new Row(cells: ['Name' => 'why?']))->errors['name'];
+    $error   = new Loom(pattern: $pattern)->map(row: new Row(values: ['Name' => 'why?']))->errors['name'];
 
     expect($error->stepType)->toBe('shout')
         ->and($error->message())->toBe('"why?" is a question, not a shout');

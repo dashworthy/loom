@@ -36,3 +36,24 @@ it('refuses a missing integer with no default, and a non-boolean', function() {
     expect(fn() => Settings::int([], 'count'))->toThrow(InvalidArgumentException::class, '"count" must be a whole number')
         ->and(fn() => Settings::bool(['on' => 'yes'], 'on', false))->toThrow(InvalidArgumentException::class, '"on" must be true or false');
 });
+
+it('reads numbers, including numeric text, with defaults', function() {
+    expect(Settings::number(['n' => 2.5], 'n'))->toBe(2.5)
+        ->and(Settings::number(['n' => '0.01'], 'n'))->toBe(0.01)
+        ->and(Settings::number(['n' => '7'], 'n'))->toBe(7)
+        ->and(Settings::number([], 'n', 1))->toBe(1)
+        ->and(Settings::optionalNumber([], 'n'))->toBeNull()
+        ->and(Settings::optionalNumber(['n' => 3], 'n'))->toBe(3)
+        ->and(fn() => Settings::number(['n' => 'lots'], 'n'))->toThrow(InvalidArgumentException::class, '"n" must be a number');
+});
+
+it('reads a boolean the way Laravel\'s boolean rule accepts it', function(mixed $stored, bool $read) {
+    expect(Settings::bool(['on' => $stored], 'on', !$read))->toBe($read);
+})->with([
+    'true'  => [true, true],
+    '1'     => [1, true],
+    '"1"'   => ['1', true],
+    'false' => [false, false],
+    '0'     => [0, false],
+    '"0"'   => ['0', false],
+]);

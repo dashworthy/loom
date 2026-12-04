@@ -9,57 +9,57 @@ use DateTimeInterface;
 use InvalidArgumentException;
 
 /**
- * One source row: a file's data row keyed by header, or a grid row keyed by column key.
+ * One source row, keyed by column.
  *
- * @phpstan-type Cell string|int|float|bool|DateTimeImmutable|null
+ * @phpstan-type SourceValue string|int|float|bool|DateTimeImmutable|null
  */
 final readonly class Row
 {
     /**
-     * @var array<string, Cell>
+     * @var array<string, SourceValue>
      */
-    public array $cells;
+    public array $values;
 
     /**
-     * @param array<array-key, mixed> $cells
+     * @param array<array-key, mixed> $values
      *
-     * @throws InvalidArgumentException when a cell is not a string, number, bool, date or null
+     * @throws InvalidArgumentException when a value is not a string, number, bool, date or null
      */
-    public function __construct(array $cells)
+    public function __construct(array $values)
     {
         $normalised = [];
 
-        foreach ($cells as $key => $cell) {
-            $normalised[(string)$key] = $this->normalise((string)$key, $cell);
+        foreach ($values as $key => $value) {
+            $normalised[(string)$key] = $this->normalise((string)$key, $value);
         }
 
-        $this->cells = $normalised;
+        $this->values = $normalised;
     }
 
     public function get(string $sourceKey): string|int|float|bool|DateTimeImmutable|null
     {
-        return $this->cells[$sourceKey] ?? null;
+        return $this->values[$sourceKey] ?? null;
     }
 
     public function isBlank(): bool
     {
-        return array_all($this->cells, fn(DateTimeImmutable|string|int|float|bool|null $cell): bool => $cell === null);
+        return array_all($this->values, fn(DateTimeImmutable|string|int|float|bool|null $value): bool => $value === null);
     }
 
-    private function normalise(string $key, mixed $cell): string|int|float|bool|DateTimeImmutable|null
+    private function normalise(string $key, mixed $value): string|int|float|bool|DateTimeImmutable|null
     {
-        if ($cell === null || is_scalar($cell) || $cell instanceof DateTimeImmutable) {
-            return $cell;
+        if ($value === null || is_scalar($value) || $value instanceof DateTimeImmutable) {
+            return $value;
         }
 
-        if ($cell instanceof DateTimeInterface) {
-            return DateTimeImmutable::createFromInterface($cell);
+        if ($value instanceof DateTimeInterface) {
+            return DateTimeImmutable::createFromInterface($value);
         }
 
         throw new InvalidArgumentException(sprintf(
-            'Cell "%s" is %s; a cell must be a string, number, bool, date or null.',
+            'Column "%s" is %s; a value must be a string, number, bool, date or null.',
             $key,
-            get_debug_type($cell),
+            get_debug_type($value),
         ));
     }
 }

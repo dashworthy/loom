@@ -18,8 +18,8 @@ enum TextKind: string
     {
         return match ($this) {
             self::Digits       => preg_match('/^\d+$/', $text) === 1,
-            self::Letters      => preg_match('/^\p{L}+$/u', $text) === 1,
-            self::Alphanumeric => preg_match('/^[\p{L}\p{N}]+$/u', $text) === 1,
+            self::Letters      => preg_match('/^\p{L}[\p{L}\p{M}]*$/u', $text) === 1,
+            self::Alphanumeric => preg_match('/^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*$/u', $text) === 1,
             self::Email        => filter_var($text, FILTER_VALIDATE_EMAIL) !== false,
         };
     }

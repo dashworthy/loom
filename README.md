@@ -3,11 +3,11 @@
 # Loom
 
 A Laravel package that turns one source row into target values through a **pattern**: a mapping stored as data, not code.
-The same engine serves imports (a vendor's spreadsheet or CSV row → our fields), exports (a grid row → someone else's
-layout), and any other row-to-row mapping, such as API payloads or rows from another database.
+The same engine maps rows in (a vendor's row → our fields), out (our row → someone else's layout), and between any two
+shapes, such as API payloads or rows from another database.
 
-It knows nothing about the app's models, importers or grids. It takes plain PHP values in and gives plain PHP values
-and errors back.
+It knows nothing about where rows come from or go to. It takes plain PHP values in and gives plain PHP values and
+errors back.
 
 ## Contents
 
@@ -18,31 +18,45 @@ and errors back.
 - [Checking sources before work starts](#checking-sources-before-work-starts)
 - [Stored patterns: validating and loading](#stored-patterns-validating-and-loading)
 - [Steps](#steps)
+    - [Dates as text](#dates-as-text)
     - [`if_blank_source`](#if_blank_source)
     - [`if_blank_text`](#if_blank_text)
+    - [`blank_if`](#blank_if)
     - [`trim`](#trim)
     - [`collapse_spaces`](#collapse_spaces)
+    - [`strip_control`](#strip_control)
     - [`upper`](#upper)
     - [`lower`](#lower)
     - [`title_case`](#title_case)
+    - [`sentence_case`](#sentence_case)
     - [`replace`](#replace)
-    - [`keep_digits`](#keep_digits)
+    - [`keep`](#keep)
     - [`split_take`](#split_take)
     - [`truncate`](#truncate)
     - [`pad`](#pad)
     - [`map`](#map)
     - [`one_of`](#one_of)
+    - [`not_in`](#not_in)
     - [`parse_number`](#parse_number)
     - [`format_number`](#format_number)
+    - [`multiply`](#multiply)
+    - [`round`](#round)
     - [`format_currency`](#format_currency)
     - [`parse_boolean`](#parse_boolean)
     - [`if_bool`](#if_bool)
     - [`parse_date`](#parse_date)
     - [`format_date`](#format_date)
+    - [`add_days`](#add_days)
+    - [`timezone`](#timezone)
     - [`parse_datetime`](#parse_datetime)
+    - [`format_datetime`](#format_datetime)
     - [`parse_time`](#parse_time)
+    - [`format_time`](#format_time)
     - [`require`](#require)
+    - [`require_if`](#require_if)
     - [`matches`](#matches)
+    - [`between`](#between)
+    - [`date_between`](#date_between)
 - [Writing your own step](#writing-your-own-step)
 - [Testing](#testing)
 
@@ -67,7 +81,9 @@ A pattern is a list of **column patterns**, one per target key, in output order.
 1. evaluates its **pieces** in order. A piece is either a source column (`SourcePiece`) or fixed text (`TextPiece`).
 2. runs each source piece's own **flow** on that piece's value.
 3. joins the pieces. A lone source piece keeps its type. Anything else becomes text: floats lose trailing zeros,
-   bools become `1` or `0`, dates become `Y-m-d`, and an Excel time of day becomes `H:i:s`.
+   bools become `1` or `0`, and dates become ISO 8601 with their own offset (`2024-03-05T14:30:00+00:00`), which the
+   date steps read back. A date from `parse_date` joins as `2024-03-05T00:00:00+00:00`, and a time from `parse_time`
+   joins on 1970-01-01 in UTC (`1970-01-01T14:30:00+00:00`). Use `format_date`, `format_time` or `format_datetime` for any other form.
 4. runs the column's **flow** on the joined value.
 
 A flow is an ordered list of [**steps**](#steps), and they run in the order you write them. A step takes a value and
@@ -85,8 +101,8 @@ checking it:
 ]
 ```
 
-A blank value passes through every step except `require` (and `parse_boolean` with `blank_is_false`), so only
-`require` can fail on blank.
+A blank value passes through every step except `require`, `require_if`, `if_blank_source`, `if_blank_text` and
+`parse_boolean` with `blank_is_false`, so only `require` and `require_if` can fail on blank.
 
 In the examples under each step, text is in quotes, numbers and true/false are bare, a date is written as it would
 print, and **fails** shows the error the column reports.
@@ -122,7 +138,7 @@ use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
 use Dashworthy\Loom\Steps\CollapseSpacesStep;
-use Dashworthy\Loom\Steps\KeepDigitsStep;
+use Dashworthy\Loom\Steps\KeepStep;
 use Dashworthy\Loom\Steps\MapStep;
 use Dashworthy\Loom\Steps\MatchesStep;
 use Dashworthy\Loom\Steps\OneOfStep;
@@ -141,7 +157,7 @@ $pattern = new Pattern(fields: [
     new ColumnPattern(
         targetKey: 'starts_on',
         pieces: [new SourcePiece(sourceKey: 'Start')],
-        flow: [new TrimStep, new ParseDateStep(format: DateFormat::MonthDayYear)],
+        flow: [new TrimStep, new ParseDateStep(formats: [DateFormat::MonthDayYear])],
     ),
     new ColumnPattern(
         targetKey: 'status',
@@ -151,12 +167,12 @@ $pattern = new Pattern(fields: [
     new ColumnPattern(
         targetKey: 'zip',
         pieces: [new SourcePiece(sourceKey: 'Zip')],
-        flow: [new KeepDigitsStep, new PadStep(length: 5), new MatchesStep(kind: TextKind::Digits, min: 5, max: 5)],
+        flow: [new KeepStep(kind: TextKind::Digits), new PadStep(length: 5), new MatchesStep(kind: TextKind::Digits, min: 5, max: 5)],
     ),
 ]);
 
 $loom   = new Loom(pattern: $pattern);
-$mapped = $loom->map(row: new Row(cells: [
+$mapped = $loom->map(row: new Row(values: [
     'First'  => 'ada',
     'Last'   => 'LOVELACE  ',
     'Start'  => ' 03/05/2024',
@@ -193,15 +209,22 @@ A column that fails gives a `FieldError` with the type of the step that failed (
 
 | Step | `messageKey` | English message |
 |---|---|---|
-| `parse_date` | `loom::errors.not_a_date_in_format` | `"13/45/2024" isn't a MM/DD/YYYY date` |
+| `parse_date` | `loom::errors.not_a_date_in_format` | `"13/45/2024" isn't a MM/DD/YYYY or YYYY-MM-DD date` |
 | `parse_datetime` | `loom::errors.not_a_datetime_in_format` | `"13/45/2024 14:30" isn't a MM/DD/YYYY HH:MM date and time` |
 | `parse_time` | `loom::errors.not_a_time_in_format` | `"25:99" isn't a HH:MM time` |
-| `format_date` | `loom::errors.not_a_date` | `"soon" isn't a date` |
-| `parse_number`, `format_number`, `format_currency` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
+| `format_date`, `date_between`, `add_days`, `timezone` | `loom::errors.not_a_date` | `"soon" isn't a date` |
+| `format_datetime` | `loom::errors.not_a_datetime` | `"soon" isn't a date and time` |
+| `format_time` | `loom::errors.not_a_time` | `"25:99" isn't a time` |
+| `parse_number`, `format_number`, `format_currency`, `multiply`, `round`, `between` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
+| `add_days` | `loom::errors.offset_not_whole`, `offset_out_of_range` | `"Net 30" in "Terms" isn't a whole number of days` |
 | `parse_boolean` | `loom::errors.not_a_boolean` | `"maybe" isn't yes or no` |
 | `one_of` | `loom::errors.not_in_list` | `"ZZ" isn't in the list` |
+| `not_in` | `loom::errors.not_allowed` | `"test" isn't allowed` |
 | `require` | `loom::errors.required` | `A value is required` |
+| `require_if` | `loom::errors.required_if` | `A value is required when "Type" is "Commercial"` |
 | `matches` | `loom::errors.not_digits`, `not_letters`, `not_alphanumeric`, `not_email`, `too_short`, `too_long` | `"12a" must be digits only` |
+| `between` | `loom::errors.too_small`, `too_large` | `"0" must be at least 1` |
+| `date_between` | `loom::errors.too_early`, `too_late` | `"2024-03-04" must be on or after 2024-03-05` |
 
 `message(locale: 'fr')` translates when called, using the current locale when none is given. Publish the
 translations to change the wording or add a language:
@@ -210,7 +233,7 @@ translations to change the wording or add a language:
 php artisan vendor:publish --tag=loom-translations
 ```
 
-`Row::isBlank()` is true when every cell is null. Skip those rows, so a pattern's fixed text never turns an empty row
+`Row::isBlank()` is true when every value is null. Skip those rows, so a pattern's fixed text never turns an empty row
 into a record.
 
 ## Checking sources before work starts
@@ -223,8 +246,11 @@ $problems = $loom->checkSources(availableSourceKeys: ['First', 'Start'], require
 
 - **`Missing`**: a source the pattern uses isn't available and has no fallback. This applies to optional fields too.
   An `if_blank_text` step, or an `if_blank_source` step whose source is available, counts as a fallback.
+  A column a step reads only to decide what to do (`require_if`'s condition, `if_bool`'s yes or no, `add_days`'
+  offset) is reported whatever fallbacks the field has, since no fallback stands in for it.
 - **`Unmapped`**: a required key has no field in the pattern.
-- **`NoValue`**: a required key can't produce a value. A separator or label next to a missing column is not a value.
+- **`NoValue`**: a required key can't produce a value. A separator or label next to a missing column is not a value. Nor is
+  a column a step reads only to decide what to do.
 
 ## Stored patterns: validating and loading
 
@@ -282,11 +308,15 @@ $pattern = Pattern::fromArray(json: $json);
 
 The rules check the pattern's own shape:
 
-- **Structure:** every column has a unique `target_key` and at least one piece; every piece type and every flow entry's
-  `step` is known.
+- **Structure:** `fields`, each `pieces` and each `flow` are JSON lists, not objects; every column has a unique
+  `target_key` and at least one piece; every piece type and every flow entry's `step` is known.
 - **Limits:** the counts in `config/loom.php`.
 - **Text:** empty or overlong text, source keys and labels. A lone space is a valid separator.
-- **Settings:** each one's own `rules()`, such as a valid `date_format`, or a map with no repeated from-value.
+- **Settings:** each one's own `rules()`, such as a valid `date_formats` list, or a map with no repeated from-value.
+
+Whatever the rules accept, `Pattern::fromArray()` builds. A setting left out, `null`, `""` or only spaces is not set, as Laravel's
+rules treat it. A whole number may be written as `30`, `30.0` or `"30"`, as the `integer` rule reads it, and true or
+false as `true`, `false`, `1`, `0`, `"1"` or `"0"`, as the `boolean` rule does.
 
 What your app allows, you add as values, and the builder turns them into rules:
 
@@ -312,7 +342,33 @@ translate.
 - **Contract:** `Step::apply(Value $value, Row $row): Value`. A step that can't use its value throws `StepFailed`
   with a translation key, and the column stops there.
 - **Values it doesn't apply to pass through:** text steps leave a number or a date alone (`trim` returns `42`
-  unchanged), and blank stays blank. Only `require`, and `parse_boolean` with `blank_is_false`, act on blank.
+  unchanged), and blank stays blank. Only `require`, `require_if`, `if_blank_source`, `if_blank_text`, and
+  `parse_boolean` with `blank_is_false`, act on blank.
+- **Typed values, or text read unambiguously:** steps read typed values (numbers, bools, dates), or text they can read
+  without guessing: finite numeric text such as `"12.5"` for the number steps (never INF or NAN, nor text such as
+  `"1e999"` that overflows to them), and [dates as text](#dates-as-text) for the date steps. The `parse_*` steps are
+  for turning text into a typed value with an explicit format, such as `"1,234.50"` or `"2:30 PM"`. Reading files,
+  and every quirk of a file format, belongs to the reader in front of Loom.
+
+### Dates as text
+
+The date steps (`format_date`, `add_days`, `timezone`, `format_datetime`, `format_time` and `date_between`) read a
+date, or text in one of these formats, each with a four-digit year first:
+
+- `Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s` and `Y-m-d\TH:i:s`, each with optional fractional seconds after the seconds
+  (`2024-03-05 14:30:00.123456`, as a database writes it);
+- the same with an offset after the seconds: `Z`, `±HH`, `±HHMM` or `±HH:MM` (`2024-03-05T14:30:00.000000Z`, as
+  Laravel and JavaScript write ISO 8601, or `2024-03-05 14:30:00+00`, as Postgres does). Only an offset counts, not a
+  zone name or abbreviation.
+
+Then they try each of their own `date_formats`, in order. Nothing else is guessed, so `03/05/2024` is read only when
+`date_formats` names `m/d/Y` or `d/m/Y`.
+
+Text with no offset is read as the clock time it writes, in UTC, which has no daylight saving. So a step that writes
+text keeps that clock time exactly, even one the app's timezone skips or repeats (`2024-03-10 02:30` in New York).
+A step that gives text back writes it in the format it was read, except that an offset is written as `±HH:MM`,
+fractional seconds with six digits, and a two-digit year with four, so a moved date is never read back in the wrong
+century.
 
 ### `if_blank_source`
 
@@ -350,6 +406,28 @@ translate.
 | blank | `"Unknown"` | the vendor left the country empty, so fill in a default |
 | `"Ada"` | `"Ada"` | a real value is never overwritten |
 
+### `blank_if`
+
+- **Does:** Turns placeholder values into blank, so the steps after it see a real blank and `if_blank_text` or
+  `if_blank_source` can fill it in. Compares ignoring case and surrounding spaces; a number or date is compared as its
+  text, so `0` can be listed.
+- **Settings:** `values` (at least one, no two the same once case and spaces are ignored)
+- **Fails when:** Never.
+
+```json
+{
+    "step": "blank_if",
+    "values": ["N/A", "-", "TBD", "none", "0000-00-00"]
+}
+```
+
+| Settings | Before | After | Why |
+|---|---|---|---|
+| N/A, -, TBD | `" n/a "` | blank | a placeholder is not a value, so `parse_date` after it doesn't fail on it |
+| 0000-00-00 | `"0000-00-00"` | blank | the zero date some databases export for "no date" |
+| 0 | `0` | blank | a number is compared as its text |
+| N/A, -, TBD | `"Ada"` | `"Ada"` | anything else passes through unchanged |
+
 ### `trim`
 
 - **Does:** Removes spaces at both ends; blank if nothing is left.
@@ -365,7 +443,7 @@ translate.
 | Before | After | Why |
 |---|---|---|
 | `"  Ada  "` | `"Ada"` | names copied from another system often carry stray spaces |
-| `"   "` | blank | a cell holding only spaces counts as empty |
+| `"   "` | blank | a value holding only spaces counts as empty |
 | `42` | `42` | numbers are not text, so they are left alone |
 
 ### `collapse_spaces`
@@ -383,7 +461,31 @@ translate.
 | Before | After | Why |
 |---|---|---|
 | `"12  Main    St"` | `"12 Main St"` | addresses typed by hand with double spaces |
-| `"North⇥⇥Street"` (two tabs) | `"North Street"` | tabs pasted in from another spreadsheet |
+| `"North⇥⇥Street"` (two tabs) | `"North Street"` | tabs pasted in from another document |
+
+### `strip_control`
+
+- **Does:** Removes control and invisible characters from anywhere in the text: control characters, zero-width
+  characters (U+200B to U+200D, U+2060), the byte order mark (U+FEFF), soft hyphens (U+00AD) and other format
+  characters. A run of tabs and line breaks becomes one space, so words don't run together, and then the edges are
+  trimmed; blank if nothing is left. Each byte that isn't valid UTF-8 becomes U+FFFD (�), so the text can be read.
+- **Settings:** none
+- **Fails when:** Never.
+
+```json
+{
+    "step": "strip_control"
+}
+```
+
+| Before | After | Why |
+|---|---|---|
+| `"Main⇥St\u{200B}reet\r\n"` | `"Main Street"` | a tab becomes a space, and a zero-width space and line break pasted from a web page go |
+| `"Unit 4\nMain St"` | `"Unit 4 Main St"` | a line break inside a value becomes a space |
+| `"co\u{00AD}operate"` | `"cooperate"` | a soft hyphen is invisible, but would break a match or a lookup |
+| `"\u{200B}"` | blank | a value with only invisible characters counts as empty |
+
+Spaces already in the text are kept; put `collapse_spaces` after it to merge them.
 
 ### `upper`
 
@@ -439,6 +541,25 @@ translate.
 | `"mary-jane watson"` | `"Mary-Jane Watson"` | double-barrelled names |
 | `"po box 12"` | `"PO Box 12"` | PO Box stays in capitals |
 
+### `sentence_case`
+
+- **Does:** Lowercases the text, then capitalises the first letter of the text and of each sentence after a `.`, `!`
+  or `?` and a space, past any opening quote or bracket. A sentence that starts with a digit (`2nd`, `10am`) stays
+  lowercase.
+- **Settings:** none
+- **Fails when:** Never.
+
+```json
+{
+    "step": "sentence_case"
+}
+```
+
+| Before | After | Why |
+|---|---|---|
+| `"PLEASE PLACE BEHIND GATE. CALL FIRST!"` | `"Please place behind gate. Call first!"` | notes and instructions typed in capitals |
+| `"is it open? ring twice"` | `"Is it open? Ring twice"` | each sentence starts with a capital |
+
 ### `replace`
 
 - **Does:** Plain find and replace, never a regex; an empty `with` removes every match.
@@ -463,23 +584,29 @@ translate.
 
 Plain text only, never a regular expression.
 
-### `keep_digits`
+### `keep`
 
-- **Does:** Keeps only digits: "+1 (555) 010-0199" → "15550100199"; no digits gives blank.
-- **Settings:** none
+- **Does:** Keeps only the characters of one kind, the way `matches` defines them, and removes everything else. The
+  result is text, so leading zeros stay; blank if nothing is left. Digits are the ASCII digits 0 to 9. Letters keep
+  their combining marks, so a decomposed accent or an Indic vowel sign stays with its letter. Bytes that aren't valid
+  UTF-8 are dropped.
+- **Settings:** `kind` (`digits`, `letters` or `alphanumeric`)
 - **Fails when:** Never.
 
 ```json
 {
-    "step": "keep_digits"
+    "step": "keep",
+    "kind": "digits"
 }
 ```
 
-| Before | After | Why |
-|---|---|---|
-| `"+1 (555) 010-0199"` | `"15550100199"` | store phone numbers without spaces, brackets or dashes |
-| `12345` | `"12345"` | a number becomes text, so leading zeros can be added after |
-| `"none"` | blank | a cell with no digits counts as empty |
+| Kind | Before | After | Why |
+|---|---|---|---|
+| digits | `"(555) 123-4567"` | `"5551234567"` | store phone numbers without spaces, brackets or dashes |
+| digits | `12345` | `"12345"` | a number becomes text, so leading zeros can be added after |
+| alphanumeric | `"AB-123/4"` | `"AB1234"` | account codes without separators |
+| letters | `"Unit 4B"` | `"UnitB"` | letters only, accented ones included |
+| digits | `"none"` | blank | a value with no digits counts as empty |
 
 ### `split_take`
 
@@ -539,7 +666,7 @@ Plain text only, never a regular expression.
 
 | Settings | Before | After | Why |
 |---|---|---|---|
-| length 5 | `42` | `"00042"` | Excel stripped the leading zeros from an ID |
+| length 5 | `42` | `"00042"` | an ID stored as a number lost its leading zeros |
 | length 6, with `"."`, right | `"ab"` | `"ab...."` | fixed-width export files padded on the right |
 | length 2 | `"12345"` | `"12345"` | text already long enough is not cut |
 
@@ -570,7 +697,7 @@ Plain text only, never a regular expression.
 |---|---|---|
 | `" active "` | `"A"` | vendor status words become your codes, however they are typed |
 | `"ZZ"` | `"ZZ"` | an unknown value is kept; add `one_of` to fail it instead |
-| blank | blank | an empty cell is not an error |
+| blank | blank | an empty value is not an error |
 
 ### `one_of`
 
@@ -591,6 +718,25 @@ Plain text only, never a regular expression.
 | A, I | `"ZZ"` | **fails:** `"ZZ" isn't in the list` | a status the map didn't know stops the row, so nothing wrong is imported |
 | A, I, ignoring case | `" a "` | `" a "` | compared ignoring case and surrounding spaces; the value isn't changed |
 | any | blank | blank (put `require` first to reject blanks) | an empty optional column passes |
+
+### `not_in`
+
+- **Does:** Passes the value through unchanged.
+- **Settings:** `values` (at least one, no two the same once case and spaces are ignored)
+- **Fails when:** The value is one of `values`, ignoring case and surrounding spaces.
+
+```json
+{
+    "step": "not_in",
+    "values": ["test", "unknown"]
+}
+```
+
+| Settings | Before | After | Why |
+|---|---|---|---|
+| test, unknown | `" TEST "` | **fails:** `" TEST " isn't allowed` | test rows in a vendor file stop instead of being imported |
+| test, unknown | `"Ada"` | `"Ada"` | anything else passes |
+| any | blank | blank | an empty optional column passes |
 
 ### `parse_number`
 
@@ -639,6 +785,55 @@ Plain text only, never a regular expression.
 | 0 decimals | `"42"` | `"42"` | numbers a database stored as text |
 | any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the export row |
 
+### `multiply`
+
+- **Does:** Multiplies a number by `factor`, for unit changes: cents to dollars, pounds to kilograms, a percent to a
+  fraction. The result is a whole number when the value (or its text) and the factor are both whole numbers written
+  without a decimal point, `decimals` isn't set and the product fits in an int; otherwise a decimal, rounded to
+  `decimals` when that is set, so `12.0` × 3 gives `36.0`.
+- **Settings:** `factor`, `decimals` (0 to 10, optional)
+- **Fails when:** The value isn't a number or numeric text.
+
+```json
+{
+    "step": "multiply",
+    "factor": 0.01,
+    "decimals": 2
+}
+```
+
+| Settings | Before | After | Why |
+|---|---|---|---|
+| factor 0.01, 2 decimals | `1999` | `19.99` | prices stored in cents become dollars |
+| factor 0.45359237, 3 decimals | `10` | `4.536` | pounds become kilograms |
+| factor 0.01 | `"12.5"` | `0.125` | a percent becomes a fraction |
+| factor 3 | `12` | `36` | whole times whole stays whole |
+| any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the row |
+
+### `round`
+
+- **Does:** Rounds a number to a multiple of `increment`: to the nearest (halves away from zero), up (towards positive
+  infinity) or down (towards negative infinity). The result has the increment's decimals, so no float noise; it is a
+  whole number when the increment and the result are whole.
+- **Settings:** `increment` (at least 0.0000000001, default 1), `mode` (`nearest`, `up` or `down`, default `nearest`)
+- **Fails when:** The value isn't a number or numeric text.
+
+```json
+{
+    "step": "round",
+    "increment": 0.25,
+    "mode": "up"
+}
+```
+
+| Settings | Before | After | Why |
+|---|---|---|---|
+| 0.25, up | `2.1` | `2.25` | bill time in quarter hours, rounding up |
+| 5, down | `7` | `5` | bands of five |
+| 1, nearest | `2.5` | `3` | halves go away from zero |
+| 0.1, nearest | `"12.34"` | `12.3` | numeric text is read as a number |
+| any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the row |
+
 ### `format_currency`
 
 - **Does:** Writes a number as money, the way a locale writes it, e.g. 1234.5 → "$1,234.50".
@@ -682,7 +877,7 @@ space, as the locale writes it.
 |---|---|---|
 | `"Yes"`, `"y"`, `"TRUE"`, `"1"`, `"x"`, `1` | `true` | every common way of writing yes |
 | `"No"`, `"n"`, `"false"`, `"0"`, `0` | `false` | every common way of writing no |
-| blank | blank (or `false` with `blank_is_false`) | an unticked checkbox column exports as an empty cell |
+| blank | blank (or `false` with `blank_is_false`) | a yes/no value left empty stays empty, or counts as no |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything ambiguous stops the row |
 
 ### `if_bool`
@@ -708,35 +903,43 @@ space, as the locale writes it.
 | true `"Current"`, false `"Former"`, source_key `Active` | `"Ada"` (the row's `Active` is `"N"`) | `"Former"` | the value is picked from another column's yes or no |
 | true `"Yes"` only | `false` | `false` | only the true side is replaced |
 
-`checkSources()` reports the `source_key` column as missing when it isn't in the file.
+`checkSources()` reports the `source_key` column as missing when it isn't available, whatever fallbacks the field has.
 
 ### `parse_date`
 
-- **Does:** Reads text as a date, in one of six formats.
-- **Settings:** `date_format`
-- **Fails when:** The text isn't a real date in that format (13/45, extra text, a two-digit year under a four-digit format), or it's an Excel time of day.
+- **Does:** Reads text as a date, trying each of `date_formats` in the order listed; the first that matches wins, so the
+  order decides text that fits more than one, such as `03/05/2024` under both `m/d/Y` and `d/m/Y`. A date passes
+  through unchanged.
+- **Settings:** `date_formats` (one to six formats, no repeats)
+- **Fails when:** The text isn't a real date in any of the formats (13/45, extra text, a two-digit year under a
+  four-digit format).
 
 ```json
 {
     "step": "parse_date",
-    "date_format": "d/m/Y"
+    "date_formats": ["d/m/Y", "Y-m-d"]
 }
 ```
 
-| Format | Before | After | Why |
+| Settings | Before | After | Why |
 |---|---|---|---|
 | `d/m/Y` | `"05/03/2024"` | 2024-03-05 (a date) | UK dates put the day first |
+| `d/m/Y`, `Y-m-d` | `"2024-03-05"` | 2024-03-05 | a file that mixes formats, tried in order |
+| `m/d/Y`, `d/m/Y` | `"03/05/2024"` | 2024-03-05 | fits both, so the first format listed decides |
 | `m/d/Y` | `"13/45/2024"` | **fails:** `"13/45/2024" isn't a MM/DD/YYYY date` | an impossible date is caught, not rolled over into 2025 |
+| `m/d/Y`, `Y-m-d` | `"soon"` | **fails:** `"soon" isn't a MM/DD/YYYY or YYYY-MM-DD date` | the message lists every format tried |
 | `m/d/Y` | `"03/05/24"` | **fails:** `"03/05/24" isn't a MM/DD/YYYY date` | a two-digit year is refused instead of guessed |
-| any | a date cell | the same date | a cell Excel already stored as a date needs no parsing |
+| `m/d/Y` | `45356` | **fails:** `"45356" isn't a MM/DD/YYYY date` | a number is not read as a date; turning one into a date is the reader's job |
+| any | a date | the same date | a value that is already a date needs no parsing |
 
 Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 ### `format_date`
 
 - **Does:** Writes a date as text, in one of six formats.
-- **Settings:** `date_format`
-- **Fails when:** The value isn't a date, or `Y-m-d` / `Y-m-d H:i:s` text.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
+- **Settings:** `date_format`, `date_formats` (optional, the same formats as `parse_date`'s)
+- **Fails when:** The value isn't a date or text it can read.
 
 ```json
 {
@@ -749,13 +952,75 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 |---|---|---|
 | 2024-03-05 (a date) | `"03/05/2024"` | write dates the way the other system reads them |
 | `"2024-03-05 10:15:00"` (database text) | `"03/05/2024"` | dates straight from the database |
+| `"05/03/2024"`, with `date_formats` `["d/m/Y"]` | `"03/05/2024"` | a UK date rewritten for a US system |
+| `"05/03/2024"` | **fails:** `"05/03/2024" isn't a date` | an order that isn't listed is never guessed |
 | `"soon"` | **fails:** `"soon" isn't a date` | text that is not a date stops the export row |
+
+### `add_days`
+
+- **Does:** Moves a date by a number of days: a fixed `days` (negative goes back), or the whole number in another
+  column when `source_key` is set. Keeps any time of day. A blank offset column leaves the value as it was.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
+  A date gives a date back, and text gives text back in the format it was read in.
+- **Settings:** `days` (-36500 to 36500) or `source_key`, exactly one of them; `date_formats` (optional, the same
+  formats as `parse_date`'s)
+- **Fails when:** The value isn't a date or text it can read, or the `source_key` column isn't a whole number from
+  -36500 to 36500: a whole number, a decimal with nothing after the point (`30.0`) or whole number text (`"30"`). The
+  message names the column, and the field keeps its date as the failed input.
+
+```json
+{
+    "step": "add_days",
+    "source_key": "Terms"
+}
+```
+
+| Settings | Before | After | Why |
+|---|---|---|---|
+| days 3 | 2024-02-27 (a date) | 2024-03-01 | a fixed lead time |
+| days -1 | `"2024-03-01"` | `"2024-02-29"` | the day before, as text in the same format |
+| days 30, `date_formats` `["m/d/Y"]` | `"03/05/2024"` | `"04/04/2024"` | a US date moves and stays a US date |
+| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `30` or `"30"`) | `"2024-04-04"` | a due date from an invoice date and its terms |
+| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is blank) | `"2024-03-05"` | no terms, so the date is left as it was |
+| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `"Net 30"`) | **fails:** `"Net 30" in "Terms" isn't a whole number of days` | an offset that isn't a whole number stops the row |
+| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `45356`) | **fails:** `"45356" in "Terms" must be from -36500 to 36500 days` | a date in the terms column is caught, not added |
+| days 1 | `"05/03/2024"` | **fails:** `"05/03/2024" isn't a date` | an order that isn't listed is never guessed |
+
+`checkSources()` reports the `source_key` column as missing when it isn't available, whatever fallbacks the field has.
+
+### `timezone`
+
+- **Does:** Converts a date and time to the `to` timezone. The time is taken to be in the offset the text writes (`Z`,
+  `±HH`, `±HHMM` or `±HH:MM`); otherwise in `from`, when that is set, whatever zone the value had; otherwise in the
+  zone the value already has (the app's timezone for text). Text in a date-only format (`Y-m-d`, or one of `date_formats`) passes through unchanged,
+  since converting midnight would move the date. A date value is always converted, even at midnight.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`. A date gives a date
+  back, and text gives text back in the format it was read in, with an offset showing the new one.
+  A clock time that a daylight saving change skips in `from` (02:30 on the spring-forward day) is read as the hour
+  after, and one that happens twice (01:30 on the fall-back day) as the first, as PHP reads them.
+- **Settings:** `to` (a timezone name such as `America/Chicago`), `from` (optional, a timezone name), `date_formats`
+  (optional, the same formats as `parse_date`'s)
+- **Fails when:** The value isn't a date or text it can read.
+
+```json
+{
+    "step": "timezone",
+    "from": "America/Chicago",
+    "to": "UTC"
+}
+```
+
+| Settings | Before | After | Why |
+|---|---|---|---|
+| from `America/Chicago`, to `UTC` | `"2024-03-05 14:30"` | `"2024-03-05 20:30"` | a vendor's local times stored as UTC on import |
+| to `America/Chicago` (app timezone UTC) | 2024-03-05 14:30 UTC (a date and time) | 2024-03-05 08:30 in Chicago | UTC times written in a customer's zone on export |
+| from and to `America/Chicago` | 2024-03-05 14:30 UTC (a date and time) | 2024-03-05 14:30 in Chicago | the clock time is right, but needs the zone it was meant in |
 
 ### `parse_datetime`
 
 - **Does:** Reads text as a date and time.
 - **Settings:** `datetime_format`
-- **Fails when:** The text isn't a real date and time in that format, or it's an Excel time of day.
+- **Fails when:** The text isn't a real date and time in that format. A date passes through unchanged.
 
 ```json
 {
@@ -772,9 +1037,34 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
+### `format_datetime`
+
+- **Does:** Writes a date and time as text, in one of five formats. A date with no time is written at midnight.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
+- **Settings:** `datetime_format`, `date_formats` (optional, the same formats as `parse_date`'s)
+- **Fails when:** The value isn't a date or text it can read. Put `parse_datetime` first for text with a time in
+  another order, such as `03/05/2024 2:30 PM`.
+
+```json
+{
+    "step": "format_datetime",
+    "datetime_format": "m/d/Y g:i A"
+}
+```
+
+| Before | After | Why |
+|---|---|---|
+| 2024-03-05 14:30 (a date and time) | `"03/05/2024 2:30 PM"` | write timestamps the way the other system reads them |
+| `"2024-03-05 14:30:00"` (database text) | `"03/05/2024 2:30 PM"` | timestamps straight from the database |
+| `"soon"` | **fails:** `"soon" isn't a date and time` | text that is not a date and time stops the export row |
+
+Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
+
 ### `parse_time`
 
-- **Does:** Reads text as a time of day, which joins as `H:i:s`.
+- **Does:** Reads text as a time of day, on a fixed date: 1970-01-01 in UTC, which has no daylight saving, so the
+  result never depends on the day the row is mapped. Put `format_time` after it to write the time as text; without
+  it, the value joins as `1970-01-01T14:30:00+00:00`. A date and time passes through unchanged.
 - **Settings:** `time_format`
 - **Fails when:** The text isn't a real time in that format (25:99).
 
@@ -787,10 +1077,34 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
 | Format | Before | After | Why |
 |---|---|---|---|
-| `g:i A` | `"2:30 PM"` | 14:30:00 (a time of day) | times written with AM/PM |
-| `H:i:s` | `"14:30:05"` | 14:30:05 | 24-hour times with seconds |
-| any | 2024-03-05 09:45 (a date and time) | 09:45:00 | keep only the time from a full timestamp |
+| `g:i A` | `"2:30 PM"` | 14:30:00 (on 1970-01-01, UTC) | times written with AM/PM |
+| `H:i:s` | `"14:30:05"` | 14:30:05 (on 1970-01-01, UTC) | 24-hour times with seconds |
+| any | 2024-03-05 09:45 (a date and time) | the same date and time | `format_time` reads only its time |
 | `H:i` | `"25:99"` | **fails:** `"25:99" isn't a HH:MM time` | an impossible time is caught |
+
+Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
+
+### `format_time`
+
+- **Does:** Writes the time of a date as text, in one of four formats. Text is read when it is a time on its own
+  (`H:i` or `H:i:s`) or a date and time in one of the unambiguous formats of [dates as text](#dates-as-text).
+- **Settings:** `time_format`
+- **Fails when:** The value isn't a date or text it can read. Put `parse_time` first for other times, such as
+  `2:30 PM`.
+
+```json
+{
+    "step": "format_time",
+    "time_format": "g:i A"
+}
+```
+
+| Before | After | Why |
+|---|---|---|
+| 14:30:00 (from `parse_time`) | `"2:30 PM"` | write times with AM/PM |
+| 2024-03-05 09:45 (a date and time) | `"9:45 AM"` | only the time of a full timestamp |
+| `"14:30:05"` (database text) | `"2:30 PM"` | times straight from the database |
+| `"25:99"` | **fails:** `"25:99" isn't a time` | text that is not a time stops the export row |
 
 Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
@@ -810,6 +1124,29 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 |---|---|---|
 | `"0"` | `"0"` | zero is a value, not blank |
 | blank | **fails:** `A value is required` | a missing value stops the row with a clear message |
+
+### `require_if`
+
+- **Does:** Passes the value through unchanged.
+- **Settings:** `source_key`, `values` (optional, compared ignoring case and surrounding spaces)
+- **Fails when:** The value is blank and the `source_key` column isn't blank, or, with `values` set, is one of them.
+
+```json
+{
+    "step": "require_if",
+    "source_key": "Type",
+    "values": ["Commercial"]
+}
+```
+
+| Settings | Before | After | Why |
+|---|---|---|---|
+| Type, Commercial | blank (the row's `Type` is `"Commercial"`) | **fails:** `A value is required when "Type" is "Commercial"` | a commercial customer needs a company name |
+| Type, Commercial | blank (the row's `Type` is `"Residential"`) | blank | anyone else may leave it empty |
+| Type, no values | blank (the row's `Type` is blank) | blank | the condition holds only when the other column is filled in |
+| any | `"Acme"` | `"Acme"` | a value always passes |
+
+`checkSources()` reports the `source_key` column as missing when it isn't available, whatever fallbacks the field has.
 
 ### `matches`
 
@@ -836,6 +1173,53 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 | alphanumeric | `"A-1"` | **fails:** `"A-1" must be letters and digits only` | codes must be letters and digits only |
 | email | `"ada@"` | **fails:** `"ada@" isn't an email address` | a half-typed email is caught |
 | any | blank | blank (put `require` first to reject blanks) | an empty optional column passes |
+
+### `between`
+
+- **Does:** Passes a number through unchanged.
+- **Settings:** `min`, `max` (at least one; `max` not below `min`)
+- **Fails when:** The value isn't a number or numeric text, or it's below `min` or above `max`.
+
+```json
+{
+    "step": "between",
+    "min": 1,
+    "max": 99
+}
+```
+
+| Settings | Before | After | Why |
+|---|---|---|---|
+| 1 to 99 | `"12"` | `"12"` | a quantity in range is kept as it was |
+| 1 to 99 | `0` | **fails:** `"0" must be at least 1` | an order line can't be for nothing |
+| max 2.5 | `3` | **fails:** `"3" must be at most 2.5` | a weight over the limit stops the row |
+| any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the row |
+| any | blank | blank (put `require` first to reject blanks) | an empty optional column passes |
+
+### `date_between`
+
+- **Does:** Passes a date through unchanged, comparing dates only. Each bound is a `Y-m-d` date, or `today` with an
+  optional offset in days (`today+30`, `today-7`), taken in the app's timezone when the row is mapped.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
+- **Settings:** `not_before`, `not_after` (at least one, each a real date or `today±N`; `not_after` not before
+  `not_before` when both are dates or both are `today±N`); `date_formats` (optional, the same formats as `parse_date`'s)
+- **Fails when:** The value isn't a date or text it can read, or it's before `not_before` or after `not_after`.
+
+```json
+{
+    "step": "date_between",
+    "not_before": "today",
+    "not_after": "today+90"
+}
+```
+
+| Settings (today is 2024-03-05) | Before | After | Why |
+|---|---|---|---|
+| today to today+90 | `"2024-04-01"` | `"2024-04-01"` | a delivery date in the next 90 days is kept |
+| not before today | 2024-03-04 (a date) | **fails:** `"2024-03-04T00:00:00+00:00" must be on or after 2024-03-05` | a delivery can't be booked in the past |
+| not after 2024-12-31 | `"2025-01-02 09:00:00"` | **fails:** `"2025-01-02 09:00:00" must be on or before 2024-12-31` | only the date counts, not the time |
+| not after today, `date_formats` `["d/m/Y"]` | `"05/03/2024"` | `"05/03/2024"` | a UK date, read in the format listed |
+| any | `"03/05/2024"` | **fails:** `"03/05/2024" isn't a date` | an order that isn't listed is never guessed |
 
 
 ## Writing your own step
@@ -881,13 +1265,17 @@ final readonly class ShoutStep implements Step
     public function apply(Value $value, Row $row): Value
     {
         if (str_contains($value->asText(), '?')) {
-            throw new StepFailed(messageKey: 'shout::errors.question', parameters: ['input' => $value->asText()], input: $value->cell);
+            throw new StepFailed(messageKey: 'shout::errors.question', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
         return new Value(mb_strtoupper($value->asText()) . str_repeat('!', $this->times));
     }
 }
 ```
+
+A rule may name another of the step's settings the same way, e.g. `['min' => ['required_without:max']]`:
+`required_with`, `required_with_all`, `required_without`, `required_without_all` and `prohibits` are pointed at the
+same step when `PatternRules` validates a pattern.
 
 Publish the config (`php artisan vendor:publish --tag=loom-config`) and add it to `steps` in `config/loom.php`:
 

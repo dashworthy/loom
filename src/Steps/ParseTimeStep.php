@@ -9,12 +9,12 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\TimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
-use Dashworthy\Loom\Support\CellText;
 use DateTimeImmutable;
 
 /**
- * Text → time of day, for imports. A time of day is a date on 1899-12-30, the way spreadsheets store it, so it joins
- * as H:i:s.
+ * Text → time of day, for imports. A time on its own is put on a fixed date, 1970-01-01 in UTC, which has no daylight
+ * saving, so the result never depends on the run date and format_time writes the same time back out; a date and time
+ * passes through, since format_time reads only its time.
  */
 final readonly class ParseTimeStep implements Step
 {
@@ -46,20 +46,20 @@ final readonly class ParseTimeStep implements Step
             return $value;
         }
 
-        if ($value->cell instanceof DateTimeImmutable) {
-            return CellText::isTimeOfDay($value->cell) ? $value : new Value($value->cell->setDate(1899, 12, 30));
+        if ($value->value instanceof DateTimeImmutable) {
+            return $value;
         }
 
-        $parsed = $this->format->parse($value->asText());
+        $parsed = $this->format->parse($value->asText(), 'UTC');
 
         if (!$parsed instanceof DateTimeImmutable) {
             throw new StepFailed(
                 messageKey: 'loom::errors.not_a_time_in_format',
                 parameters: ['input' => $value->asText(), 'format' => $this->format->label()],
-                input: $value->cell,
+                input: $value->value,
             );
         }
 
-        return new Value($parsed->setDate(1899, 12, 30));
+        return new Value($parsed);
     }
 }

@@ -8,6 +8,7 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Support\NumberReader;
 use Dashworthy\Loom\Support\Settings;
 use Illuminate\Support\Number;
 use RuntimeException;
@@ -37,12 +38,10 @@ final readonly class FormatCurrencyStep implements Step
 
     public static function fromSettings(array $settings): static
     {
-        $precision = $settings['precision'] ?? null;
-
         return new self(
             currency: Settings::string($settings, 'currency'),
             locale: Settings::string($settings, 'locale', 'en'),
-            precision: $precision === null ? null : Settings::int($settings, 'precision'),
+            precision: Settings::optionalInt($settings, 'precision'),
         );
     }
 
@@ -57,13 +56,13 @@ final readonly class FormatCurrencyStep implements Step
             return $value;
         }
 
-        $cell = $value->cell;
+        $number = NumberReader::read($value);
 
-        if (!is_int($cell) && !is_float($cell) && (!is_string($cell) || !is_numeric($cell))) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $cell);
+        if ($number === null) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
-        $text = Number::currency(is_string($cell) ? (float)$cell : $cell, in: $this->currency, locale: $this->locale, precision: $this->precision);
+        $text = Number::currency($number, in: $this->currency, locale: $this->locale, precision: $this->precision);
 
         return new Value(is_string($text) ? $text : throw new RuntimeException("intl could not format {$this->currency} for {$this->locale}"));
     }

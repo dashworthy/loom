@@ -9,6 +9,7 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\TextKind;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Support\Settings;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -36,12 +37,12 @@ final readonly class MatchesStep implements Step
 
     public static function fromSettings(array $settings): static
     {
-        $kind = $settings['kind'] ?? null;
+        $kind = Settings::has($settings, 'kind') ? $settings['kind'] : null;
 
         return new self(
             kind: $kind === null ? null : (is_string($kind) ? TextKind::tryFrom($kind) : null) ?? throw new InvalidArgumentException(sprintf('Unknown text kind "%s"', is_scalar($kind) ? (string)$kind : get_debug_type($kind))),
-            min: self::optionalInt($settings, 'min'),
-            max: self::optionalInt($settings, 'max'),
+            min: Settings::optionalInt($settings, 'min'),
+            max: Settings::optionalInt($settings, 'max'),
         );
     }
 
@@ -60,29 +61,15 @@ final readonly class MatchesStep implements Step
         $length = mb_strlen($text);
 
         if ($this->kind instanceof TextKind && !$this->kind->fits($text)) {
-            throw new StepFailed(messageKey: $this->kind->messageKey(), parameters: ['input' => $text], input: $value->cell);
+            throw new StepFailed(messageKey: $this->kind->messageKey(), parameters: ['input' => $text], input: $value->value);
         }
 
         if ($this->min !== null && $length < $this->min) {
-            throw new StepFailed(messageKey: 'loom::errors.too_short', parameters: ['input' => $text, 'min' => (string)$this->min], input: $value->cell);
+            throw new StepFailed(messageKey: 'loom::errors.too_short', parameters: ['input' => $text, 'min' => (string)$this->min], input: $value->value);
         }
 
         if ($this->max !== null && $length > $this->max) {
-            throw new StepFailed(messageKey: 'loom::errors.too_long', parameters: ['input' => $text, 'max' => (string)$this->max], input: $value->cell);
-        }
-
-        return $value;
-    }
-
-    /**
-     * @param array<array-key, mixed> $settings
-     */
-    private static function optionalInt(array $settings, string $key): ?int
-    {
-        $value = $settings[$key] ?? null;
-
-        if ($value !== null && !is_int($value)) {
-            throw new InvalidArgumentException(sprintf('"%s" must be a whole number', $key));
+            throw new StepFailed(messageKey: 'loom::errors.too_long', parameters: ['input' => $text, 'max' => (string)$this->max], input: $value->value);
         }
 
         return $value;

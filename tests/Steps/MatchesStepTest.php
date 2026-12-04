@@ -7,15 +7,15 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\MatchesStep;
 use Illuminate\Support\Facades\Validator;
 
-function matches(mixed $cell, ?TextKind $kind = null, ?int $min = null, ?int $max = null): mixed
+function matches(mixed $input, ?TextKind $kind = null, ?int $min = null, ?int $max = null): mixed
 {
-    new MatchesStep(kind: $kind, min: $min, max: $max)->apply(new Value($cell), new Row([]));
+    new MatchesStep(kind: $kind, min: $min, max: $max)->apply(new Value($input), new Row([]));
 
-    return $cell;
+    return $input;
 }
 
-it('passes a value that fits through unchanged', function(mixed $cell, ?TextKind $kind) {
-    expect(matches($cell, $kind))->toBe($cell);
+it('passes a value that fits through unchanged', function(mixed $input, ?TextKind $kind) {
+    expect(matches($input, $kind))->toBe($input);
 })->with([
     'digits'       => ['00042', TextKind::Digits],
     'letters'      => ['Zoë', TextKind::Letters],
@@ -50,8 +50,9 @@ it('round-trips its settings', function() {
         ->and(MatchesStep::fromSettings(['min' => 2])->settings())->toBe(['kind' => null, 'min' => 2, 'max' => null]);
 });
 
-it('refuses a min or max that is not a whole number', function() {
-    expect(fn() => MatchesStep::fromSettings(['min' => '5']))->toThrow(InvalidArgumentException::class, '"min" must be a whole number')
+it('reads whole number text, as the integer rule does, and refuses a min or max that is not a whole number', function() {
+    expect(MatchesStep::fromSettings(['min' => '5'])->min)->toBe(5)
+        ->and(fn() => MatchesStep::fromSettings(['min' => 'five']))->toThrow(InvalidArgumentException::class, '"min" must be a whole number')
         ->and(fn() => MatchesStep::fromSettings(['max' => 2.5]))->toThrow(InvalidArgumentException::class, '"max" must be a whole number');
 });
 

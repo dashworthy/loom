@@ -7,9 +7,9 @@ use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
 
-function mapOne(ColumnPattern $field, array $cells): mixed
+function mapOne(ColumnPattern $field, array $columns): mixed
 {
-    return (new Loom(new Pattern([$field])))->map(new Row($cells))->values[$field->targetKey];
+    return (new Loom(new Pattern([$field])))->map(new Row($columns))->values[$field->targetKey];
 }
 
 it('keeps the type of a lone source piece', function() {
@@ -30,16 +30,16 @@ it('drops trailing zeros from a float when joined', function() {
     expect(mapOne(new ColumnPattern('price', [new SourcePiece('price'), new TextPiece(' USD')]), ['price' => 3.0]))->toBe('3 USD');
 });
 
-it('joins a date as Y-m-d', function() {
+it('joins a date at midnight as ISO 8601 too', function() {
     $field = new ColumnPattern('when', [new TextPiece('on '), new SourcePiece('day')]);
 
-    expect(mapOne($field, ['day' => new DateTimeImmutable('2024-03-05 00:00:00')]))->toBe('on 2024-03-05');
+    expect(mapOne($field, ['day' => new DateTimeImmutable('2024-03-05 00:00:00', new DateTimeZone('UTC'))]))->toBe('on 2024-03-05T00:00:00+00:00');
 });
 
-it('joins an Excel time of day as H:i:s', function() {
+it('joins a date and time as ISO 8601 with its offset', function() {
     $field = new ColumnPattern('when', [new TextPiece('at '), new SourcePiece('time')]);
 
-    expect(mapOne($field, ['time' => new DateTimeImmutable('1899-12-30 14:30:00')]))->toBe('at 14:30:00');
+    expect(mapOne($field, ['time' => new DateTimeImmutable('2024-03-05 14:30:00', new DateTimeZone('UTC'))]))->toBe('at 2024-03-05T14:30:00+00:00');
 });
 
 it('joins a boolean as 1 or 0', function() {
