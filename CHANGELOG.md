@@ -19,10 +19,12 @@ All notable changes to `loom` will be documented in this file.
   `too_late`).
 - `add_days`: moves a date by a fixed number of days or by another column's whole number. Text comes back as text in
   the format it was read in.
-- The date steps (`add_days`, `date_between`, `format_date`, `format_datetime`, `format_time`) share one reader: a
-  date, or text in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, ISO 8601 with an
-  offset; `H:i` and `H:i:s` for `format_time`). All but `format_time` take an optional `date_formats` list, tried in
-  order after those, for text such as `03/05/2024`. Nothing is guessed.
+- `timezone`: converts a date and time to the `to` timezone, from the offset ISO 8601 text gives, or `from`, or the
+  value's own zone. A date with no time passes through.
+- The date steps (`add_days`, `timezone`, `date_between`, `format_date`, `format_datetime`, `format_time`) share one
+  reader: a date, or text in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, ISO 8601
+  with an offset; `H:i` and `H:i:s` for `format_time`). All but `format_time` take an optional `date_formats` list,
+  tried in order after those, for text such as `03/05/2024`. Nothing is guessed.
 - `blank_if`: turns placeholder values such as N/A or 0000-00-00 into blank.
 - `not_in`: fails a value that is one of a list (`not_allowed`), the counterpart of `one_of`.
 - `require_if`: fails a blank value when another column is filled in, or is one of a list (`required_if`).

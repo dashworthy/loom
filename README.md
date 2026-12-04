@@ -46,6 +46,7 @@ and errors back.
     - [`parse_date`](#parse_date)
     - [`format_date`](#format_date)
     - [`add_days`](#add_days)
+    - [`timezone`](#timezone)
     - [`parse_datetime`](#parse_datetime)
     - [`format_datetime`](#format_datetime)
     - [`parse_time`](#parse_time)
@@ -211,7 +212,7 @@ A column that fails gives a `FieldError` with the type of the step that failed (
 | `parse_date` | `loom::errors.not_a_date_in_format` | `"13/45/2024" isn't a MM/DD/YYYY or YYYY-MM-DD date` |
 | `parse_datetime` | `loom::errors.not_a_datetime_in_format` | `"13/45/2024 14:30" isn't a MM/DD/YYYY HH:MM date and time` |
 | `parse_time` | `loom::errors.not_a_time_in_format` | `"25:99" isn't a HH:MM time` |
-| `format_date`, `date_between`, `add_days` | `loom::errors.not_a_date` | `"soon" isn't a date` |
+| `format_date`, `date_between`, `add_days`, `timezone` | `loom::errors.not_a_date` | `"soon" isn't a date` |
 | `format_datetime` | `loom::errors.not_a_datetime` | `"soon" isn't a date and time` |
 | `format_time` | `loom::errors.not_a_time` | `"25:99" isn't a time` |
 | `parse_number`, `format_number`, `format_currency`, `multiply`, `round`, `between`, `add_days` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
@@ -955,6 +956,35 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 | days 1 | `"05/03/2024"` | **fails:** `"05/03/2024" isn't a date` | an order that isn't listed is never guessed |
 
 `checkSources()` reports the `source_key` column as missing when it isn't in the file.
+
+### `timezone`
+
+- **Does:** Converts a date and time to the `to` timezone. The time is taken to be in the offset ISO 8601 text gives;
+  otherwise in `from`, when that is set, whatever zone the value had; otherwise in the zone the value already has (the
+  app's timezone for text). A date with no time (a date at midnight, or text with no time) passes through unchanged,
+  since converting midnight would move the date.
+  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
+  with an offset), or in one of `date_formats`, tried in order. A date gives a date back, and text gives text back in
+  the format it was read in, with ISO 8601 text showing the new offset.
+  A clock time that a daylight saving change skips in `from` (02:30 on the spring-forward day) is read as the hour
+  after, and one that happens twice (01:30 on the fall-back day) as the first, as PHP reads them.
+- **Settings:** `to` (a timezone name such as `America/Chicago`), `from` (optional, a timezone name), `date_formats`
+  (optional, the same formats as `parse_date`'s)
+- **Fails when:** The value isn't a date or text it can read.
+
+```json
+{
+    "step": "timezone",
+    "from": "America/Chicago",
+    "to": "UTC"
+}
+```
+
+| Settings | Before | After | Why |
+|---|---|---|---|
+| from `America/Chicago`, to `UTC` | `"2024-03-05 14:30"` | `"2024-03-05 20:30"` | a vendor's local times stored as UTC on import |
+| to `America/Chicago` (app timezone UTC) | 2024-03-05 14:30 UTC (a date and time) | 2024-03-05 08:30 in Chicago | UTC times written in a customer's zone on export |
+| from and to `America/Chicago` | 2024-03-05 14:30 UTC (a date and time) | 2024-03-05 14:30 in Chicago | the clock time is right, but needs the zone it was meant in |
 
 ### `parse_datetime`
 

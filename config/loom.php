@@ -33,6 +33,7 @@ use Dashworthy\Loom\Steps\RoundStep;
 use Dashworthy\Loom\Steps\SentenceCaseStep;
 use Dashworthy\Loom\Steps\SplitTakeStep;
 use Dashworthy\Loom\Steps\StripControlStep;
+use Dashworthy\Loom\Steps\TimezoneStep;
 use Dashworthy\Loom\Steps\TitleCaseStep;
 use Dashworthy\Loom\Steps\TrimStep;
 use Dashworthy\Loom\Steps\TruncateStep;
@@ -70,6 +71,7 @@ return [
         ParseDateStep::class,
         FormatDateStep::class,
         AddDaysStep::class,
+        TimezoneStep::class,
         ParseDateTimeStep::class,
         FormatDateTimeStep::class,
         ParseTimeStep::class,
