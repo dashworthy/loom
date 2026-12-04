@@ -343,10 +343,9 @@ translate.
   unchanged), and blank stays blank. Only `require`, `require_if`, and `parse_boolean` with `blank_is_false`, act on blank.
 - **Typed values, or text read unambiguously:** steps read typed values (numbers, bools, dates), or text they can read
   without guessing: finite numeric text such as `"12.5"` for the number steps (never INF or NAN, nor text such as
-  `"1e999"` that overflows to them), and `Y-m-d` or ISO 8601 text, or text in a
-  listed `date_formats`, for the date steps. The `parse_*` steps are for turning text into a typed value with an
-  explicit format, such as `"1,234.50"` or `"2:30 PM"`. Reading files, and every quirk of a file format, belongs to the
-  reader in front of Loom.
+  `"1e999"` that overflows to them), and [dates as text](#dates-as-text) for the date steps. The `parse_*` steps are
+  for turning text into a typed value with an explicit format, such as `"1,234.50"` or `"2:30 PM"`. Reading files,
+  and every quirk of a file format, belongs to the reader in front of Loom.
 
 ### Dates as text
 
