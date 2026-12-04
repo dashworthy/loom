@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  Loom maps plain PHP values, never files or spreadsheets: cells arrive typed, and only parse_* steps turn text into a type.
+  Loom maps plain PHP values, never files or spreadsheets; a spreadsheet is one source of many, so steps read typed values or text they can read unambiguously.
   A change to a step's type, settings or result for existing input breaks stored patterns, and goes under Breaking in CHANGELOG.md.
 
 rules:
