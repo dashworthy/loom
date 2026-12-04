@@ -4,25 +4,10 @@ All notable changes to `loom` will be documented in this file.
 
 ## Unreleased
 
-### Breaking
-
-- `keep_digits` is renamed `keep` (`KeepStep`) and takes a `kind`: `digits`, `letters` or `alphanumeric`. Stored
-  `{"step": "keep_digits"}` becomes `{"step": "keep", "kind": "digits"}`.
-- `parse_date` takes a list of formats: the `date_format` setting is replaced by `date_formats`, tried in the order
-  listed. Stored `"date_format": "m/d/Y"` becomes `"date_formats": ["m/d/Y"]`. There is no fallback for the old key.
-- `Value::$cell` is now `Value::$value` (`new Value(value: …)`, `$value->value`), and `Row::$cells` is now
-  `Row::$values` (`new Row(values: […])`). Loom doesn't depend on where its values come from, so it no longer speaks of
-  cells.
-- A date with a time joins, and reaches text steps, as ISO 8601 with its own offset (`2024-03-05T14:30:00+00:00`)
-  instead of only its date, so the time is no longer lost. A date at midnight still joins as `Y-m-d`. Error messages
-  quote a date with a time the same way.
-- Loom no longer knows a spreadsheet's time-of-day convention (a date on 1899-12-30 or 1904-01-01). `parse_time`
-  gives the time on today's date instead of on 1899-12-30, so put `format_time` after it to write the time as text;
-  a date and time passes through `parse_time` unchanged. Every date joins as `Y-m-d`, so a date on 1899-12-30 no
-  longer joins as `H:i:s`, and `parse_date` and `parse_datetime` pass it through like any other date.
-
 ### Added
 
+- `keep`: keeps only digits, letters or letters and digits (`kind`).
+- `parse_date` takes a `date_formats` list, tried in the order listed.
 - `between`: fails a number below `min` or above `max` (`too_small`, `too_large`). Reads numbers and numeric text.
 - `multiply`: multiplies a number by `factor`, optionally rounding to `decimals`. Reads numbers and numeric text, and
   gives a number.
