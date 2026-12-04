@@ -12,12 +12,14 @@ function addDays(mixed $input, ?int $days = null, ?string $sourceKey = null, arr
     return new AddDaysStep(days: $days, sourceKey: $sourceKey, formats: $formats)->apply(new Value($input), new Row($columns))->value;
 }
 
-it('moves a date by a fixed number of days', function(mixed $input, int $days, string $moved) {
-    expect(addDays($input, $days))->toEqual(new DateTimeImmutable($moved));
+it('moves a date by a fixed number of days', function(string $date, int $days, string $moved) {
+    $utc = new DateTimeZone('UTC');
+
+    expect(addDays(new DateTimeImmutable($date, $utc), $days))->toEqual(new DateTimeImmutable($moved, $utc));
 })->with([
-    'forwards'              => [new DateTimeImmutable('2024-02-27'), 3, '2024-03-01'],
-    'backwards'             => [new DateTimeImmutable('2024-03-01'), -1, '2024-02-29'],
-    'keeps the time of day' => [new DateTimeImmutable('2024-03-05 14:30:00'), 30, '2024-04-04 14:30:00'],
+    'forwards'              => ['2024-02-27', 3, '2024-03-01'],
+    'backwards'             => ['2024-03-01', -1, '2024-02-29'],
+    'keeps the time of day' => ['2024-03-05 14:30:00', 30, '2024-04-04 14:30:00'],
 ]);
 
 it('moves a date by the days in another column', function(mixed $offset) {
