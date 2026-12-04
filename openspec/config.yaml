@@ -13,6 +13,7 @@ context: |
   Patterns are stored JSON, so a change to a step's type, settings or behaviour on existing input is breaking, and is listed under Breaking in CHANGELOG.md and in the PR.
   Every step implements Contracts\Step, lives in src/Steps with the Step suffix, is listed in config/loom.php and LoomServiceProviderTest, and has its own README section, Contents entry and CHANGELOG line.
   Tests mirror src/ under tests/, in Pest, and line coverage stays at 100% (`composer test:coverage` in CI).
+  openspec/changes and openspec/specs stay local and are never committed or linked from a PR.
   Anything a change does not need becomes a Follow-up (file:line, the proposed change and why) under `## Follow-ups` at the end of tasks.md.
 
 rules:
@@ -54,4 +55,4 @@ operations:
       - "Present the Follow-ups to the user with AskUserQuestion (multiSelect), and each one approved becomes its own slice"
   archive:
     guidance:
-      - "Archive only after the review fixes are applied and the PR's checks pass, as the last commit on the slice branch"
+      - "Archive only after the review fixes are applied and the PR's checks pass; openspec/changes and openspec/specs are gitignored and never committed"

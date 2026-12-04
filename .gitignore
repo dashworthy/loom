@@ -33,3 +33,7 @@ testbench.yaml
 
 # Agent worktrees
 /.claude/worktrees
+
+# OpenSpec changes and specs stay local
+/openspec/changes
+/openspec/specs

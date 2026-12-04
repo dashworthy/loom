@@ -145,7 +145,3 @@ A PR that ran no review replaces the table with one line saying so.
 - [ ] Coverage stays at 100% (CI "Coverage (100%)")
 - [ ] README section, Contents, Errors table and CHANGELOG updated for every step, setting or error key changed
 - [ ] Size: <n> changed lines, excluding tests and OpenSpec (target under ~600)
-
-## OpenSpec
-
-<!-- The archived change, and the specs it synced. -->
