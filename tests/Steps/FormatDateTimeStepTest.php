@@ -46,3 +46,8 @@ it('rejects a missing or unknown format', function(array $settings) {
     'missing' => [[]],
     'unknown' => [['datetime_format' => 'nope']],
 ]);
+
+it('writes the clock time it read, even one daylight saving skips', function() {
+    expect(inTimezone('America/New_York', fn() => new FormatDateTimeStep(DateTimeFormat::Database)->apply(new Value('2024-03-10 02:30'), new Row([]))->value))
+        ->toBe('2024-03-10 02:30:00');
+});

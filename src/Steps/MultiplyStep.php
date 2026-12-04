@@ -8,12 +8,15 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Rules\FiniteNumber;
+use Dashworthy\Loom\Support\NumberReader;
 use Dashworthy\Loom\Support\Settings;
 
 /**
  * Number × factor, for unit changes: cents to dollars (0.01), pounds to kilograms (0.45359237), a percent to a
- * fraction (0.01). Reads numbers and numeric text. The result is an int when the value and the factor are both whole
- * and decimals isn't set, otherwise a float, rounded to decimals when that is set.
+ * fraction (0.01). Reads finite numbers and numeric text. The result is an int when the value (or its text) and the
+ * factor are both ints, decimals isn't set and the product fits in an int; otherwise a float, rounded to decimals when
+ * that is set. 12.0 × 3 gives 36.0.
  */
 final readonly class MultiplyStep implements Step
 {
@@ -27,18 +30,16 @@ final readonly class MultiplyStep implements Step
     public static function rules(): array
     {
         return [
-            'factor'   => ['required', 'numeric'],
+            'factor'   => ['required', 'numeric', new FiniteNumber],
             'decimals' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:10'],
         ];
     }
 
     public static function fromSettings(array $settings): static
     {
-        $decimals = $settings['decimals'] ?? null;
-
         return new self(
             factor: Settings::number($settings, 'factor'),
-            decimals: $decimals === null ? null : Settings::int($settings, 'decimals'),
+            decimals: Settings::optionalInt($settings, 'decimals'),
         );
     }
 
@@ -53,14 +54,17 @@ final readonly class MultiplyStep implements Step
             return $value;
         }
 
-        $input = $value->value;
+        $number = NumberReader::read($value);
 
-        if (!is_int($input) && !is_float($input) && (!is_string($input) || !is_numeric($input))) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $input);
+        if ($number === null) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
-        $product = (is_string($input) ? 0 + $input : $input) * $this->factor;
+        $product = NumberReader::finite($number * $this->factor);
+        $product = $product === null || $this->decimals === null ? $product : NumberReader::finite(round($product, $this->decimals));
 
-        return new Value($this->decimals === null ? $product : round($product, $this->decimals));
+        return $product === null
+            ? throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $value->value)
+            : new Value($product);
     }
 }

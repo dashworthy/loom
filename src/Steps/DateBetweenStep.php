@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Dashworthy\Loom\Steps;
 
 use Carbon\CarbonImmutable;
+use Closure;
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Rules\NotBefore;
 use Dashworthy\Loom\Support\DateReader;
 use Dashworthy\Loom\Support\Settings;
 use InvalidArgumentException;
@@ -25,12 +27,13 @@ final readonly class DateBetweenStep implements Step
     /**
      * A bound as stored: a Y-m-d date, or today with an optional offset of up to five digits of days.
      */
-    private const string BOUND = '/^(\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|today([+-]\d{1,5})?)$/';
+    private const string BOUND = '/^(\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|today([+-]\d{1,5})?)$/D';
 
     /**
      * @param list<DateFormat> $formats the formats text is read in, besides the unambiguous ones
      *
-     * @throws InvalidArgumentException when neither bound is set, or a bound isn't a real date or today±N
+     * @throws InvalidArgumentException when neither bound is set, a bound isn't a real date or today±N, or not_before is
+     *                                  after not_after
      */
     public function __construct(public ?string $notBefore = null, public ?string $notAfter = null, public array $formats = [])
     {
@@ -39,9 +42,13 @@ final readonly class DateBetweenStep implements Step
         }
 
         foreach ([$notBefore, $notAfter] as $bound) {
-            if ($bound !== null && (preg_match(self::BOUND, $bound) !== 1 || (!str_starts_with($bound, 'today') && !DateFormat::strictly('!Y-m-d', $bound) instanceof CarbonImmutable))) {
+            if ($bound !== null && !self::isBound($bound)) {
                 throw new InvalidArgumentException(sprintf('"%s" isn\'t a Y-m-d date or today, today+N or today-N', $bound));
             }
+        }
+
+        if (self::inOrder($notBefore, $notAfter) === false) {
+            throw new InvalidArgumentException('A date between step\'s not_before must not be after its not_after');
         }
     }
 
@@ -53,8 +60,8 @@ final readonly class DateBetweenStep implements Step
     public static function rules(): array
     {
         return [
-            'not_before' => ['nullable', 'string', 'regex:' . self::BOUND, 'required_without:not_after'],
-            'not_after'  => ['nullable', 'string', 'regex:' . self::BOUND, 'required_without:not_before'],
+            'not_before' => ['nullable', 'string', 'regex:' . self::BOUND, self::realDate(...), 'required_without:not_after'],
+            'not_after'  => ['nullable', 'string', 'regex:' . self::BOUND, self::realDate(...), 'required_without:not_before', new NotBefore('not_before', self::inOrder(...))],
             ...DateFormat::listRules(required: false),
         ];
     }
@@ -62,8 +69,8 @@ final readonly class DateBetweenStep implements Step
     public static function fromSettings(array $settings): static
     {
         return new self(
-            notBefore: self::optionalString($settings, 'not_before'),
-            notAfter: self::optionalString($settings, 'not_after'),
+            notBefore: Settings::optionalString($settings, 'not_before'),
+            notAfter: Settings::optionalString($settings, 'not_after'),
             formats: DateFormat::listFromSettings($settings),
         );
     }
@@ -109,16 +116,46 @@ final readonly class DateBetweenStep implements Step
         return CarbonImmutable::parse(preg_replace('/^today([+-]\d+)$/', 'today $1 days', $bound) ?? $bound, $this->timezone());
     }
 
-    private function timezone(): string
+    /**
+     * Whether the bound is a real Y-m-d date, or today±N.
+     */
+    private static function isBound(string $bound): bool
     {
-        return config()->string('app.timezone', 'UTC');
+        return preg_match(self::BOUND, $bound) === 1
+            && (str_starts_with($bound, 'today') || DateFormat::strictly('!Y-m-d', $bound) instanceof CarbonImmutable);
     }
 
     /**
-     * @param array<array-key, mixed> $settings
+     * Fails a bound the regex lets through that isn't a real date, such as 2025-02-29.
+     *
+     * @param Closure(string): mixed $fail
      */
-    private static function optionalString(array $settings, string $key): ?string
+    private static function realDate(string $attribute, mixed $value, Closure $fail): void
     {
-        return ($settings[$key] ?? null) === null ? null : Settings::string($settings, $key);
+        if (is_string($value) && preg_match(self::BOUND, $value) === 1 && !self::isBound($value)) {
+            $fail('This isn\'t a real date.');
+        }
+    }
+
+    /**
+     * Whether not_before is on or before not_after: compared when both are dates or both are today±N, otherwise null,
+     * since a date and today±N change order as the days pass.
+     */
+    private static function inOrder(mixed $notBefore, mixed $notAfter): ?bool
+    {
+        if (!is_string($notBefore) || !is_string($notAfter) || !self::isBound($notBefore) || !self::isBound($notAfter)) {
+            return null;
+        }
+
+        return match (true) {
+            !str_starts_with($notBefore, 'today') && !str_starts_with($notAfter, 'today') => $notBefore <= $notAfter,
+            str_starts_with($notBefore, 'today') && str_starts_with($notAfter, 'today')   => (int)substr($notBefore, 5) <= (int)substr($notAfter, 5),
+            default                                                                       => null,
+        };
+    }
+
+    private function timezone(): string
+    {
+        return config()->string('app.timezone', 'UTC');
     }
 }

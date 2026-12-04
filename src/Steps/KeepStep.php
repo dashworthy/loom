@@ -11,6 +11,7 @@ use Dashworthy\Loom\Enums\TextKind;
 use Dashworthy\Loom\Support\Settings;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
+use UConverter;
 
 /**
  * Keeps only the characters of one kind (digits, letters, or letters and digits), the way matches defines them, for
@@ -56,14 +57,14 @@ final readonly class KeepStep implements Step
             return $value;
         }
 
-        $others = match ($this->kind) {
-            TextKind::Digits       => '/\D+/u',
-            TextKind::Letters      => '/\P{L}+/u',
-            default                => '/[^\p{L}\p{N}]+/u',
+        // Digits are ASCII, matched byte by byte, so any text works. Letters are read as UTF-8, each byte that isn't
+        // valid UTF-8 first becoming U+FFFD, which is then dropped like any other non-letter.
+        $kept = match ($this->kind) {
+            TextKind::Digits       => preg_replace('/[^0-9]+/', '', $value->asText()),
+            TextKind::Letters      => preg_replace('/[^\p{L}\p{M}]+/u', '', (string)UConverter::transcode($value->asText(), 'UTF-8', 'UTF-8')),
+            default                => preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '', (string)UConverter::transcode($value->asText(), 'UTF-8', 'UTF-8')),
         };
 
-        $kept = preg_replace($others, '', $value->asText()) ?? '';
-
-        return new Value($kept === '' ? null : $kept);
+        return new Value(in_array($kept, [null, ''], true) ? null : $kept);
     }
 }

@@ -83,3 +83,12 @@ it('refuses a bad bound when loading', function(array $settings) {
     'a word'             => [['not_before' => 'tomorrow']],
     'an impossible date' => [['not_after' => '2024-02-30']],
 ]);
+
+it('compares the day text writes, even at a clock time daylight saving skips', function() {
+    expect(inTimezone('America/New_York', fn() => dateBetween('2024-03-10 02:30', notBefore: '2024-03-10', notAfter: '2024-03-10')))->toBe('2024-03-10 02:30');
+});
+
+it('refuses bounds in the wrong order when built', function() {
+    expect(fn() => new DateBetweenStep(notBefore: 'today+5', notAfter: 'today'))->toThrow(InvalidArgumentException::class, 'must not be after its not_after')
+        ->and(new DateBetweenStep(notBefore: 'today', notAfter: '2000-01-01')->notAfter)->toBe('2000-01-01');
+});

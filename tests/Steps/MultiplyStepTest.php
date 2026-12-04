@@ -36,3 +36,25 @@ it('needs a numeric factor and decimals from 0 to 10', function() {
         ->and(Validator::make(['factor' => 'x'], MultiplyStep::rules())->errors()->keys())->toBe(['factor'])
         ->and(Validator::make(['factor' => '0.01', 'decimals' => null], MultiplyStep::rules())->errors()->keys())->toBe([]);
 });
+
+it('fails a value or a product that isn\'t a finite number', function(mixed $input, int|float $factor) {
+    expect(fn() => new MultiplyStep(factor: $factor)->apply(new Value($input), new Row([])))->toThrow(StepFailed::class, 'isn\'t a number');
+})->with([
+    'text that overflows' => ['1e999', 2],
+    'a product too large' => [1e308, 10],
+    'NAN'                 => [NAN, 2],
+]);
+
+it('never gives negative zero', function() {
+    expect(json_encode(new MultiplyStep(factor: 0)->apply(new Value(-0.5), new Row([]))->value))->toBe('0');
+});
+
+it('gives an int only for two ints, as the docblock says', function(mixed $input, int|float $factor, int|float $product) {
+    expect(new MultiplyStep(factor: $factor)->apply(new Value($input), new Row([]))->value)->toBe($product);
+})->with([
+    'int times int'         => [12, 3, 36],
+    'whole text times int'  => ['12', 3, 36],
+    'a whole float'         => [12.0, 3, 36.0],
+    'a whole float factor'  => [12, 3.0, 36.0],
+    'beyond the int range'  => [PHP_INT_MAX, 2, (float)PHP_INT_MAX * 2],
+]);

@@ -18,6 +18,7 @@ errors back.
 - [Checking sources before work starts](#checking-sources-before-work-starts)
 - [Stored patterns: validating and loading](#stored-patterns-validating-and-loading)
 - [Steps](#steps)
+    - [Dates as text](#dates-as-text)
     - [`if_blank_source`](#if_blank_source)
     - [`if_blank_text`](#if_blank_text)
     - [`blank_if`](#blank_if)
@@ -82,7 +83,7 @@ A pattern is a list of **column patterns**, one per target key, in output order.
 3. joins the pieces. A lone source piece keeps its type. Anything else becomes text: floats lose trailing zeros,
    bools become `1` or `0`, and dates become ISO 8601 with their own offset (`2024-03-05T14:30:00+00:00`), which the
    date steps read back. A date from `parse_date` joins as `2024-03-05T00:00:00+00:00`, and a time from `parse_time`
-   joins on today's date. Use `format_date`, `format_time` or `format_datetime` for any other form.
+   joins on 1970-01-01 in UTC (`1970-01-01T14:30:00+00:00`). Use `format_date`, `format_time` or `format_datetime` for any other form.
 4. runs the column's **flow** on the joined value.
 
 A flow is an ordered list of [**steps**](#steps), and they run in the order you write them. A step takes a value and
@@ -100,8 +101,8 @@ checking it:
 ]
 ```
 
-A blank value passes through every step except `require` (and `parse_boolean` with `blank_is_false`), so only
-`require` can fail on blank.
+A blank value passes through every step except `require`, `require_if`, `if_blank_source`, `if_blank_text` and
+`parse_boolean` with `blank_is_false`, so only `require` and `require_if` can fail on blank.
 
 In the examples under each step, text is in quotes, numbers and true/false are bare, a date is written as it would
 print, and **fails** shows the error the column reports.
@@ -214,7 +215,8 @@ A column that fails gives a `FieldError` with the type of the step that failed (
 | `format_date`, `date_between`, `add_days`, `timezone` | `loom::errors.not_a_date` | `"soon" isn't a date` |
 | `format_datetime` | `loom::errors.not_a_datetime` | `"soon" isn't a date and time` |
 | `format_time` | `loom::errors.not_a_time` | `"25:99" isn't a time` |
-| `parse_number`, `format_number`, `format_currency`, `multiply`, `round`, `between`, `add_days` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
+| `parse_number`, `format_number`, `format_currency`, `multiply`, `round`, `between` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
+| `add_days` | `loom::errors.offset_not_whole`, `offset_out_of_range` | `"Net 30" in "Terms" isn't a whole number of days` |
 | `parse_boolean` | `loom::errors.not_a_boolean` | `"maybe" isn't yes or no` |
 | `one_of` | `loom::errors.not_in_list` | `"ZZ" isn't in the list` |
 | `not_in` | `loom::errors.not_allowed` | `"test" isn't allowed` |
@@ -244,8 +246,11 @@ $problems = $loom->checkSources(availableSourceKeys: ['First', 'Start'], require
 
 - **`Missing`**: a source the pattern uses isn't available and has no fallback. This applies to optional fields too.
   An `if_blank_text` step, or an `if_blank_source` step whose source is available, counts as a fallback.
+  A column a step reads only to decide what to do (`require_if`'s condition, `if_bool`'s yes or no, `add_days`'
+  offset) is reported whatever fallbacks the field has, since no fallback stands in for it.
 - **`Unmapped`**: a required key has no field in the pattern.
-- **`NoValue`**: a required key can't produce a value. A separator or label next to a missing column is not a value.
+- **`NoValue`**: a required key can't produce a value. A separator or label next to a missing column is not a value. Nor is
+  a column a step reads only to decide what to do.
 
 ## Stored patterns: validating and loading
 
@@ -303,11 +308,15 @@ $pattern = Pattern::fromArray(json: $json);
 
 The rules check the pattern's own shape:
 
-- **Structure:** every column has a unique `target_key` and at least one piece; every piece type and every flow entry's
-  `step` is known.
+- **Structure:** `fields`, each `pieces` and each `flow` are JSON lists, not objects; every column has a unique
+  `target_key` and at least one piece; every piece type and every flow entry's `step` is known.
 - **Limits:** the counts in `config/loom.php`.
 - **Text:** empty or overlong text, source keys and labels. A lone space is a valid separator.
 - **Settings:** each one's own `rules()`, such as a valid `date_formats` list, or a map with no repeated from-value.
+
+Whatever the rules accept, `Pattern::fromArray()` builds. A setting left out, `null`, `""` or only spaces is not set, as Laravel's
+rules treat it. A whole number may be written as `30`, `30.0` or `"30"`, as the `integer` rule reads it, and true or
+false as `true`, `false`, `1`, `0`, `"1"` or `"0"`, as the `boolean` rule does.
 
 What your app allows, you add as values, and the builder turns them into rules:
 
@@ -333,12 +342,33 @@ translate.
 - **Contract:** `Step::apply(Value $value, Row $row): Value`. A step that can't use its value throws `StepFailed`
   with a translation key, and the column stops there.
 - **Values it doesn't apply to pass through:** text steps leave a number or a date alone (`trim` returns `42`
-  unchanged), and blank stays blank. Only `require`, `require_if`, and `parse_boolean` with `blank_is_false`, act on blank.
+  unchanged), and blank stays blank. Only `require`, `require_if`, `if_blank_source`, `if_blank_text`, and
+  `parse_boolean` with `blank_is_false`, act on blank.
 - **Typed values, or text read unambiguously:** steps read typed values (numbers, bools, dates), or text they can read
-  without guessing: numeric text such as `"12.5"` for the number steps, and `Y-m-d` or ISO 8601 text, or text in a
-  listed `date_formats`, for the date steps. The `parse_*` steps are for turning text into a typed value with an
-  explicit format, such as `"1,234.50"` or `"2:30 PM"`. Reading files, and every quirk of a file format, belongs to the
-  reader in front of Loom.
+  without guessing: finite numeric text such as `"12.5"` for the number steps (never INF or NAN, nor text such as
+  `"1e999"` that overflows to them), and [dates as text](#dates-as-text) for the date steps. The `parse_*` steps are
+  for turning text into a typed value with an explicit format, such as `"1,234.50"` or `"2:30 PM"`. Reading files,
+  and every quirk of a file format, belongs to the reader in front of Loom.
+
+### Dates as text
+
+The date steps (`format_date`, `add_days`, `format_datetime`, `format_time` and `date_between`) read a date, or text in
+one of these formats, each with a four-digit year first:
+
+- `Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s` and `Y-m-d\TH:i:s`, each with optional fractional seconds after the seconds
+  (`2024-03-05 14:30:00.123456`, as a database writes it);
+- the same with an offset after the seconds: `Z`, `±HH`, `±HHMM` or `±HH:MM` (`2024-03-05T14:30:00.000000Z`, as
+  Laravel and JavaScript write ISO 8601, or `2024-03-05 14:30:00+00`, as Postgres does). Only an offset counts, not a
+  zone name or abbreviation.
+
+Then they try each of their own `date_formats`, in order. Nothing else is guessed, so `03/05/2024` is read only when
+`date_formats` names `m/d/Y` or `d/m/Y`.
+
+Text with no offset is read as the clock time it writes, in UTC, which has no daylight saving. So a step that writes
+text keeps that clock time exactly, even one the app's timezone skips or repeats (`2024-03-10 02:30` in New York).
+A step that gives text back writes it in the format it was read, except that an offset is written as `±HH:MM`,
+fractional seconds with six digits, and a two-digit year with four, so a moved date is never read back in the wrong
+century.
 
 ### `if_blank_source`
 
@@ -438,7 +468,7 @@ translate.
 - **Does:** Removes control and invisible characters from anywhere in the text: control characters, zero-width
   characters (U+200B to U+200D, U+2060), the byte order mark (U+FEFF), soft hyphens (U+00AD) and other format
   characters. A run of tabs and line breaks becomes one space, so words don't run together, and then the edges are
-  trimmed; blank if nothing is left.
+  trimmed; blank if nothing is left. Each byte that isn't valid UTF-8 becomes U+FFFD (�), so the text can be read.
 - **Settings:** none
 - **Fails when:** Never.
 
@@ -513,8 +543,9 @@ Spaces already in the text are kept; put `collapse_spaces` after it to merge the
 
 ### `sentence_case`
 
-- **Does:** Lowercases the text, then capitalises the first letter and the first letter after a `.`, `!` or `?` and a
-  space.
+- **Does:** Lowercases the text, then capitalises the first letter of the text and of each sentence after a `.`, `!`
+  or `?` and a space, past any opening quote or bracket. A sentence that starts with a digit (`2nd`, `10am`) stays
+  lowercase.
 - **Settings:** none
 - **Fails when:** Never.
 
@@ -556,7 +587,9 @@ Plain text only, never a regular expression.
 ### `keep`
 
 - **Does:** Keeps only the characters of one kind, the way `matches` defines them, and removes everything else. The
-  result is text, so leading zeros stay; blank if nothing is left.
+  result is text, so leading zeros stay; blank if nothing is left. Digits are the ASCII digits 0 to 9. Letters keep
+  their combining marks, so a decomposed accent or an Indic vowel sign stays with its letter. Bytes that aren't valid
+  UTF-8 are dropped.
 - **Settings:** `kind` (`digits`, `letters` or `alphanumeric`)
 - **Fails when:** Never.
 
@@ -755,8 +788,9 @@ Plain text only, never a regular expression.
 ### `multiply`
 
 - **Does:** Multiplies a number by `factor`, for unit changes: cents to dollars, pounds to kilograms, a percent to a
-  fraction. The result is a whole number when the value and the factor are both whole and `decimals` isn't set,
-  otherwise a decimal, rounded to `decimals` when that is set.
+  fraction. The result is a whole number when the value (or its text) and the factor are both whole numbers written
+  without a decimal point, `decimals` isn't set and the product fits in an int; otherwise a decimal, rounded to
+  `decimals` when that is set, so `12.0` × 3 gives `36.0`.
 - **Settings:** `factor`, `decimals` (0 to 10, optional)
 - **Fails when:** The value isn't a number or numeric text.
 
@@ -781,7 +815,7 @@ Plain text only, never a regular expression.
 - **Does:** Rounds a number to a multiple of `increment`: to the nearest (halves away from zero), up (towards positive
   infinity) or down (towards negative infinity). The result has the increment's decimals, so no float noise; it is a
   whole number when the increment and the result are whole.
-- **Settings:** `increment` (above zero, default 1), `mode` (`nearest`, `up` or `down`, default `nearest`)
+- **Settings:** `increment` (at least 0.0000000001, default 1), `mode` (`nearest`, `up` or `down`, default `nearest`)
 - **Fails when:** The value isn't a number or numeric text.
 
 ```json
@@ -869,7 +903,7 @@ space, as the locale writes it.
 | true `"Current"`, false `"Former"`, source_key `Active` | `"Ada"` (the row's `Active` is `"N"`) | `"Former"` | the value is picked from another column's yes or no |
 | true `"Yes"` only | `false` | `false` | only the true side is replaced |
 
-`checkSources()` reports the `source_key` column as missing when it isn't in the file.
+`checkSources()` reports the `source_key` column as missing when it isn't available, whatever fallbacks the field has.
 
 ### `parse_date`
 
@@ -903,9 +937,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 ### `format_date`
 
 - **Does:** Writes a date as text, in one of six formats.
-  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
-  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
-  when `date_formats` names `m/d/Y` or `d/m/Y`.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
 - **Settings:** `date_format`, `date_formats` (optional, the same formats as `parse_date`'s)
 - **Fails when:** The value isn't a date or text it can read.
 
@@ -928,14 +960,13 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 - **Does:** Moves a date by a number of days: a fixed `days` (negative goes back), or the whole number in another
   column when `source_key` is set. Keeps any time of day. A blank offset column leaves the value as it was.
-  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
-  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
-  when `date_formats` names `m/d/Y` or `d/m/Y`.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
   A date gives a date back, and text gives text back in the format it was read in.
 - **Settings:** `days` (-36500 to 36500) or `source_key`, exactly one of them; `date_formats` (optional, the same
   formats as `parse_date`'s)
-- **Fails when:** The value isn't a date or text it can read, or the `source_key` column isn't a whole number: a whole
-  number, a decimal with nothing after the point (`30.0`) or whole number text (`"30"`).
+- **Fails when:** The value isn't a date or text it can read, or the `source_key` column isn't a whole number from
+  -36500 to 36500: a whole number, a decimal with nothing after the point (`30.0`) or whole number text (`"30"`). The
+  message names the column, and the field keeps its date as the failed input.
 
 ```json
 {
@@ -951,10 +982,11 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 | days 30, `date_formats` `["m/d/Y"]` | `"03/05/2024"` | `"04/04/2024"` | a US date moves and stays a US date |
 | source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `30` or `"30"`) | `"2024-04-04"` | a due date from an invoice date and its terms |
 | source_key `Terms` | `"2024-03-05"` (the row's `Terms` is blank) | `"2024-03-05"` | no terms, so the date is left as it was |
-| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `"30 days"`) | **fails:** `"30 days" isn't a number` | an offset that isn't a whole number stops the row |
+| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `"Net 30"`) | **fails:** `"Net 30" in "Terms" isn't a whole number of days` | an offset that isn't a whole number stops the row |
+| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `45356`) | **fails:** `"45356" in "Terms" must be from -36500 to 36500 days` | a date in the terms column is caught, not added |
 | days 1 | `"05/03/2024"` | **fails:** `"05/03/2024" isn't a date` | an order that isn't listed is never guessed |
 
-`checkSources()` reports the `source_key` column as missing when it isn't in the file.
+`checkSources()` reports the `source_key` column as missing when it isn't available, whatever fallbacks the field has.
 
 ### `timezone`
 
@@ -1009,9 +1041,7 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 ### `format_datetime`
 
 - **Does:** Writes a date and time as text, in one of five formats. A date with no time is written at midnight.
-  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
-  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
-  when `date_formats` names `m/d/Y` or `d/m/Y`.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
 - **Settings:** `datetime_format`, `date_formats` (optional, the same formats as `parse_date`'s)
 - **Fails when:** The value isn't a date or text it can read. Put `parse_datetime` first for text with a time in
   another order, such as `03/05/2024 2:30 PM`.
@@ -1033,9 +1063,9 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
 ### `parse_time`
 
-- **Does:** Reads text as a time of day: that time today, the way PHP reads `"14:30"` on its own. Put `format_time`
-  after it to write the time as text; without it, the value joins as ISO 8601 (`2024-03-05T14:30:00+00:00`). A date
-  and time passes through unchanged.
+- **Does:** Reads text as a time of day, on a fixed date: 1970-01-01 in UTC, which has no daylight saving, so the
+  result never depends on the day the row is mapped. Put `format_time` after it to write the time as text; without
+  it, the value joins as `1970-01-01T14:30:00+00:00`. A date and time passes through unchanged.
 - **Settings:** `time_format`
 - **Fails when:** The text isn't a real time in that format (25:99).
 
@@ -1048,8 +1078,8 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
 | Format | Before | After | Why |
 |---|---|---|---|
-| `g:i A` | `"2:30 PM"` | 14:30:00 today | times written with AM/PM |
-| `H:i:s` | `"14:30:05"` | 14:30:05 today | 24-hour times with seconds |
+| `g:i A` | `"2:30 PM"` | 14:30:00 (on 1970-01-01, UTC) | times written with AM/PM |
+| `H:i:s` | `"14:30:05"` | 14:30:05 (on 1970-01-01, UTC) | 24-hour times with seconds |
 | any | 2024-03-05 09:45 (a date and time) | the same date and time | `format_time` reads only its time |
 | `H:i` | `"25:99"` | **fails:** `"25:99" isn't a HH:MM time` | an impossible time is caught |
 
@@ -1058,8 +1088,7 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 ### `format_time`
 
 - **Does:** Writes the time of a date as text, in one of four formats. Text is read when it is a time on its own
-  (`H:i` or `H:i:s`) or a date and time in an unambiguous format (`Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO
-  8601 with an offset).
+  (`H:i` or `H:i:s`) or a date and time in one of the unambiguous formats of [dates as text](#dates-as-text).
 - **Settings:** `time_format`
 - **Fails when:** The value isn't a date or text it can read. Put `parse_time` first for other times, such as
   `2:30 PM`.
@@ -1118,7 +1147,7 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 | Type, no values | blank (the row's `Type` is blank) | blank | the condition holds only when the other column is filled in |
 | any | `"Acme"` | `"Acme"` | a value always passes |
 
-`checkSources()` reports the `source_key` column as missing when it isn't in the file.
+`checkSources()` reports the `source_key` column as missing when it isn't available, whatever fallbacks the field has.
 
 ### `matches`
 
@@ -1149,7 +1178,7 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 ### `between`
 
 - **Does:** Passes a number through unchanged.
-- **Settings:** `min`, `max` (at least one)
+- **Settings:** `min`, `max` (at least one; `max` not below `min`)
 - **Fails when:** The value isn't a number or numeric text, or it's below `min` or above `max`.
 
 ```json
@@ -1172,10 +1201,9 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
 - **Does:** Passes a date through unchanged, comparing dates only. Each bound is a `Y-m-d` date, or `today` with an
   optional offset in days (`today+30`, `today-7`), taken in the app's timezone when the row is mapped.
-  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
-  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
-  when `date_formats` names `m/d/Y` or `d/m/Y`.
-- **Settings:** `not_before`, `not_after` (at least one); `date_formats` (optional, the same formats as `parse_date`'s)
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
+- **Settings:** `not_before`, `not_after` (at least one, each a real date or `today±N`; `not_after` not before
+  `not_before` when both are dates or both are `today±N`); `date_formats` (optional, the same formats as `parse_date`'s)
 - **Fails when:** The value isn't a date or text it can read, or it's before `not_before` or after `not_after`.
 
 ```json
@@ -1189,7 +1217,7 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 | Settings (today is 2024-03-05) | Before | After | Why |
 |---|---|---|---|
 | today to today+90 | `"2024-04-01"` | `"2024-04-01"` | a delivery date in the next 90 days is kept |
-| not before today | 2024-03-04 (a date) | **fails:** `"2024-03-04" must be on or after 2024-03-05` | a delivery can't be booked in the past |
+| not before today | 2024-03-04 (a date) | **fails:** `"2024-03-04T00:00:00+00:00" must be on or after 2024-03-05` | a delivery can't be booked in the past |
 | not after 2024-12-31 | `"2025-01-02 09:00:00"` | **fails:** `"2025-01-02 09:00:00" must be on or before 2024-12-31` | only the date counts, not the time |
 | not after today, `date_formats` `["d/m/Y"]` | `"05/03/2024"` | `"05/03/2024"` | a UK date, read in the format listed |
 | any | `"03/05/2024"` | **fails:** `"03/05/2024" isn't a date` | an order that isn't listed is never guessed |

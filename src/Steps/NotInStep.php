@@ -17,9 +17,19 @@ use Dashworthy\Loom\Support\ValueList;
 final readonly class NotInStep implements Step
 {
     /**
+     * The values, normalised once for lookups.
+     *
+     * @var array<string, true>
+     */
+    private array $set;
+
+    /**
      * @param list<string> $values
      */
-    public function __construct(public array $values) {}
+    public function __construct(public array $values)
+    {
+        $this->set = ValueList::set($values);
+    }
 
     public static function type(): string
     {
@@ -47,7 +57,7 @@ final readonly class NotInStep implements Step
             return $value;
         }
 
-        if (ValueList::contains($this->values, $value->asText())) {
+        if (ValueList::inSet($this->set, $value->asText())) {
             throw new StepFailed(messageKey: 'loom::errors.not_allowed', parameters: ['input' => $value->asText()], input: $value->value);
         }
 

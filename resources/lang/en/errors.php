@@ -23,4 +23,6 @@ return [
     'too_large'                => '":input" must be at most :max',
     'too_early'                => '":input" must be on or after :date',
     'too_late'                 => '":input" must be on or before :date',
+    'offset_not_whole'         => '":input" in ":source" isn\'t a whole number of days',
+    'offset_out_of_range'      => '":input" in ":source" must be from -:max to :max days',
 ];

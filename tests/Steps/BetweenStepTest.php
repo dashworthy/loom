@@ -40,3 +40,15 @@ it('needs at least one bound', function() {
         ->and(Validator::make(['max' => 5], BetweenStep::rules())->errors()->keys())->toBe([])
         ->and(fn() => BetweenStep::fromSettings([]))->toThrow(InvalidArgumentException::class);
 });
+
+it('fails a value that isn\'t a finite number', function(mixed $input) {
+    expect(fn() => new BetweenStep(min: 1, max: 9)->apply(new Value($input), new Row([])))->toThrow(StepFailed::class, 'isn\'t a number');
+})->with([
+    'NAN'                 => [NAN],
+    'INF'                 => [INF],
+    'text that overflows' => ['1e999'],
+]);
+
+it('refuses a min above its max when built', function() {
+    expect(fn() => new BetweenStep(min: 5, max: 1))->toThrow(InvalidArgumentException::class, 'min must not be above its max');
+});

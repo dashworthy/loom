@@ -5,8 +5,9 @@ use Illuminate\Support\Facades\Validator;
 
 it('matches ignoring case and surrounding whitespace', function() {
     expect(ValueList::normalise('  N/A '))->toBe('n/a')
-        ->and(ValueList::contains(['N/A', 'TBD'], ' tbd'))->toBeTrue()
-        ->and(ValueList::contains(['N/A'], 'NA'))->toBeFalse();
+        ->and(ValueList::set(['N/A', 'TBD']))->toBe(['n/a' => true, 'tbd' => true])
+        ->and(ValueList::inSet(ValueList::set(['N/A', 'TBD']), ' tbd'))->toBeTrue()
+        ->and(ValueList::inSet(ValueList::set(['N/A']), 'NA'))->toBeFalse();
 });
 
 it('reads the stored values as text', function() {

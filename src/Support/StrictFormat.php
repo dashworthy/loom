@@ -67,7 +67,10 @@ trait StrictFormat
             ?? throw new InvalidArgumentException(sprintf('Unknown %s "%s"', str_replace('_', ' ', static::settingKey()), $value));
     }
 
-    public function parse(string $text): ?CarbonImmutable
+    /**
+     * @param ?string $timezone the zone the text's clock time is in; PHP's default when null
+     */
+    public function parse(string $text, ?string $timezone = null): ?CarbonImmutable
     {
         $text = Str::trim($text);
 
@@ -75,7 +78,7 @@ trait StrictFormat
             return null;
         }
 
-        return self::strictly('!' . $this->value, $text);
+        return self::strictly('!' . $this->value, $text, $timezone);
     }
 
     public function format(DateTimeImmutable $date): string
@@ -95,11 +98,13 @@ trait StrictFormat
 
     /**
      * Parses text in a PHP date format, refusing anything Carbon only accepts by rolling over or ignoring input.
+     *
+     * @param ?string $timezone the zone the text's clock time is in, unless it writes its own; PHP's default when null
      */
-    public static function strictly(string $format, string $text): ?CarbonImmutable
+    public static function strictly(string $format, string $text, ?string $timezone = null): ?CarbonImmutable
     {
         try {
-            $date = CarbonImmutable::createFromFormat($format, $text);
+            $date = CarbonImmutable::createFromFormat($format, $text, $timezone);
         } catch (InvalidFormatException) {
             return null;
         }

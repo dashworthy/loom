@@ -37,3 +37,7 @@ it('joins a date as text a date step reads back to the same moment', function(Da
     'midnight'      => [new DateTimeImmutable('2024-03-05 00:00:00')],
     'date and time' => [new DateTimeImmutable('2024-03-05 14:30:00', new DateTimeZone('+13:00'))],
 ]);
+
+it('writes NAN as NAN, without the warning a cast gives', function() {
+    expect(new Value(NAN)->asText())->toBe('NAN');
+});

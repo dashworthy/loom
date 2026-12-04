@@ -26,3 +26,7 @@ it('has no settings', function() {
         ->and(StripControlStep::rules())->toBe([])
         ->and(StripControlStep::fromSettings([])->settings())->toBe([]);
 });
+
+it('strips control characters from text that isn\'t valid UTF-8, marking each bad byte', function() {
+    expect(new StripControlStep()->apply(new Value("Caf\xE9\u{200B}\tbar\x00"), new Row([]))->value)->toBe("Caf\u{FFFD} bar");
+});

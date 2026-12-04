@@ -21,13 +21,25 @@ final class ValueList
     }
 
     /**
-     * Whether the text is one of the values, ignoring case and surrounding whitespace.
+     * The values normalised, as a set to look text up in. A step builds it once, not for every row.
      *
      * @param list<string> $values
+     *
+     * @return array<string, true>
      */
-    public static function contains(array $values, string $text): bool
+    public static function set(array $values): array
     {
-        return in_array(self::normalise($text), array_map(self::normalise(...), $values), true);
+        return array_fill_keys(array_map(self::normalise(...), $values), true);
+    }
+
+    /**
+     * Whether the text is in the set, ignoring case and surrounding whitespace.
+     *
+     * @param array<string, true> $set
+     */
+    public static function inSet(array $set, string $text): bool
+    {
+        return isset($set[self::normalise($text)]);
     }
 
     /**
@@ -41,7 +53,7 @@ final class ValueList
      */
     public static function rules(string $key = 'values', bool $nullable = false, bool $distinct = true): array
     {
-        $list = [...($nullable ? ['sometimes', 'nullable'] : ['required']), 'array', 'list', 'min:1', 'max:' . Limits::get('max_map_pairs')];
+        $list = [...($nullable ? ['sometimes', 'nullable'] : ['required']), 'array', 'min:1', 'max:' . Limits::get('max_map_pairs')];
 
         return [
             $key        => $distinct ? [...$list, self::distinct()] : $list,

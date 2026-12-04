@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Steps;
 
-use Carbon\CarbonImmutable;
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
@@ -13,8 +12,9 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use DateTimeImmutable;
 
 /**
- * Text → time of day, for imports. A time on its own is taken as that time today, the way PHP reads "14:30", so
- * format_time writes it back out; a date and time passes through, since format_time reads only its time.
+ * Text → time of day, for imports. A time on its own is put on a fixed date, 1970-01-01 in UTC, which has no daylight
+ * saving, so the result never depends on the run date and format_time writes the same time back out; a date and time
+ * passes through, since format_time reads only its time.
  */
 final readonly class ParseTimeStep implements Step
 {
@@ -50,7 +50,7 @@ final readonly class ParseTimeStep implements Step
             return $value;
         }
 
-        $parsed = $this->format->parse($value->asText());
+        $parsed = $this->format->parse($value->asText(), 'UTC');
 
         if (!$parsed instanceof DateTimeImmutable) {
             throw new StepFailed(
@@ -60,6 +60,6 @@ final readonly class ParseTimeStep implements Step
             );
         }
 
-        return new Value(CarbonImmutable::today()->setTimeFrom($parsed));
+        return new Value($parsed);
     }
 }

@@ -58,8 +58,8 @@ final readonly class AddDaysStep implements Step
     public static function fromSettings(array $settings): static
     {
         return new self(
-            days: ($settings['days'] ?? null) === null ? null : Settings::int($settings, 'days'),
-            sourceKey: ($settings['source_key'] ?? null) === null ? null : Settings::string($settings, 'source_key'),
+            days: Settings::optionalInt($settings, 'days'),
+            sourceKey: Settings::optionalString($settings, 'source_key'),
             formats: DateFormat::listFromSettings($settings),
         );
     }
@@ -81,7 +81,7 @@ final readonly class AddDaysStep implements Step
             throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
-        $days = $this->days ?? $this->daysFrom($row);
+        $days = $this->days ?? $this->daysFrom($row, $value);
 
         if ($days === null) {
             return $value;
@@ -89,16 +89,17 @@ final readonly class AddDaysStep implements Step
 
         $moved = CarbonImmutable::instance($read['date'])->addDays($days);
 
-        return new Value($read['format'] === null ? $moved : $moved->format($read['format']));
+        // A two-digit year is written with four, so a date moved past 2069 isn't read back as 1970.
+        return new Value($read['format'] === null ? $moved : $moved->format(str_replace('y', 'Y', $read['format'])));
     }
 
     /**
      * The whole number of days in the source_key column, or null when it's blank. The column is read as the reader gave
-     * it, so an int, a whole float such as 30.0, or whole number text all count.
+     * it, so an int, a whole float such as 30.0, or whole number text all count, within the same range as days.
      *
-     * @throws StepFailed when the column holds anything but a whole number
+     * @throws StepFailed when the column holds anything else, naming the column and keeping the date as the input
      */
-    private function daysFrom(Row $row): ?int
+    private function daysFrom(Row $row, Value $date): ?int
     {
         $offset = new Value($row->get((string)$this->sourceKey));
 
@@ -106,10 +107,13 @@ final readonly class AddDaysStep implements Step
             return null;
         }
 
-        $days = is_bool($offset->value) ? false : filter_var($offset->value, FILTER_VALIDATE_INT);
+        $days       = is_bool($offset->value) ? false : filter_var($offset->value, FILTER_VALIDATE_INT);
+        $parameters = ['input' => $offset->asText(), 'source' => (string)$this->sourceKey];
 
-        return $days === false
-            ? throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $offset->asText()], input: $offset->value)
-            : $days;
+        return match (true) {
+            $days === false             => throw new StepFailed(messageKey: 'loom::errors.offset_not_whole', parameters: $parameters, input: $date->value),
+            abs($days) > self::MAX_DAYS => throw new StepFailed(messageKey: 'loom::errors.offset_out_of_range', parameters: [...$parameters, 'max' => (string)self::MAX_DAYS], input: $date->value),
+            default                     => $days,
+        };
     }
 }

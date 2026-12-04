@@ -8,6 +8,7 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Illuminate\Support\Str;
+use UConverter;
 
 /**
  * Removes control and invisible characters from anywhere in the text: control characters (\p{Cc}), zero-width
@@ -42,7 +43,9 @@ final readonly class StripControlStep implements Step
             return $value;
         }
 
-        $text = preg_replace('/[\t\n\v\f\r]+/u', ' ', $value->value) ?? $value->value;
+        // Each byte that isn't valid UTF-8 becomes U+FFFD first, so the patterns below can read the text.
+        $text = (string)UConverter::transcode($value->value, 'UTF-8', 'UTF-8');
+        $text = preg_replace('/[\t\n\v\f\r]+/u', ' ', $text) ?? $text;
         $text = preg_replace('/[\p{Cc}\p{Cf}]+/u', '', $text) ?? $text;
         $text = Str::trim($text);
 
