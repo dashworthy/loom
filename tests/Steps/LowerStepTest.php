@@ -15,3 +15,8 @@ it('leaves numbers alone', function() {
 it('is a lower step', function() {
     expect(LowerStep::type())->toBe('lower');
 });
+
+it('has no settings', function() {
+    expect(LowerStep::rules())->toBe([])
+        ->and(LowerStep::fromSettings([])->settings())->toBe([]);
+});

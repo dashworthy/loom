@@ -19,3 +19,8 @@ it('has no settings', function() {
     expect(TitleCaseStep::type())->toBe('title_case')
         ->and(TitleCaseStep::fromSettings([])->settings())->toBe([]);
 });
+
+it('leaves numbers alone and declares no rules', function() {
+    expect(new TitleCaseStep()->apply(new Value(42), new Row([]))->cell)->toBe(42)
+        ->and(TitleCaseStep::rules())->toBe([]);
+});

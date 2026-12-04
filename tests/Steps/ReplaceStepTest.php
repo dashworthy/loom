@@ -3,6 +3,7 @@
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Steps\ReplaceStep;
+use Illuminate\Support\Facades\Validator;
 
 function replaceIn(string $text, string $find, string $with, bool $ignoreCase = false): mixed
 {
@@ -32,4 +33,14 @@ it('round-trips its settings', function() {
     expect(ReplaceStep::type())->toBe('replace')
         ->and(ReplaceStep::fromSettings($settings)->settings())->toBe($settings)
         ->and(ReplaceStep::fromSettings(['find' => 'x'])->settings())->toBe(['find' => 'x', 'with' => '', 'ignore_case' => false]);
+});
+
+it('passes blank through', function() {
+    expect(new ReplaceStep(find: 'a')->apply(new Value(null), new Row([]))->cell)->toBeNull();
+});
+
+it('rejects empty find text and a non-boolean ignore_case', function() {
+    $errors = Validator::make(['find' => '', 'with' => 7, 'ignore_case' => 'maybe'], ReplaceStep::rules())->errors()->keys();
+
+    expect($errors)->toBe(['find', 'with', 'ignore_case']);
 });

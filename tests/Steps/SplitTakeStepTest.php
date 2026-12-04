@@ -3,6 +3,7 @@
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Steps\SplitTakeStep;
+use Illuminate\Support\Facades\Validator;
 
 function splitTake(mixed $cell, string $delimiter, int $part, bool $trim = true): mixed
 {
@@ -29,4 +30,15 @@ it('gives blank when the part does not exist', function() {
 it('round-trips its settings', function() {
     expect(SplitTakeStep::type())->toBe('split_take')
         ->and(SplitTakeStep::fromSettings(['delimiter' => ',', 'part' => 2])->settings())->toBe(['delimiter' => ',', 'part' => 2, 'trim' => true]);
+});
+
+it('passes blank through, and leaves the value when there is no delimiter to split on', function() {
+    expect(splitTake(null, ',', 1))->toBeNull()
+        ->and(splitTake('a,b', '', 1))->toBe('a,b');
+});
+
+it('rejects an empty delimiter and part zero', function() {
+    $errors = Validator::make(['delimiter' => '', 'part' => 0, 'trim' => 'maybe'], SplitTakeStep::rules())->errors()->keys();
+
+    expect($errors)->toBe(['delimiter', 'part', 'trim']);
 });

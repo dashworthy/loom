@@ -17,3 +17,8 @@ it('has no settings', function() {
     expect(KeepDigitsStep::type())->toBe('keep_digits')
         ->and(KeepDigitsStep::fromSettings([])->settings())->toBe([]);
 });
+
+it('passes blank through and declares no rules', function() {
+    expect(new KeepDigitsStep()->apply(new Value(null), new Row([]))->cell)->toBeNull()
+        ->and(KeepDigitsStep::rules())->toBe([]);
+});

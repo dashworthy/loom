@@ -4,6 +4,7 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\FormatNumberStep;
+use Illuminate\Support\Facades\Validator;
 
 it('writes a number with fixed decimals and optional thousands separators', function(mixed $cell, int $decimals, string $decimal, bool $thousands, string $text) {
     expect(new FormatNumberStep(decimals: $decimals, decimal: $decimal, thousands: $thousands)->apply(new Value($cell), new Row([]))->cell)->toBe($text);
@@ -23,4 +24,14 @@ it('round-trips its settings', function() {
 
     expect(FormatNumberStep::type())->toBe('format_number')
         ->and(FormatNumberStep::fromSettings($settings)->settings())->toBe($settings);
+});
+
+it('passes blank through', function() {
+    expect(new FormatNumberStep(decimals: 2)->apply(new Value(null), new Row([]))->cell)->toBeNull();
+});
+
+it('rejects too many decimals, an unknown decimal separator and a non-boolean thousands', function() {
+    $errors = Validator::make(['decimals' => 11, 'decimal' => ';', 'thousands' => 'maybe'], FormatNumberStep::rules())->errors()->keys();
+
+    expect($errors)->toBe(['decimals', 'decimal', 'thousands']);
 });

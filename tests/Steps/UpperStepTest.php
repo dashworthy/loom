@@ -15,3 +15,8 @@ it('leaves booleans alone', function() {
 it('is an upper step', function() {
     expect(UpperStep::type())->toBe('upper');
 });
+
+it('has no settings', function() {
+    expect(UpperStep::rules())->toBe([])
+        ->and(UpperStep::fromSettings([])->settings())->toBe([]);
+});

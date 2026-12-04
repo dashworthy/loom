@@ -4,6 +4,7 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\ParseBooleanStep;
+use Illuminate\Support\Facades\Validator;
 
 function parseBoolean(mixed $cell, bool $blankIsFalse = false): mixed
 {
@@ -28,4 +29,8 @@ it('fails on anything else', function() {
 it('round-trips its settings', function() {
     expect(ParseBooleanStep::type())->toBe('parse_boolean')
         ->and(ParseBooleanStep::fromSettings([])->settings())->toBe(['blank_is_false' => false]);
+});
+
+it('rejects a non-boolean blank_is_false', function() {
+    expect(Validator::make(['blank_is_false' => 'maybe'], ParseBooleanStep::rules())->errors()->keys())->toBe(['blank_is_false']);
 });

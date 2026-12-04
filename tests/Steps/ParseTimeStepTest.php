@@ -6,6 +6,7 @@ use Dashworthy\Loom\Enums\TimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\ParseTimeStep;
 use Dashworthy\Loom\Support\CellText;
+use Illuminate\Support\Facades\Validator;
 
 function parseTime(mixed $cell, TimeFormat $format = TimeFormat::TwelveHour): mixed
 {
@@ -41,3 +42,14 @@ it('round-trips its settings', function() {
     expect(ParseTimeStep::type())->toBe('parse_time')
         ->and(ParseTimeStep::fromSettings(['time_format' => 'H:i'])->settings())->toBe(['time_format' => 'H:i']);
 });
+
+it('passes blank through', function() {
+    expect(new ParseTimeStep(TimeFormat::TwentyFourHour)->apply(new Value(null), new Row([]))->cell)->toBeNull();
+});
+
+it('rejects a missing or unknown format', function(array $settings) {
+    expect(Validator::make($settings, ParseTimeStep::rules())->errors()->keys())->toBe(['time_format']);
+})->with([
+    'missing' => [[]],
+    'unknown' => [['time_format' => 'nope']],
+]);
