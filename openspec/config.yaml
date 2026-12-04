@@ -1,22 +1,13 @@
 schema: spec-driven
 
 context: |
-  A feature from a story is planned on its tldraw canvas first; a change without a canvas says why in its proposal.
-  One change is one slice and one PR against 0.x (or its dependency's branch), named <kebab-summary>.
-  Loom maps plain PHP values to plain values and errors: no app models, no files, no spreadsheets.
-  Cells arrive typed from a reader in front of Loom; only parse_* steps turn text into a type, and file-format quirks are the reader's job.
+  Loom maps plain PHP values, never files or spreadsheets: cells arrive typed, and only parse_* steps turn text into a type.
   A change to a step's type, settings or result for existing input breaks stored patterns, and goes under Breaking in CHANGELOG.md.
-  openspec/changes and openspec/specs stay local and are never committed.
-  Anything a change does not need becomes a Follow-up at the end of tasks.md.
 
 rules:
   proposal:
-    - "Link the canvas Plan page and name the slice this change builds, or say there is no canvas and why"
-    - "Copy the header lines from the canvas slice list: Slice N of M, Depends on (previous slice's change name or \"none\")"
-    - "If the canvas fails its ready checklist (flows agreed, decisions answered, slice list), stop and send the user back to discovery"
     - "Name every breaking change to stored pattern JSON or the public PHP API, or say there is none"
   specs:
-    - "Each scenario names the canvas flow or behaviour card it comes from, when there is a canvas"
     - "Every scenario must be provable by one automated Pest test with concrete inputs and one observable outcome"
   design:
     - "List each existing file the change will edit and the behaviour that needs that edit"
@@ -38,14 +29,13 @@ operations:
       # Finishing, once, in order, after the last behaviour task
       - "Revert every drive-by refactor (a rename, reformat, move or fix on lines the specs don't need), and confirm no smaller change would make the specs pass"
       - "Run /code-review and /security-review in parallel, each in a fresh Opus subagent given the proposal, design and specs"
-      - "Fix a review finding only after a test proves it, report one no test can prove as not reproduced, and make a defect already on the base a Follow-up"
+      - "Fix a review finding only after a test proves it, report one no test can prove as not reproduced, and report a defect already on the base to the user"
       - "Run `composer test` (Rector, Pint, Larastan, Pest) until it is green"
       - "Keep the slice under ~600 changed lines by `git diff --shortstat <base> -- . ':(exclude)tests' ':(exclude)openspec'`"
       - "Title every commit and the PR with what now works, as a sentence, with no story number"
       - "Open the PR against the slice's base with the body from .github/PULL_REQUEST_TEMPLATE/bug.md when 0.x already does the wrong thing, otherwise story.md, passed by `gh pr create --body-file`"
       - "Start `gh pr checks <pr> --watch` in the background, and fix a failing check on the same PR"
       - "Tear down with ExitWorktree `action: keep`, then `git worktree remove .claude/worktrees/<change>` from the main checkout"
-      - "Present the Follow-ups to the user with AskUserQuestion (multiSelect), and each one approved becomes its own slice"
   archive:
     guidance:
       - "Archive only after the review fixes are applied and the PR's checks pass; openspec/changes and openspec/specs are gitignored and never committed"
