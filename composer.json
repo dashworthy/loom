@@ -31,7 +31,8 @@
         "orchestra/testbench": "^11.0",
         "pestphp/pest": "^4.0",
         "pestphp/pest-dev-tools": "^4.0",
-        "pestphp/pest-plugin-laravel": "^4.0"
+        "pestphp/pest-plugin-laravel": "^4.0",
+        "phpstan/phpstan": ">=2.1 <2.4"
     },
     "autoload": {
         "psr-4": {
