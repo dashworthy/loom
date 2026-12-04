@@ -20,8 +20,10 @@ All notable changes to `loom` will be documented in this file.
 - `add_days`: moves a date by a fixed number of days or by another column's whole number, from -36500 to 36500
   (`offset_not_whole`, `offset_out_of_range`, naming the column). Text comes back as text in the format it was read
   in, with a two-digit year written with four.
-- The date steps (`add_days`, `date_between`, `format_date`, `format_datetime`, `format_time`) share one reader: a
-  date, or text in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, with optional
+- `timezone`: converts a date and time to the `to` timezone, from the offset text gives, or `from`, or the value's own
+  zone. Text in a date-only format passes through.
+- The date steps (`add_days`, `timezone`, `date_between`, `format_date`, `format_datetime`, `format_time`) share one
+  reader: a date, or text in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, with optional
   fractional seconds and an offset written as `Z`, `±HH`, `±HHMM` or `±HH:MM`; `H:i` and `H:i:s` for `format_time`).
   All but `format_time` take an optional `date_formats` list, tried in order after those, for text such as
   `03/05/2024`. Nothing is guessed. Text with no offset keeps its clock time across daylight saving.

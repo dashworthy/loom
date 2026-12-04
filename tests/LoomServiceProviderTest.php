@@ -39,7 +39,7 @@ it('ships the built-in steps in its config', function() {
         'if_blank_source', 'if_blank_text', 'blank_if', 'trim', 'collapse_spaces', 'strip_control', 'upper', 'lower',
         'title_case', 'sentence_case', 'replace', 'keep', 'split_take', 'truncate', 'pad', 'map', 'parse_number', 'format_number',
         'multiply', 'round', 'format_currency', 'parse_boolean', 'if_bool', 'parse_date', 'format_date', 'add_days',
-        'parse_datetime', 'format_datetime', 'parse_time', 'format_time', 'require', 'require_if', 'matches', 'between',
+        'timezone', 'parse_datetime', 'format_datetime', 'parse_time', 'format_time', 'require', 'require_if', 'matches', 'between',
         'date_between', 'one_of', 'not_in',
     ]);
 });
