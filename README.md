@@ -465,7 +465,7 @@ century.
 - **Does:** Removes control and invisible characters from anywhere in the text: control characters, zero-width
   characters (U+200B to U+200D, U+2060), the byte order mark (U+FEFF), soft hyphens (U+00AD) and other format
   characters. A run of tabs and line breaks becomes one space, so words don't run together, and then the edges are
-  trimmed; blank if nothing is left.
+  trimmed; blank if nothing is left. Each byte that isn't valid UTF-8 becomes U+FFFD (�), so the text can be read.
 - **Settings:** none
 - **Fails when:** Never.
 
@@ -583,7 +583,9 @@ Plain text only, never a regular expression.
 ### `keep`
 
 - **Does:** Keeps only the characters of one kind, the way `matches` defines them, and removes everything else. The
-  result is text, so leading zeros stay; blank if nothing is left.
+  result is text, so leading zeros stay; blank if nothing is left. Digits are the ASCII digits 0 to 9. Letters keep
+  their combining marks, so a decomposed accent or an Indic vowel sign stays with its letter. Bytes that aren't valid
+  UTF-8 are dropped.
 - **Settings:** `kind` (`digits`, `letters` or `alphanumeric`)
 - **Fails when:** Never.
 
