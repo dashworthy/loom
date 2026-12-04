@@ -6,13 +6,6 @@ namespace Dashworthy\Loom\Support;
 
 use InvalidArgumentException;
 
-/**
- * Reads values out of stored JSON, refusing the wrong shape with InvalidArgumentException.
- *
- * A setting that is missing, null, "" or only spaces is not set, as Laravel's validation treats it: rules other than
- * required skip such a value, so a step must build from whatever passed them. The exception is string(), where text
- * is a value as written (a space to pad with, or nothing to replace with), and only "" gives a default.
- */
 final class Settings
 {
     /**
@@ -28,8 +21,6 @@ final class Settings
     }
 
     /**
-     * Whether the setting is set: present, not null, and not text that is empty or only spaces.
-     *
      * @param array<array-key, mixed> $settings
      */
     public static function has(array $settings, string $key): bool
@@ -57,8 +48,6 @@ final class Settings
     }
 
     /**
-     * Text. With a default, "" is not set and gives the default; with none, "" is a value.
-     *
      * @param array<array-key, mixed> $settings
      */
     public static function string(array $settings, string $key, ?string $default = null): string
@@ -74,8 +63,6 @@ final class Settings
     }
 
     /**
-     * Text, or null when the setting isn't set.
-     *
      * @param array<array-key, mixed> $settings
      */
     public static function optionalString(array $settings, string $key): ?string
@@ -84,8 +71,6 @@ final class Settings
     }
 
     /**
-     * A whole number, read the way Laravel's integer rule reads it (filter_var), so 30.0 and "30" are 30.
-     *
      * @param array<array-key, mixed> $settings
      */
     public static function int(array $settings, string $key, ?int $default = null): int
@@ -100,8 +85,6 @@ final class Settings
     }
 
     /**
-     * A whole number, or null when the setting isn't set.
-     *
      * @param array<array-key, mixed> $settings
      */
     public static function optionalInt(array $settings, string $key): ?int
@@ -110,8 +93,6 @@ final class Settings
     }
 
     /**
-     * A whole or decimal number. Numeric text, as a form posts it, is read as the number it holds.
-     *
      * @param array<array-key, mixed> $settings
      */
     public static function number(array $settings, string $key, int|float|null $default = null): int|float
@@ -128,8 +109,6 @@ final class Settings
     }
 
     /**
-     * A number, or null when the setting isn't set.
-     *
      * @param array<array-key, mixed> $settings
      */
     public static function optionalNumber(array $settings, string $key): int|float|null
@@ -138,8 +117,6 @@ final class Settings
     }
 
     /**
-     * True or false, read the way Laravel's boolean rule accepts it: true, false, 1, 0, "1" or "0".
-     *
      * @param array<array-key, mixed> $settings
      */
     public static function bool(array $settings, string $key, bool $default): bool

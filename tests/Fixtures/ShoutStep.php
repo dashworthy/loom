@@ -5,10 +5,6 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
 
-/**
- * A step a package user writes: shouts the value with a configurable number of exclamation marks, and fails on a
- * question.
- */
 final readonly class ShoutStep implements Step
 {
     public function __construct(public int $times) {}

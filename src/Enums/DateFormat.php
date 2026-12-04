@@ -31,10 +31,6 @@ enum DateFormat: string
     }
 
     /**
-     * Rules for a list of formats under date_formats, tried in order: one to six of them, no repeats.
-     *
-     * @param bool $required whether the list must be given, or may be left out or null
-     *
      * @return array<string, mixed>
      */
     public static function listRules(bool $required = true): array
@@ -46,11 +42,7 @@ enum DateFormat: string
     }
 
     /**
-     * The stored date_formats list; empty when it's left out or null.
-     *
      * @param array<array-key, mixed> $settings
-     *
-     * @throws InvalidArgumentException when a format is unknown
      *
      * @return list<self>
      */
@@ -68,8 +60,6 @@ enum DateFormat: string
     }
 
     /**
-     * The formats as stored, or null when there are none.
-     *
      * @param list<self> $formats
      *
      * @return ?list<string>

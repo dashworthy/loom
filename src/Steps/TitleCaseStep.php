@@ -8,10 +8,6 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 
-/**
- * Title case for names and addresses: "ronald mcdonald" → "Ronald McDonald", "o'neal" → "O'Neal",
- * "po box" → "PO Box".
- */
 final readonly class TitleCaseStep implements Step
 {
     public static function type(): string

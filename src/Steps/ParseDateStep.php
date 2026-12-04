@@ -12,17 +12,10 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
-/**
- * Text → date, for imports. Tries each format in the order listed and the first strict match wins, so the order
- * decides ambiguous text such as 03/05/2024 under both m/d/Y and d/m/Y. A date passes through unchanged; numbers
- * are not read as dates.
- */
 final readonly class ParseDateStep implements Step
 {
     /**
      * @param list<DateFormat> $formats
-     *
-     * @throws InvalidArgumentException when no format is given
      */
     public function __construct(public array $formats)
     {

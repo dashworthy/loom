@@ -9,8 +9,6 @@ use DateTimeInterface;
 use InvalidArgumentException;
 
 /**
- * One source row, keyed by column.
- *
  * @phpstan-type SourceValue string|int|float|bool|DateTimeImmutable|null
  */
 final readonly class Row
@@ -22,8 +20,6 @@ final readonly class Row
 
     /**
      * @param array<array-key, mixed> $values
-     *
-     * @throws InvalidArgumentException when a value is not a string, number, bool, date or null
      */
     public function __construct(array $values)
     {

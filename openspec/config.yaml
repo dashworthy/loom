@@ -16,20 +16,20 @@ rules:
   tasks:
     - "Write behaviour tasks only, as RED, GREEN and REFACTOR tasks, with each RED pasting the failure line that shows the behaviour is missing"
     - "Change an existing test's assertions only when a spec scenario changes the behaviour they cover, and name that scenario in the task"
+    - "Add no comments in code or config: a docblock holds only the PHPStan typing tags PHP cannot express (generics and array shapes in @param, @return and @var, @template, @implements, @phpstan-*), with nothing after the variable name"
     - "A task that adds or changes a step, setting or error key updates config/loom.php, the README section and Contents, the Errors table and CHANGELOG.md in the same task"
 
 operations:
   apply:
     guidance:
-      # Starting
       - "Before task 1, confirm the Depends on slice has an open PR with passing checks, and wait if it hasn't"
       - "Branch from loom/0.x when the dependency is \"none\" or already merged, and from the dependency's branch otherwise"
       - "Create the worktree with `git worktree add -b <change> .claude/worktrees/<change> <base>`, enter it with EnterWorktree by path, and run `composer install`"
       - "Run Pest only on the tests a task touches (`vendor/bin/pest <test files>`) until the finishing steps"
-      # Finishing, once, in order, after the last behaviour task
       - "Revert every drive-by refactor (a rename, reformat, move or fix on lines the specs don't need), and confirm no smaller change would make the specs pass"
       - "Run /code-review and /security-review in parallel, each in a fresh Opus subagent given the proposal, design and specs"
       - "Fix a review finding only after a test proves it, report one no test can prove as not reproduced, and report a defect already on the base to the user"
+      - "Confirm the diff adds no comments: `git diff <base> -U0 -- . ':(exclude)*.md' ':(exclude).claude' | grep -nP '^\\+(?!\\+\\+)(\\s*(//|#(?!\\[)|/\\*(?!\\*)|\\*(?!/)\\s*(?!@)\\S)|.*\\s//\\s|.*@(param|return|var)\\s+\\S+\\s+\\$\\w+\\s+\\S)'` prints nothing, and remove any comment it finds"
       - "Run `composer test` (Rector, Pint, Larastan, Pest) until it is green"
       - "Keep the slice under ~600 changed lines by `git diff --shortstat <base> -- . ':(exclude)tests' ':(exclude)openspec'`"
       - "Title every commit and the PR with what now works, as a sentence, with no story number"

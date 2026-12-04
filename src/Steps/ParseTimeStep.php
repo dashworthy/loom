@@ -11,11 +11,6 @@ use Dashworthy\Loom\Enums\TimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use DateTimeImmutable;
 
-/**
- * Text → time of day, for imports. A time on its own is put on a fixed date, 1970-01-01 in UTC, which has no daylight
- * saving, so the result never depends on the run date and format_time writes the same time back out; a date and time
- * passes through, since format_time reads only its time.
- */
 final readonly class ParseTimeStep implements Step
 {
     public function __construct(public TimeFormat $format) {}

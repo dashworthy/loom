@@ -12,15 +12,9 @@ use Dashworthy\Loom\Support\Limits;
 use Dashworthy\Loom\Support\Settings;
 use Dashworthy\Loom\Support\ValueList;
 
-/**
- * Fails on a blank value when another column says one is needed: when that column isn't blank, or, with values set,
- * when it is one of them (ignoring case and surrounding whitespace). Otherwise the value passes through unchanged.
- */
 final readonly class RequireIfStep implements Step
 {
     /**
-     * The values, normalised once for lookups.
-     *
      * @var array<string, true>
      */
     private array $set;

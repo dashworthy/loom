@@ -12,9 +12,6 @@ use Dashworthy\Loom\Support\NumberReader;
 use Dashworthy\Loom\Support\Settings;
 use Illuminate\Validation\Rule;
 
-/**
- * Number → text with a fixed number of decimals, e.g. 1234.5 → "1,234.50", for exports.
- */
 final readonly class FormatNumberStep implements Step
 {
     public function __construct(public int $decimals, public string $decimal = '.', public bool $thousands = false) {}

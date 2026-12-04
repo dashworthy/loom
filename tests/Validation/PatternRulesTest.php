@@ -218,8 +218,6 @@ it('passes rules a step writes as one string through as they are', function() {
 });
 
 /**
- * Registers a step called "custom" whose settings have these rules.
- *
  * @param array<string, mixed> $rules
  */
 function customStepWithRules(array $rules): void

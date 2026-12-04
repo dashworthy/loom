@@ -6,31 +6,22 @@ namespace Dashworthy\Loom\Pattern;
 
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Support\Settings;
-use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Facades\Config;
 use InvalidArgumentException;
 
 /**
- * What a loom follows: its columns, in output order. It turns into stored JSON with toArray() and back with
- * fromArray(), looking each flow entry up by its "step" among the classes in config('loom.steps').
- *
  * @implements Arrayable<string, list<array<string, mixed>>>
  */
 final readonly class Pattern implements Arrayable
 {
     /**
-     * @param list<ColumnPattern> $fields in output order
+     * @param list<ColumnPattern> $fields
      */
     public function __construct(public array $fields) {}
 
     /**
-     * Builds a pattern from its stored JSON. Validate the JSON with PatternRules first; this only refuses what it
-     * can't build.
-     *
      * @param array<array-key, mixed> $json
-     *
-     * @throws InvalidArgumentException when a piece or step type is unknown, or a setting is missing or invalid
      */
     public static function fromArray(array $json): self
     {
@@ -38,10 +29,6 @@ final readonly class Pattern implements Arrayable
     }
 
     /**
-     * The step types config('loom.steps') allows.
-     *
-     * @throws InvalidArgumentException when an entry isn't a Step, or two claim the same type
-     *
      * @return list<string>
      */
     public static function stepTypes(): array
@@ -50,8 +37,6 @@ final readonly class Pattern implements Arrayable
     }
 
     /**
-     * @throws InvalidArgumentException when no step in config has this type
-     *
      * @return class-string<Step>
      */
     public static function stepClass(string $type): string

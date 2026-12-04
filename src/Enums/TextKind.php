@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Enums;
 
-/**
- * The kinds of text the matches step can check for.
- */
 enum TextKind: string
 {
     case Digits       = 'digits';
@@ -24,9 +21,6 @@ enum TextKind: string
         };
     }
 
-    /**
-     * The translation key for a value that doesn't fit.
-     */
     public function messageKey(): string
     {
         return "loom::errors.not_{$this->value}";

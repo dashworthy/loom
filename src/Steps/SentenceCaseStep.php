@@ -8,11 +8,6 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 
-/**
- * Sentence case for notes and instructions: "PLEASE PLACE BEHIND GATE. CALL FIRST!" → "Please place behind gate. Call
- * first!". Lowercases the text, then capitalises the first letter of the text and of each sentence after a ., ! or ?
- * and a space, past any opening quote or bracket. A sentence that starts with a digit (2nd, 10am) stays lowercase.
- */
 final readonly class SentenceCaseStep implements Step
 {
     public static function type(): string

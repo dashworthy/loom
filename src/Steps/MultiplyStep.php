@@ -12,12 +12,6 @@ use Dashworthy\Loom\Rules\FiniteNumber;
 use Dashworthy\Loom\Support\NumberReader;
 use Dashworthy\Loom\Support\Settings;
 
-/**
- * Number × factor, for unit changes: cents to dollars (0.01), pounds to kilograms (0.45359237), a percent to a
- * fraction (0.01). Reads finite numbers and numeric text. The result is an int when the value (or its text) and the
- * factor are both ints, decimals isn't set and the product fits in an int; otherwise a float, rounded to decimals when
- * that is set. 12.0 × 3 gives 36.0.
- */
 final readonly class MultiplyStep implements Step
 {
     public function __construct(public int|float $factor, public ?int $decimals = null) {}

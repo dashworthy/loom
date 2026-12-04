@@ -41,9 +41,6 @@ use Dashworthy\Loom\Steps\UpperStep;
 
 return [
 
-    /*
-     | The steps a stored pattern may use. Add your own classes, or remove a built-in one to stop patterns using it.
-     */
     'steps' => [
         IfBlankSourceStep::class,
         IfBlankTextStep::class,
@@ -85,10 +82,6 @@ return [
         NotInStep::class,
     ],
 
-    /*
-     | The most a pattern may hold. PatternRules enforces these, and a mapping editor can read them to stop the user
-     | before the server does.
-     */
     'limits' => [
         'max_fields'      => 200,
         'max_pieces'      => 10,

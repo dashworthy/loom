@@ -8,9 +8,6 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 
-/**
- * Turns every run of spaces, tabs and non-breaking spaces into one space. Pair it with trim to clean the ends too.
- */
 final readonly class CollapseSpacesStep implements Step
 {
     private const string WHITESPACE = '/[\s\x{00A0}\x{2000}-\x{200A}\x{202F}\x{205F}\x{3000}]+/u';

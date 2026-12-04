@@ -10,9 +10,6 @@ use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
 /**
- * Stores a Pattern as its JSON in a json column, and loads it back. Custom steps in config('loom.steps') are stored
- * and loaded too.
- *
  * @implements CastsAttributes<?Pattern, mixed>
  */
 final class AsPattern implements CastsAttributes

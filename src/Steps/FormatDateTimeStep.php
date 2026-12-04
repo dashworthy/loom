@@ -12,14 +12,10 @@ use Dashworthy\Loom\Enums\DateTimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Support\DateReader;
 
-/**
- * Date and time → text, for exports. Reads a date, or text in an unambiguous format (Y-m-d, Y-m-d H:i:s, ISO 8601) or
- * in one of date_formats, tried in order.
- */
 final readonly class FormatDateTimeStep implements Step
 {
     /**
-     * @param list<DateFormat> $formats the formats text is read in, besides the unambiguous ones
+     * @param list<DateFormat> $formats
      */
     public function __construct(public DateTimeFormat $format, public array $formats = []) {}
 

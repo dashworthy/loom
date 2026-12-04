@@ -10,9 +10,6 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Support\Settings;
 use Illuminate\Validation\Rule;
 
-/**
- * Pads text to a length, e.g. 42 → "00042", putting back the leading zeros an ID lost when it was stored as a number.
- */
 final readonly class PadStep implements Step
 {
     public function __construct(public int $length, public string $with = '0', public string $side = 'left') {}

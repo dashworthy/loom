@@ -11,10 +11,6 @@ use Dashworthy\Loom\Enums\TimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Support\DateReader;
 
-/**
- * Time of day → text, for exports. Writes the time of a date, or of text in an unambiguous format: H:i or H:i:s on its
- * own, Y-m-d H:i:s or ISO 8601. Put parse_time first for other times, such as 2:30 PM.
- */
 final readonly class FormatTimeStep implements Step
 {
     public function __construct(public TimeFormat $format) {}

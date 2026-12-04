@@ -7,9 +7,6 @@ namespace Dashworthy\Loom\Support;
 use Illuminate\Support\Facades\Config;
 use InvalidArgumentException;
 
-/**
- * The pattern limits from config/loom.php, falling back to these defaults for anything not configured.
- */
 final class Limits
 {
     public const array DEFAULTS = [
@@ -21,9 +18,6 @@ final class Limits
         'max_text_length' => 255,
     ];
 
-    /**
-     * @throws InvalidArgumentException when the limit doesn't exist
-     */
     public static function get(string $key): int
     {
         $default = self::DEFAULTS[$key] ?? throw new InvalidArgumentException(sprintf('Unknown limit "%s"', $key));

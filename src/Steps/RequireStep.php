@@ -9,9 +9,6 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
 
-/**
- * Fails on a blank value.
- */
 final readonly class RequireStep implements Step
 {
     public static function type(): string

@@ -15,24 +15,12 @@ use Dashworthy\Loom\Support\Limits;
 use Dashworthy\Loom\Support\Settings;
 use InvalidArgumentException;
 
-/**
- * Moves a date by a number of days: a fixed days offset (negative goes back), or the whole number in another column
- * when source_key is set, e.g. a due date from an invoice date and a terms column. Reads a date, or text in
- * an unambiguous format (Y-m-d, Y-m-d H:i:s, ISO 8601) or in one of date_formats, tried in order. A date gives a date
- * back, and text gives text in the format it was read in. Keeps any time of day. A blank offset column leaves the
- * value as it was.
- */
 final readonly class AddDaysStep implements Step
 {
-    /**
-     * About a hundred years either way.
-     */
     private const int MAX_DAYS = 36500;
 
     /**
-     * @param list<DateFormat> $formats the formats text is read in, besides the unambiguous ones
-     *
-     * @throws InvalidArgumentException unless exactly one of days and sourceKey is set
+     * @param list<DateFormat> $formats
      */
     public function __construct(public ?int $days = null, public ?string $sourceKey = null, public array $formats = [])
     {
@@ -89,16 +77,9 @@ final readonly class AddDaysStep implements Step
 
         $moved = CarbonImmutable::instance($read['date'])->addDays($days);
 
-        // A two-digit year is written with four, so a date moved past 2069 isn't read back as 1970.
         return new Value($read['format'] === null ? $moved : $moved->format(str_replace('y', 'Y', $read['format'])));
     }
 
-    /**
-     * The whole number of days in the source_key column, or null when it's blank. The column is read as the reader gave
-     * it, so an int, a whole float such as 30.0, or whole number text all count, within the same range as days.
-     *
-     * @throws StepFailed when the column holds anything else, naming the column and keeping the date as the input
-     */
     private function daysFrom(Row $row, Value $date): ?int
     {
         $offset = new Value($row->get((string)$this->sourceKey));

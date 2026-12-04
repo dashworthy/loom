@@ -12,9 +12,6 @@ use Dashworthy\Loom\Support\Settings;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-/**
- * Text → number: reads "1,234.50", "$12", "(45)" (negative) and "12%" (0.12). Whole numbers come back as int.
- */
 final readonly class ParseNumberStep implements Step
 {
     public function __construct(public string $decimal = '.', public bool $stripCurrency = true) {}

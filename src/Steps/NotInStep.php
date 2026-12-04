@@ -10,15 +10,9 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Support\ValueList;
 
-/**
- * Fails when the value is one of a list, ignoring case and surrounding whitespace: the deny-list counterpart of one_of.
- * Anything else, and blank, passes through unchanged.
- */
 final readonly class NotInStep implements Step
 {
     /**
-     * The values, normalised once for lookups.
-     *
      * @var array<string, true>
      */
     private array $set;

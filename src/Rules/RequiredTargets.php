@@ -7,9 +7,6 @@ namespace Dashworthy\Loom\Rules;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
-/**
- * Every required target key has a column. Applied to a pattern's fields list; names each one that is missing.
- */
 final readonly class RequiredTargets implements ValidationRule
 {
     /**
