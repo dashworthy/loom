@@ -10,15 +10,15 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Support\DateReader;
 use Dashworthy\Loom\Support\Settings;
-use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
  * Fails a date before not_before or after not_after, comparing dates only. Each bound is a Y-m-d date or "today" with
- * an optional offset in days ("today+30", "today-7"), resolved in the app's timezone when the step runs. Takes a date
- * only, so put parse_date or parse_datetime first for text. Passes the value through unchanged. A blank value passes,
- * so use require for that.
+ * an optional offset in days ("today+30", "today-7"), resolved in the app's timezone when the step runs. Reads a date,
+ * or text in an unambiguous format (Y-m-d, Y-m-d H:i:s, ISO 8601) or in one of date_formats, tried in order. Passes
+ * the value through unchanged. A blank value passes, so use require for that.
  */
 final readonly class DateBetweenStep implements Step
 {
@@ -28,9 +28,11 @@ final readonly class DateBetweenStep implements Step
     private const string BOUND = '/^(\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|today([+-]\d{1,5})?)$/';
 
     /**
+     * @param list<DateFormat> $formats the formats text is read in, besides the unambiguous ones
+     *
      * @throws InvalidArgumentException when neither bound is set, or a bound isn't a real date or today±N
      */
-    public function __construct(public ?string $notBefore = null, public ?string $notAfter = null)
+    public function __construct(public ?string $notBefore = null, public ?string $notAfter = null, public array $formats = [])
     {
         if ($notBefore === null && $notAfter === null) {
             throw new InvalidArgumentException('A date between step needs not_before, not_after or both');
@@ -53,17 +55,22 @@ final readonly class DateBetweenStep implements Step
         return [
             'not_before' => ['nullable', 'string', 'regex:' . self::BOUND, 'required_without:not_after'],
             'not_after'  => ['nullable', 'string', 'regex:' . self::BOUND, 'required_without:not_before'],
+            ...DateFormat::listRules(required: false),
         ];
     }
 
     public static function fromSettings(array $settings): static
     {
-        return new self(notBefore: self::optionalString($settings, 'not_before'), notAfter: self::optionalString($settings, 'not_after'));
+        return new self(
+            notBefore: self::optionalString($settings, 'not_before'),
+            notAfter: self::optionalString($settings, 'not_after'),
+            formats: DateFormat::listFromSettings($settings),
+        );
     }
 
     public function settings(): array
     {
-        return ['not_before' => $this->notBefore, 'not_after' => $this->notAfter];
+        return ['not_before' => $this->notBefore, 'not_after' => $this->notAfter, 'date_formats' => DateFormat::listToSettings($this->formats)];
     }
 
     public function apply(Value $value, Row $row): Value
@@ -73,13 +80,14 @@ final readonly class DateBetweenStep implements Step
         }
 
         $cell = $value->cell;
+        $read = DateReader::read($value, $this->formats);
 
-        if (!$cell instanceof DateTimeImmutable) {
+        if ($read === null) {
             throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $cell);
         }
 
-        // The cell's calendar day, moved into the app timezone without changing it, so only dates are compared.
-        $day = CarbonImmutable::instance($cell)->shiftTimezone($this->timezone())->startOfDay();
+        // The value's calendar day, moved into the app timezone without changing it, so only dates are compared.
+        $day = CarbonImmutable::instance($read['date'])->shiftTimezone($this->timezone())->startOfDay();
 
         if ($this->notBefore !== null && $day->lt($bound = $this->resolve($this->notBefore))) {
             throw new StepFailed(messageKey: 'loom::errors.too_early', parameters: ['input' => $value->asText(), 'date' => $bound->toDateString()], input: $cell);

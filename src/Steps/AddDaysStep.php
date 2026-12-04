@@ -8,17 +8,19 @@ use Carbon\CarbonImmutable;
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Support\DateReader;
 use Dashworthy\Loom\Support\Limits;
 use Dashworthy\Loom\Support\Settings;
-use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
  * Moves a date by a number of days: a fixed days offset (negative goes back), or the whole number in another column
- * when source_key is set, e.g. a due date from an invoice date and a terms column. Takes a date only, so put
- * parse_date or parse_datetime first for text. Keeps any time of day. A blank offset column leaves the date as it
- * was.
+ * when source_key is set, e.g. a due date from an invoice date and a terms column. Reads a date, or text in
+ * an unambiguous format (Y-m-d, Y-m-d H:i:s, ISO 8601) or in one of date_formats, tried in order. A date gives a date
+ * back, and text gives text in the format it was read in. Keeps any time of day. A blank offset column leaves the
+ * value as it was.
  */
 final readonly class AddDaysStep implements Step
 {
@@ -28,9 +30,11 @@ final readonly class AddDaysStep implements Step
     private const int MAX_DAYS = 36500;
 
     /**
+     * @param list<DateFormat> $formats the formats text is read in, besides the unambiguous ones
+     *
      * @throws InvalidArgumentException unless exactly one of days and sourceKey is set
      */
-    public function __construct(public ?int $days = null, public ?string $sourceKey = null)
+    public function __construct(public ?int $days = null, public ?string $sourceKey = null, public array $formats = [])
     {
         if (($days === null) === ($sourceKey === null)) {
             throw new InvalidArgumentException('An add days step needs either days or source_key, not both');
@@ -47,6 +51,7 @@ final readonly class AddDaysStep implements Step
         return [
             'days'       => ['nullable', 'integer', 'min:-' . self::MAX_DAYS, 'max:' . self::MAX_DAYS, 'required_without:source_key', 'prohibits:source_key'],
             'source_key' => ['nullable', 'string', 'max:' . Limits::get('max_text_length'), 'required_without:days'],
+            ...DateFormat::listRules(required: false),
         ];
     }
 
@@ -55,12 +60,13 @@ final readonly class AddDaysStep implements Step
         return new self(
             days: ($settings['days'] ?? null) === null ? null : Settings::int($settings, 'days'),
             sourceKey: ($settings['source_key'] ?? null) === null ? null : Settings::string($settings, 'source_key'),
+            formats: DateFormat::listFromSettings($settings),
         );
     }
 
     public function settings(): array
     {
-        return ['days' => $this->days, 'source_key' => $this->sourceKey];
+        return ['days' => $this->days, 'source_key' => $this->sourceKey, 'date_formats' => DateFormat::listToSettings($this->formats)];
     }
 
     public function apply(Value $value, Row $row): Value
@@ -69,15 +75,21 @@ final readonly class AddDaysStep implements Step
             return $value;
         }
 
-        $cell = $value->cell;
+        $read = DateReader::read($value, $this->formats);
 
-        if (!$cell instanceof DateTimeImmutable) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $cell);
+        if ($read === null) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $value->cell);
         }
 
         $days = $this->days ?? $this->daysFrom($row);
 
-        return $days === null ? $value : new Value(CarbonImmutable::instance($cell)->addDays($days));
+        if ($days === null) {
+            return $value;
+        }
+
+        $moved = CarbonImmutable::instance($read['date'])->addDays($days);
+
+        return new Value($read['format'] === null ? $moved : $moved->format($read['format']));
     }
 
     /**

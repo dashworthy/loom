@@ -2,13 +2,14 @@
 
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\AddDaysStep;
 use Illuminate\Support\Facades\Validator;
 
-function addDays(mixed $cell, ?int $days = null, ?string $sourceKey = null, array $cells = []): mixed
+function addDays(mixed $cell, ?int $days = null, ?string $sourceKey = null, array $cells = [], array $formats = []): mixed
 {
-    return new AddDaysStep(days: $days, sourceKey: $sourceKey)->apply(new Value($cell), new Row($cells))->cell;
+    return new AddDaysStep(days: $days, sourceKey: $sourceKey, formats: $formats)->apply(new Value($cell), new Row($cells))->cell;
 }
 
 it('moves a date by a fixed number of days', function(mixed $cell, int $days, string $moved) {
@@ -43,12 +44,31 @@ it('fails an offset that is not a whole number', function(mixed $offset, string 
     'a date'    => [new DateTimeImmutable('2024-01-30'), '"2024-01-30" isn\'t a number'],
 ]);
 
-it('fails anything but a date, text included', function(mixed $cell, string $message) {
+it('gives text back in the format it read', function(string $text, array $formats, string $moved) {
+    expect(addDays($text, 30, formats: $formats))->toBe($moved);
+})->with([
+    'Y-m-d'                       => [' 2024-03-05 ', [], '2024-04-04'],
+    'database date-time'          => ['2024-03-05 14:30:00', [], '2024-04-04 14:30:00'],
+    'without seconds'             => ['2024-03-05 14:30', [], '2024-04-04 14:30'],
+    'ISO'                         => ['2024-03-05T14:30:00', [], '2024-04-04T14:30:00'],
+    'ISO with an offset'          => ['2024-03-05T14:30:00+13:00', [], '2024-04-04T14:30:00+13:00'],
+    'a listed format'             => ['03/05/2024', [DateFormat::MonthDayYear], '04/04/2024'],
+    'the first listed that reads' => ['31/01/2024', [DateFormat::MonthDayYear, DateFormat::DayMonthYear], '01/03/2024'],
+]);
+
+it('leaves text as it was when the other column is blank', function() {
+    expect(addDays('2024-03-05', sourceKey: 'Terms', cells: ['Terms' => null]))->toBe('2024-03-05');
+});
+
+it('fails anything it cannot read as a date, never guessing an order', function(mixed $cell, string $message) {
     expect(fn() => addDays($cell, 1))->toThrow(StepFailed::class, $message);
 })->with([
-    'date text'     => ['2024-03-05', '"2024-03-05" isn\'t a date'],
-    'other text'    => ['05/03/2024', '"05/03/2024" isn\'t a date'],
-    'a number'      => [45356, '"45356" isn\'t a date'],
+    'a word'            => ['soon', '"soon" isn\'t a date'],
+    'an unlisted order' => ['05/03/2024', '"05/03/2024" isn\'t a date'],
+    'an impossible day' => ['2024-02-30', '"2024-02-30" isn\'t a date'],
+    'a two-digit year'  => ['24-03-05', '"24-03-05" isn\'t a date'],
+    'a time on its own' => ['14:30', '"14:30" isn\'t a date'],
+    'a number'          => [45356, '"45356" isn\'t a date'],
 ]);
 
 it('lets blank through', function() {
@@ -57,8 +77,8 @@ it('lets blank through', function() {
 
 it('round-trips its settings', function() {
     expect(AddDaysStep::type())->toBe('add_days')
-        ->and(AddDaysStep::fromSettings(['days' => -7])->settings())->toBe(['days' => -7, 'source_key' => null])
-        ->and(AddDaysStep::fromSettings(['source_key' => 'Terms'])->settings())->toBe(['days' => null, 'source_key' => 'Terms']);
+        ->and(AddDaysStep::fromSettings(['days' => -7])->settings())->toBe(['days' => -7, 'source_key' => null, 'date_formats' => null])
+        ->and(AddDaysStep::fromSettings(['source_key' => 'Terms', 'date_formats' => ['d/m/Y']])->settings())->toBe(['days' => null, 'source_key' => 'Terms', 'date_formats' => ['d/m/Y']]);
 });
 
 it('needs exactly one of days and source_key', function(array $settings, array $errors) {
@@ -68,6 +88,8 @@ it('needs exactly one of days and source_key', function(array $settings, array $
     'both'          => [['days' => 3, 'source_key' => 'Terms'], ['days']],
     'too many days' => [['days' => 36501], ['days']],
     'days'          => [['days' => -36500], []],
+    'a bad format'  => [['days' => 1, 'date_formats' => ['Y/m']], ['date_formats.0']],
+    'with formats'  => [['days' => 1, 'date_formats' => ['d/m/Y'], 'source_key' => null], []],
     'source key'    => [['source_key' => 'Terms'], []],
 ]);
 

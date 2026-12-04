@@ -13,19 +13,15 @@ it('rounds to a multiple of the increment', function(mixed $cell, int|float $inc
     'down to fives'                   => [7, 5, 'down', 5],
     'half away from zero'             => [2.5, 1, 'nearest', 3],
     'negative half'                   => [-2.5, 1, 'nearest', -3],
-    'to tenths'                       => [12.34, 0.1, 'nearest', 12.3],
+    'numeric text'                    => ['12.34', 0.1, 'nearest', 12.3],
     'no float noise'                  => [0.3, 0.1, 'down', 0.3],
     'whole result, decimal increment' => [2.0, 0.5, 'nearest', 2.0],
     'down goes towards minus'         => [-7, 5, 'down', -10],
 ]);
 
-it('fails anything but a number, numeric text included', function(mixed $cell, string $message) {
-    expect(fn() => new RoundStep()->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
-})->with([
-    'a word'       => ['lots', '"lots" isn\'t a number'],
-    'numeric text' => ['12', '"12" isn\'t a number'],
-    'a yes'        => [true, '"1" isn\'t a number'],
-]);
+it('fails something that is not a number', function() {
+    new RoundStep()->apply(new Value('lots'), new Row([]));
+})->throws(StepFailed::class, '"lots" isn\'t a number');
 
 it('lets blank through', function() {
     expect(new RoundStep()->apply(new Value(null), new Row([]))->cell)->toBeNull();

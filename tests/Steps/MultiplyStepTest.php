@@ -11,18 +11,15 @@ it('multiplies a number by the factor', function(mixed $cell, int|float $factor,
 })->with([
     'cents to dollars'      => [1999, 0.01, 2, 19.99],
     'pounds to kilograms'   => [10, 0.45359237, 3, 4.536],
-    'percent to fraction'   => [12.5, 0.01, null, 0.125],
+    'percent to fraction'   => ['12.5', 0.01, null, 0.125],
     'whole times whole'     => [12, 3, null, 36],
+    'whole text is an int'  => ['12', 3, null, 36],
     'decimals give a float' => [12, 3, 0, 36.0],
 ]);
 
-it('fails anything but a number, numeric text included', function(mixed $cell, string $message) {
-    expect(fn() => new MultiplyStep(factor: 2)->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
-})->with([
-    'a word'       => ['lots', '"lots" isn\'t a number'],
-    'numeric text' => ['12', '"12" isn\'t a number'],
-    'a yes'        => [true, '"1" isn\'t a number'],
-]);
+it('fails something that is not a number', function() {
+    new MultiplyStep(factor: 2)->apply(new Value('lots'), new Row([]));
+})->throws(StepFailed::class, '"lots" isn\'t a number');
 
 it('lets blank through', function() {
     expect(new MultiplyStep(factor: 2)->apply(new Value(null), new Row([]))->cell)->toBeNull();

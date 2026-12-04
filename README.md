@@ -332,11 +332,11 @@ translate.
   with a translation key, and the column stops there.
 - **Values it doesn't apply to pass through:** text steps leave a number or a date alone (`trim` returns `42`
   unchanged), and blank stays blank. Only `require`, `require_if`, and `parse_boolean` with `blank_is_false`, act on blank.
-- **Text becomes a type only in a `parse_*` step:** `parse_number`, `parse_boolean`, `parse_date`, `parse_datetime`
-  and `parse_time` read text by an explicit format. Every other step expects the type already: the number, date and
-  time steps fail on text, even `"12"` or `"2024-03-05"`. A row whose reader already typed its cells (numbers, bools,
-  dates) needs no parse step; a CSV, API or database text value does. Reading files, and every quirk of a file format,
-  belongs to the reader in front of Loom.
+- **Typed values, or text read unambiguously:** steps read typed values (numbers, bools, dates), or text they can read
+  without guessing: numeric text such as `"12.5"` for the number steps, and `Y-m-d` or ISO 8601 text, or text in a
+  listed `date_formats`, for the date steps. The `parse_*` steps are for turning text into a typed value with an
+  explicit format, such as `"1,234.50"` or `"2:30 PM"`. Reading files, and every quirk of a file format, belongs to the
+  reader in front of Loom.
 
 ### `if_blank_source`
 
@@ -731,8 +731,7 @@ Plain text only, never a regular expression.
 
 - **Does:** Writes a number as text with fixed decimals, e.g. 1234.5 → "1,234.50".
 - **Settings:** `decimals`, `decimal`, `thousands`
-- **Fails when:** The value isn't a number. Put `parse_number` first for text, such as the decimal text a database
-  gives.
+- **Fails when:** The value isn't a number or numeric text.
 
 ```json
 {
@@ -748,8 +747,8 @@ Plain text only, never a regular expression.
 | 2 decimals | `1234.5` | `"1234.50"` | money columns always show two decimals |
 | 2 decimals, thousands | `1234.5` | `"1,234.50"` | readable amounts for people |
 | 1 decimal, decimal `","`, thousands | `1234.5` | `"1.234,5"` | a European export |
-| 0 decimals | `42` | `"42"` | whole numbers stay whole |
-| any | `"42"` | **fails:** `"42" isn't a number` | text, even numeric text, needs `parse_number` first |
+| 0 decimals | `"42"` | `"42"` | numbers a database stored as text |
+| any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the export row |
 
 ### `multiply`
 
@@ -757,7 +756,7 @@ Plain text only, never a regular expression.
   fraction. The result is a whole number when the value and the factor are both whole and `decimals` isn't set,
   otherwise a decimal, rounded to `decimals` when that is set.
 - **Settings:** `factor`, `decimals` (0 to 10, optional)
-- **Fails when:** The value isn't a number. Put `parse_number` first for text.
+- **Fails when:** The value isn't a number or numeric text.
 
 ```json
 {
@@ -771,9 +770,9 @@ Plain text only, never a regular expression.
 |---|---|---|---|
 | factor 0.01, 2 decimals | `1999` | `19.99` | prices stored in cents become dollars |
 | factor 0.45359237, 3 decimals | `10` | `4.536` | pounds become kilograms |
-| factor 0.01 | `12.5` | `0.125` | a percent becomes a fraction |
+| factor 0.01 | `"12.5"` | `0.125` | a percent becomes a fraction |
 | factor 3 | `12` | `36` | whole times whole stays whole |
-| any | `"12"` | **fails:** `"12" isn't a number` | text, even numeric text, needs `parse_number` first |
+| any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the row |
 
 ### `round`
 
@@ -781,7 +780,7 @@ Plain text only, never a regular expression.
   infinity) or down (towards negative infinity). The result has the increment's decimals, so no float noise; it is a
   whole number when the increment and the result are whole.
 - **Settings:** `increment` (above zero, default 1), `mode` (`nearest`, `up` or `down`, default `nearest`)
-- **Fails when:** The value isn't a number. Put `parse_number` first for text.
+- **Fails when:** The value isn't a number or numeric text.
 
 ```json
 {
@@ -796,15 +795,15 @@ Plain text only, never a regular expression.
 | 0.25, up | `2.1` | `2.25` | bill time in quarter hours, rounding up |
 | 5, down | `7` | `5` | bands of five |
 | 1, nearest | `2.5` | `3` | halves go away from zero |
-| 0.1, nearest | `12.34` | `12.3` | to one decimal place |
-| any | `"12.34"` | **fails:** `"12.34" isn't a number` | text, even numeric text, needs `parse_number` first |
+| 0.1, nearest | `"12.34"` | `12.3` | numeric text is read as a number |
+| any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the row |
 
 ### `format_currency`
 
 - **Does:** Writes a number as money, the way a locale writes it, e.g. 1234.5 → "$1,234.50".
 - **Settings:** `currency` (a three-letter code such as `USD`), `locale` (default `en`), `precision` (default: the
   currency's own decimals)
-- **Fails when:** The value isn't a number. Put `parse_number` first for text.
+- **Fails when:** The value isn't a number or numeric text.
 
 ```json
 {
@@ -820,7 +819,7 @@ Plain text only, never a regular expression.
 | EUR, de_DE | `1234.5` | `"1.234,50 €"` | the locale puts the symbol after and swaps the separators |
 | JPY, ja_JP | `1234` | `"￥1,234"` | yen has no decimals, so none are shown |
 | USD, en_US, precision 0 | `1234.5` | `"$1,234"` | whole amounts only |
-| any | `"1234.5"` | **fails:** `"1234.5" isn't a number` | text, even numeric text, needs `parse_number` first |
+| any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the export row |
 
 It uses Laravel's `Number::currency()`, which needs PHP's `intl` extension. The space before `€` is a non-breaking
 space, as the locale writes it.
@@ -902,8 +901,11 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 ### `format_date`
 
 - **Does:** Writes a date as text, in one of six formats.
-- **Settings:** `date_format`
-- **Fails when:** The value isn't a date. Put `parse_date` (or `parse_datetime`) first for text dates.
+  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
+  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
+  when `date_formats` names `m/d/Y` or `d/m/Y`.
+- **Settings:** `date_format`, `date_formats` (optional, the same formats as `parse_date`'s)
+- **Fails when:** The value isn't a date or text it can read.
 
 ```json
 {
@@ -915,17 +917,23 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 | Before | After | Why |
 |---|---|---|
 | 2024-03-05 (a date) | `"03/05/2024"` | write dates the way the other system reads them |
-| 2024-03-05 10:15 (a date and time) | `"03/05/2024"` | only the date of a timestamp |
-| `"2024-03-05"` | **fails:** `"2024-03-05" isn't a date` | text, even database text, needs `parse_date` first |
+| `"2024-03-05 10:15:00"` (database text) | `"03/05/2024"` | dates straight from the database |
+| `"05/03/2024"`, with `date_formats` `["d/m/Y"]` | `"03/05/2024"` | a UK date rewritten for a US system |
+| `"05/03/2024"` | **fails:** `"05/03/2024" isn't a date` | an order that isn't listed is never guessed |
+| `"soon"` | **fails:** `"soon" isn't a date` | text that is not a date stops the export row |
 
 ### `add_days`
 
 - **Does:** Moves a date by a number of days: a fixed `days` (negative goes back), or the whole number in another
-  column when `source_key` is set. Keeps any time of day. A blank offset column leaves the date as it was. Put
-  `parse_date` (or `parse_datetime`) first for text dates.
-- **Settings:** `days` (-36500 to 36500) or `source_key`, exactly one of them
-- **Fails when:** The value isn't a date, or the `source_key` column isn't a whole number: a whole number, a decimal
-  with nothing after the point (`30.0`) or whole number text (`"30"`).
+  column when `source_key` is set. Keeps any time of day. A blank offset column leaves the value as it was.
+  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
+  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
+  when `date_formats` names `m/d/Y` or `d/m/Y`.
+  A date gives a date back, and text gives text back in the format it was read in.
+- **Settings:** `days` (-36500 to 36500) or `source_key`, exactly one of them; `date_formats` (optional, the same
+  formats as `parse_date`'s)
+- **Fails when:** The value isn't a date or text it can read, or the `source_key` column isn't a whole number: a whole
+  number, a decimal with nothing after the point (`30.0`) or whole number text (`"30"`).
 
 ```json
 {
@@ -937,11 +945,12 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 | Settings | Before | After | Why |
 |---|---|---|---|
 | days 3 | 2024-02-27 (a date) | 2024-03-01 | a fixed lead time |
-| days -1 | 2024-03-01 | 2024-02-29 | the day before |
-| source_key `Terms` | 2024-03-05 (the row's `Terms` is `30` or `"30"`) | 2024-04-04 | a due date from an invoice date and its terms |
-| source_key `Terms` | 2024-03-05 (the row's `Terms` is blank) | 2024-03-05 | no terms, so the date is left as it was |
-| source_key `Terms` | 2024-03-05 (the row's `Terms` is `"30 days"`) | **fails:** `"30 days" isn't a number` | an offset that isn't a whole number stops the row |
-| days 1 | `"2024-03-05"` | **fails:** `"2024-03-05" isn't a date` | text needs `parse_date` first |
+| days -1 | `"2024-03-01"` | `"2024-02-29"` | the day before, as text in the same format |
+| days 30, `date_formats` `["m/d/Y"]` | `"03/05/2024"` | `"04/04/2024"` | a US date moves and stays a US date |
+| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `30` or `"30"`) | `"2024-04-04"` | a due date from an invoice date and its terms |
+| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is blank) | `"2024-03-05"` | no terms, so the date is left as it was |
+| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `"30 days"`) | **fails:** `"30 days" isn't a number` | an offset that isn't a whole number stops the row |
+| days 1 | `"05/03/2024"` | **fails:** `"05/03/2024" isn't a date` | an order that isn't listed is never guessed |
 
 `checkSources()` reports the `source_key` column as missing when it isn't in the file.
 
@@ -968,9 +977,13 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
 ### `format_datetime`
 
-- **Does:** Writes a date and time as text, in one of five formats.
-- **Settings:** `datetime_format`
-- **Fails when:** The value isn't a date and time. Put `parse_datetime` (or `parse_date`) first for text dates.
+- **Does:** Writes a date and time as text, in one of five formats. A date with no time is written at midnight.
+  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
+  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
+  when `date_formats` names `m/d/Y` or `d/m/Y`.
+- **Settings:** `datetime_format`, `date_formats` (optional, the same formats as `parse_date`'s)
+- **Fails when:** The value isn't a date or text it can read. Put `parse_datetime` first for text with a time in
+  another order, such as `03/05/2024 2:30 PM`.
 
 ```json
 {
@@ -982,7 +995,8 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 | Before | After | Why |
 |---|---|---|
 | 2024-03-05 14:30 (a date and time) | `"03/05/2024 2:30 PM"` | write timestamps the way the other system reads them |
-| `"2024-03-05 14:30:00"` | **fails:** `"2024-03-05 14:30:00" isn't a date and time` | text, even database text, needs `parse_datetime` first |
+| `"2024-03-05 14:30:00"` (database text) | `"03/05/2024 2:30 PM"` | timestamps straight from the database |
+| `"soon"` | **fails:** `"soon" isn't a date and time` | text that is not a date and time stops the export row |
 
 Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
@@ -1011,9 +1025,12 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
 ### `format_time`
 
-- **Does:** Writes the time of a date as text, in one of four formats.
+- **Does:** Writes the time of a date as text, in one of four formats. Text is read when it is a time on its own
+  (`H:i` or `H:i:s`) or a date and time in an unambiguous format (`Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO
+  8601 with an offset).
 - **Settings:** `time_format`
-- **Fails when:** The value isn't a date or time. Put `parse_time` first for text times.
+- **Fails when:** The value isn't a date or text it can read. Put `parse_time` first for other times, such as
+  `2:30 PM`.
 
 ```json
 {
@@ -1026,7 +1043,8 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 |---|---|---|
 | 14:30:00 (from `parse_time`) | `"2:30 PM"` | write times with AM/PM |
 | 2024-03-05 09:45 (a date and time) | `"9:45 AM"` | only the time of a full timestamp |
-| `"14:30:05"` | **fails:** `"14:30:05" isn't a time` | text, even database text, needs `parse_time` first |
+| `"14:30:05"` (database text) | `"2:30 PM"` | times straight from the database |
+| `"25:99"` | **fails:** `"25:99" isn't a time` | text that is not a time stops the export row |
 
 Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
@@ -1100,7 +1118,7 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
 - **Does:** Passes a number through unchanged.
 - **Settings:** `min`, `max` (at least one)
-- **Fails when:** The value isn't a number, or it's below `min` or above `max`. Put `parse_number` first for text.
+- **Fails when:** The value isn't a number or numeric text, or it's below `min` or above `max`.
 
 ```json
 {
@@ -1112,19 +1130,21 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
 | Settings | Before | After | Why |
 |---|---|---|---|
-| 1 to 99 | `12` | `12` | a quantity in range is kept as it was |
+| 1 to 99 | `"12"` | `"12"` | a quantity in range is kept as it was |
 | 1 to 99 | `0` | **fails:** `"0" must be at least 1` | an order line can't be for nothing |
 | max 2.5 | `3` | **fails:** `"3" must be at most 2.5` | a weight over the limit stops the row |
-| any | `"12"` | **fails:** `"12" isn't a number` | text, even numeric text, needs `parse_number` first |
+| any | `"lots"` | **fails:** `"lots" isn't a number` | text where a number should be stops the row |
 | any | blank | blank (put `require` first to reject blanks) | an empty optional column passes |
 
 ### `date_between`
 
 - **Does:** Passes a date through unchanged, comparing dates only. Each bound is a `Y-m-d` date, or `today` with an
-  optional offset in days (`today+30`, `today-7`), taken in the app's timezone when the row is mapped. Put
-  `parse_date` (or `parse_datetime`) first for text dates.
-- **Settings:** `not_before`, `not_after` (at least one)
-- **Fails when:** The value isn't a date, or it's before `not_before` or after `not_after`.
+  optional offset in days (`today+30`, `today-7`), taken in the app's timezone when the row is mapped.
+  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
+  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
+  when `date_formats` names `m/d/Y` or `d/m/Y`.
+- **Settings:** `not_before`, `not_after` (at least one); `date_formats` (optional, the same formats as `parse_date`'s)
+- **Fails when:** The value isn't a date or text it can read, or it's before `not_before` or after `not_after`.
 
 ```json
 {
@@ -1136,10 +1156,11 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
 | Settings (today is 2024-03-05) | Before | After | Why |
 |---|---|---|---|
-| today to today+90 | 2024-04-01 (a date) | 2024-04-01 | a delivery date in the next 90 days is kept |
+| today to today+90 | `"2024-04-01"` | `"2024-04-01"` | a delivery date in the next 90 days is kept |
 | not before today | 2024-03-04 (a date) | **fails:** `"2024-03-04" must be on or after 2024-03-05` | a delivery can't be booked in the past |
-| not after 2024-12-31 | 2025-01-02 09:00 (a date and time) | **fails:** `"2025-01-02" must be on or before 2024-12-31` | only the date counts, not the time |
-| any | `"2024-03-05"` | **fails:** `"2024-03-05" isn't a date` | text needs `parse_date` first |
+| not after 2024-12-31 | `"2025-01-02 09:00:00"` | **fails:** `"2025-01-02" must be on or before 2024-12-31` | only the date counts, not the time |
+| not after today, `date_formats` `["d/m/Y"]` | `"05/03/2024"` | `"05/03/2024"` | a UK date, read in the format listed |
+| any | `"03/05/2024"` | **fails:** `"03/05/2024" isn't a date` | an order that isn't listed is never guessed |
 
 
 ## Writing your own step

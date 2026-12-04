@@ -15,8 +15,7 @@ use InvalidArgumentException;
 
 /**
  * Rounds a number to a multiple of increment: to the nearest (halves away from zero), up (towards positive infinity)
- * or down (towards negative infinity), e.g. 2.1 → 2.25 rounding up to quarters. Takes a number only, so put
- * parse_number first for text. The
+ * or down (towards negative infinity), e.g. 2.1 → 2.25 rounding up to quarters. Reads numbers and numeric text. The
  * result is an int when the increment and the result are whole, otherwise a float with the increment's decimals.
  */
 final readonly class RoundStep implements Step
@@ -68,11 +67,11 @@ final readonly class RoundStep implements Step
 
         $cell = $value->cell;
 
-        if (!is_int($cell) && !is_float($cell)) {
+        if (!is_int($cell) && !is_float($cell) && (!is_string($cell) || !is_numeric($cell))) {
             throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $cell);
         }
 
-        $steps = round($cell / $this->increment, 9);
+        $steps = round((is_string($cell) ? 0 + $cell : $cell) / $this->increment, 9);
         $steps = match ($this->mode) {
             'up'    => ceil($steps),
             'down'  => floor($steps),

@@ -12,7 +12,7 @@ use Dashworthy\Loom\Support\Settings;
 
 /**
  * Number × factor, for unit changes: cents to dollars (0.01), pounds to kilograms (0.45359237), a percent to a
- * fraction (0.01). Takes a number only, so put parse_number first for text. The result is an int when the value and the factor are both whole
+ * fraction (0.01). Reads numbers and numeric text. The result is an int when the value and the factor are both whole
  * and decimals isn't set, otherwise a float, rounded to decimals when that is set.
  */
 final readonly class MultiplyStep implements Step
@@ -55,11 +55,11 @@ final readonly class MultiplyStep implements Step
 
         $cell = $value->cell;
 
-        if (!is_int($cell) && !is_float($cell)) {
+        if (!is_int($cell) && !is_float($cell) && (!is_string($cell) || !is_numeric($cell))) {
             throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $cell);
         }
 
-        $product = $cell * $this->factor;
+        $product = (is_string($cell) ? 0 + $cell : $cell) * $this->factor;
 
         return new Value($this->decimals === null ? $product : round($product, $this->decimals));
     }

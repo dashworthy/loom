@@ -46,7 +46,7 @@ function everyStepJson(): array
             'flow'                    => [
                 ['step' => 'map', 'pairs' => [['from' => 'today', 'to' => '01/02/2024']]],
                 ['step' => 'parse_date', 'date_formats' => ['m/d/Y']],
-                ['step' => 'format_date', 'date_format' => 'Y-m-d'],
+                ['step' => 'format_date', 'date_format' => 'Y-m-d', 'date_formats' => null],
                 ['step' => 'one_of', 'values' => ['2024-01-02'], 'ignore_case' => false],
             ],
             'drop_text_next_to_blank' => false,

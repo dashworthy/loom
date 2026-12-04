@@ -2,6 +2,7 @@
 
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Enums\DateTimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\FormatDateTimeStep;
@@ -12,12 +13,21 @@ it('formats a date and time cell', function() {
         ->toBe('03/05/2024 2:30 PM');
 });
 
-it('fails anything but a date and time, text included', function(mixed $cell, string $message) {
+it('re-formats text it can read', function(string $text, array $formats, string $formatted) {
+    expect(new FormatDateTimeStep(DateTimeFormat::MonthDayYear12Hour, $formats)->apply(new Value($text), new Row([]))->cell)->toBe($formatted);
+})->with([
+    'database text'   => ['2024-03-05 14:30:00', [], '03/05/2024 2:30 PM'],
+    'ISO'             => ['2024-03-05T14:30:00', [], '03/05/2024 2:30 PM'],
+    'a date only'     => ['2024-03-05', [], '03/05/2024 12:00 AM'],
+    'a listed format' => ['05/03/2024', [DateFormat::DayMonthYear], '03/05/2024 12:00 AM'],
+]);
+
+it('fails anything it cannot read as a date and time', function(mixed $cell, string $message) {
     expect(fn() => new FormatDateTimeStep(DateTimeFormat::Database)->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
 })->with([
-    'a word'          => ['soon', '"soon" isn\'t a date and time'],
-    'database text'   => ['2024-03-05 14:30:00', '"2024-03-05 14:30:00" isn\'t a date and time'],
-    'a number'        => [45356.5, '"45356.5" isn\'t a date and time'],
+    'a word'            => ['soon', '"soon" isn\'t a date and time'],
+    'an unlisted order' => ['03/05/2024 14:30', '"03/05/2024 14:30" isn\'t a date and time'],
+    'a number'          => [45356.5, '"45356.5" isn\'t a date and time'],
 ]);
 
 it('passes a blank value through', function() {
@@ -26,7 +36,8 @@ it('passes a blank value through', function() {
 
 it('round-trips its settings', function() {
     expect(FormatDateTimeStep::type())->toBe('format_datetime')
-        ->and(FormatDateTimeStep::fromSettings(['datetime_format' => 'd/m/Y H:i'])->settings())->toBe(['datetime_format' => 'd/m/Y H:i']);
+        ->and(FormatDateTimeStep::fromSettings(['datetime_format' => 'd/m/Y H:i'])->settings())->toBe(['datetime_format' => 'd/m/Y H:i', 'date_formats' => null])
+        ->and(FormatDateTimeStep::fromSettings(['datetime_format' => 'd/m/Y H:i', 'date_formats' => ['m/d/Y']])->settings())->toBe(['datetime_format' => 'd/m/Y H:i', 'date_formats' => ['m/d/Y']]);
 });
 
 it('rejects a missing or unknown format', function(array $settings) {

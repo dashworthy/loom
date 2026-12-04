@@ -9,9 +9,7 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
-use Dashworthy\Loom\Support\Settings;
 use DateTimeImmutable;
-use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 /**
@@ -40,26 +38,17 @@ final readonly class ParseDateStep implements Step
 
     public static function rules(): array
     {
-        return [
-            'date_formats'   => ['required', 'array', 'list', 'min:1', 'max:' . count(DateFormat::cases())],
-            'date_formats.*' => ['required', 'distinct', Rule::enum(DateFormat::class)],
-        ];
+        return DateFormat::listRules();
     }
 
     public static function fromSettings(array $settings): static
     {
-        return new self(
-            formats: array_map(
-                fn(mixed $format): DateFormat => (is_string($format) ? DateFormat::tryFrom($format) : null)
-                    ?? throw new InvalidArgumentException(sprintf('Unknown date format "%s"', is_scalar($format) ? (string)$format : get_debug_type($format))),
-                Settings::list($settings, 'date_formats'),
-            ),
-        );
+        return new self(formats: DateFormat::listFromSettings($settings));
     }
 
     public function settings(): array
     {
-        return ['date_formats' => array_map(fn(DateFormat $format): string => $format->value, $this->formats)];
+        return ['date_formats' => DateFormat::listToSettings($this->formats)];
     }
 
     public function apply(Value $value, Row $row): Value

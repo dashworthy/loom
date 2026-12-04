@@ -10,9 +10,6 @@ All notable changes to `loom` will be documented in this file.
   `{"step": "keep_digits"}` becomes `{"step": "keep", "kind": "digits"}`.
 - `parse_date` takes a list of formats: the `date_format` setting is replaced by `date_formats`, tried in the order
   listed. Stored `"date_format": "m/d/Y"` becomes `"date_formats": ["m/d/Y"]`. There is no fallback for the old key.
-- Text becomes a type only in a `parse_*` step. `format_number` and `format_currency` take a number only, and fail on
-  numeric text such as `"12.50"`; `format_date` takes a date only, and fails on `Y-m-d` or `Y-m-d H:i:s` text. Put
-  `parse_number`, `parse_date` or `parse_datetime` first for text, such as a database's.
 - Loom no longer knows a spreadsheet's time-of-day convention (a date on 1899-12-30 or 1904-01-01). `parse_time`
   gives the time on today's date instead of on 1899-12-30, so put `format_time` after it to write the time as text;
   a date and time passes through `parse_time` unchanged. Every date joins as `Y-m-d`, so a date on 1899-12-30 no
@@ -20,14 +17,21 @@ All notable changes to `loom` will be documented in this file.
 
 ### Added
 
-- `between`: fails a number below `min` or above `max` (`too_small`, `too_large`). Takes a number only.
-- `multiply`: multiplies a number by `factor`, optionally rounding to `decimals`. Takes a number only.
-- `round`: rounds a number to a multiple of `increment`, to the nearest, up or down. Takes a number only.
+- `between`: fails a number below `min` or above `max` (`too_small`, `too_large`). Reads numbers and numeric text.
+- `multiply`: multiplies a number by `factor`, optionally rounding to `decimals`. Reads numbers and numeric text, and
+  gives a number.
+- `round`: rounds a number to a multiple of `increment`, to the nearest, up or down. Reads numbers and numeric text,
+  and gives a number.
 - `format_time` and `format_datetime`: the export counterparts of `parse_time` and `parse_datetime` (`not_a_time`,
-  `not_a_datetime`). Take a date only.
+  `not_a_datetime`).
 - `date_between`: fails a date before `not_before` or after `not_after`, each a Y-m-d date or `today±N` (`too_early`,
-  `too_late`). Takes a date only.
-- `add_days`: moves a date by a fixed number of days or by another column's whole number. Takes a date only.
+  `too_late`).
+- `add_days`: moves a date by a fixed number of days or by another column's whole number. Text comes back as text in
+  the format it was read in.
+- The date steps (`add_days`, `date_between`, `format_date`, `format_datetime`, `format_time`) share one reader: a
+  date, or text in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, ISO 8601 with an
+  offset; `H:i` and `H:i:s` for `format_time`). All but `format_time` take an optional `date_formats` list, tried in
+  order after those, for text such as `03/05/2024`. Nothing is guessed.
 - `blank_if`: turns placeholder values such as N/A or 0000-00-00 into blank.
 - `not_in`: fails a value that is one of a list (`not_allowed`), the counterpart of `one_of`.
 - `require_if`: fails a blank value when another column is filled in, or is one of a list (`required_if`).

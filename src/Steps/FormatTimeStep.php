@@ -9,11 +9,11 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\TimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
-use DateTimeImmutable;
+use Dashworthy\Loom\Support\DateReader;
 
 /**
- * Time of day → text, for exports. Writes the time of any date cell. Takes a date or time only, so put parse_time
- * first for text.
+ * Time of day → text, for exports. Writes the time of a date, or of text in an unambiguous format: H:i or H:i:s on its
+ * own, Y-m-d H:i:s or ISO 8601. Put parse_time first for other times, such as 2:30 PM.
  */
 final readonly class FormatTimeStep implements Step
 {
@@ -45,12 +45,12 @@ final readonly class FormatTimeStep implements Step
             return $value;
         }
 
-        $time = $value->cell;
+        $read = DateReader::read($value, times: true);
 
-        if (!$time instanceof DateTimeImmutable) {
+        if ($read === null) {
             throw new StepFailed(messageKey: 'loom::errors.not_a_time', parameters: ['input' => $value->asText()], input: $value->cell);
         }
 
-        return new Value($this->format->format($time));
+        return new Value($this->format->format($read['date']));
     }
 }

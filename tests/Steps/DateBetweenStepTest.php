@@ -3,6 +3,7 @@
 use Carbon\CarbonImmutable;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\DateBetweenStep;
 use Illuminate\Support\Facades\Validator;
@@ -22,7 +23,15 @@ it('passes a date within the bounds through unchanged', function(mixed $cell) {
     'a date and time'      => [new DateTimeImmutable('2024-03-05 18:00:00')],
     'on the first day'     => [new DateTimeImmutable('2024-01-01')],
     'late on the last day' => [new DateTimeImmutable('2024-04-04 23:59:59')],
+    'date text'            => ['2024-01-01'],
+    'database text'        => ['2024-04-04 23:59:59'],
 ]);
+
+it('reads text in its own formats, in order', function() {
+    expect(new DateBetweenStep(notAfter: 'today', formats: [DateFormat::DayMonthYear])->apply(new Value('05/03/2024'), new Row([]))->cell)->toBe('05/03/2024')
+        ->and(fn() => new DateBetweenStep(notAfter: 'today', formats: [DateFormat::MonthDayYear])->apply(new Value('03/06/2024'), new Row([])))
+        ->toThrow(StepFailed::class, '"03/06/2024" must be on or before 2024-03-05');
+});
 
 it('fails a date before not_before', function() {
     dateBetween(new DateTimeImmutable('2024-02-26'), notBefore: 'today-7');
@@ -47,8 +56,6 @@ it('fails something that is not a date', function(mixed $cell) {
     expect(fn() => dateBetween($cell, notBefore: '2024-01-01'))->toThrow(StepFailed::class, 'isn\'t a date');
 })->with([
     'a word'        => ['soon'],
-    'date text'     => ['2024-03-05'],
-    'database text' => ['2024-03-05 10:00:00'],
     'another order' => ['03/05/2024'],
     'a number'      => [45000],
 ]);
@@ -59,8 +66,8 @@ it('lets blank through', function() {
 
 it('round-trips its settings', function() {
     expect(DateBetweenStep::type())->toBe('date_between')
-        ->and(DateBetweenStep::fromSettings(['not_before' => '2024-01-01', 'not_after' => 'today+30'])->settings())->toBe(['not_before' => '2024-01-01', 'not_after' => 'today+30'])
-        ->and(DateBetweenStep::fromSettings(['not_after' => 'today'])->settings())->toBe(['not_before' => null, 'not_after' => 'today']);
+        ->and(DateBetweenStep::fromSettings(['not_before' => '2024-01-01', 'not_after' => 'today+30'])->settings())->toBe(['not_before' => '2024-01-01', 'not_after' => 'today+30', 'date_formats' => null])
+        ->and(DateBetweenStep::fromSettings(['not_after' => 'today', 'date_formats' => ['m/d/Y']])->settings())->toBe(['not_before' => null, 'not_after' => 'today', 'date_formats' => ['m/d/Y']]);
 });
 
 it('accepts a Y-m-d date or today with an offset, and needs at least one bound', function() {

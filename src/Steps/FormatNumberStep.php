@@ -12,8 +12,7 @@ use Dashworthy\Loom\Support\Settings;
 use Illuminate\Validation\Rule;
 
 /**
- * Number → text with a fixed number of decimals, e.g. 1234.5 → "1,234.50", for exports. Takes a number only, so put
- * parse_number first for text, such as the decimal text a database gives.
+ * Number → text with a fixed number of decimals, e.g. 1234.5 → "1,234.50", for exports.
  */
 final readonly class FormatNumberStep implements Step
 {
@@ -55,12 +54,12 @@ final readonly class FormatNumberStep implements Step
 
         $cell = $value->cell;
 
-        if (!is_int($cell) && !is_float($cell)) {
+        if (!is_int($cell) && !is_float($cell) && (!is_string($cell) || !is_numeric($cell))) {
             throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $cell);
         }
 
         $separator = $this->thousands ? ($this->decimal === '.' ? ',' : '.') : '';
 
-        return new Value(number_format($cell, $this->decimals, $this->decimal, $separator));
+        return new Value(number_format((float)$cell, $this->decimals, $this->decimal, $separator));
     }
 }

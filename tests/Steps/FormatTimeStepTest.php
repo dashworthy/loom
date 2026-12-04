@@ -18,11 +18,19 @@ it('formats the time of a date and time cell', function() {
         ->toBe('09:45');
 });
 
-it('fails anything but a date or time, database text included', function(mixed $cell, string $message) {
+it('re-formats text it can read', function(string $text, string $formatted) {
+    expect(new FormatTimeStep(TimeFormat::TwelveHourSeconds)->apply(new Value($text), new Row([]))->cell)->toBe($formatted);
+})->with([
+    'with seconds'       => ['14:30:05', '2:30:05 PM'],
+    'without seconds'    => ['08:15', '8:15:00 AM'],
+    'database date-time' => ['2024-03-05 09:45:10', '9:45:10 AM'],
+]);
+
+it('fails anything it cannot read as a time', function(mixed $cell, string $message) {
     expect(fn() => new FormatTimeStep(TimeFormat::TwentyFourHour)->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
 })->with([
     'an impossible time' => ['25:99', '"25:99" isn\'t a time'],
-    'database time'      => ['14:30:05', '"14:30:05" isn\'t a time'],
+    'AM/PM'              => ['2:30 PM', '"2:30 PM" isn\'t a time'],
     'a number'           => [0.5, '"0.5" isn\'t a time'],
 ]);
 
