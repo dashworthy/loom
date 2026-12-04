@@ -30,3 +30,6 @@ psalm.xml
 testbench.yaml
 /docs
 /coverage
+
+# Agent worktrees
+/.claude/worktrees
