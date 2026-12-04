@@ -1,9 +1,10 @@
-![Loom — Weave messy spreadsheet rows into clean, typed values.](art/banner.svg)
+![Loom — Mappings as data: any row in, clean, typed values out.](art/banner.svg)
 
 # Loom
 
-A Laravel package that turns one source row into target values through a **pattern**. The same engine serves imports
-(a vendor's spreadsheet row → our fields) and exports (a grid row → someone else's layout).
+A Laravel package that turns one source row into target values through a **pattern**: a mapping stored as data, not code.
+The same engine serves imports (a vendor's spreadsheet or CSV row → our fields), exports (a grid row → someone else's
+layout), and any other row-to-row mapping, such as API payloads or rows from another database.
 
 It knows nothing about the app's models, importers or grids. It takes plain PHP values in and gives plain PHP values
 and errors back.

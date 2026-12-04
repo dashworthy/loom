@@ -1,6 +1,6 @@
 {
     "name": "dashworthy/loom",
-    "description": "Column mapping engine for Laravel: recipes of pieces and steps that turn source rows into target columns, for imports and exports alike.",
+    "description": "Row mapping engine for Laravel: stored patterns of pieces and steps that turn any source row into clean, typed target values.",
     "keywords": [
         "dashworthy",
         "laravel",
