@@ -58,8 +58,8 @@ final readonly class AddDaysStep implements Step
     public static function fromSettings(array $settings): static
     {
         return new self(
-            days: ($settings['days'] ?? null) === null ? null : Settings::int($settings, 'days'),
-            sourceKey: ($settings['source_key'] ?? null) === null ? null : Settings::string($settings, 'source_key'),
+            days: Settings::optionalInt($settings, 'days'),
+            sourceKey: Settings::optionalString($settings, 'source_key'),
             formats: DateFormat::listFromSettings($settings),
         );
     }

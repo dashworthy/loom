@@ -8,6 +8,7 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Rules\NotBefore;
 use Dashworthy\Loom\Support\Settings;
 use InvalidArgumentException;
 
@@ -18,12 +19,16 @@ use InvalidArgumentException;
 final readonly class BetweenStep implements Step
 {
     /**
-     * @throws InvalidArgumentException when neither bound is set
+     * @throws InvalidArgumentException when neither bound is set, or min is above max
      */
     public function __construct(public int|float|null $min = null, public int|float|null $max = null)
     {
         if ($min === null && $max === null) {
             throw new InvalidArgumentException('A between step needs a min, a max or both');
+        }
+
+        if ($min !== null && $max !== null && $min > $max) {
+            throw new InvalidArgumentException('A between step\'s min must not be above its max');
         }
     }
 
@@ -36,7 +41,7 @@ final readonly class BetweenStep implements Step
     {
         return [
             'min' => ['nullable', 'numeric', 'required_without:max'],
-            'max' => ['nullable', 'numeric', 'required_without:min'],
+            'max' => ['nullable', 'numeric', 'required_without:min', new NotBefore('min', fn(mixed $min, mixed $max): ?bool => is_numeric($min) && is_numeric($max) ? $min <= $max : null)],
         ];
     }
 

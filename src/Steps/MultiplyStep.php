@@ -34,11 +34,9 @@ final readonly class MultiplyStep implements Step
 
     public static function fromSettings(array $settings): static
     {
-        $decimals = $settings['decimals'] ?? null;
-
         return new self(
             factor: Settings::number($settings, 'factor'),
-            decimals: $decimals === null ? null : Settings::int($settings, 'decimals'),
+            decimals: Settings::optionalInt($settings, 'decimals'),
         );
     }
 

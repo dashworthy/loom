@@ -309,6 +309,9 @@ The rules check the pattern's own shape:
 - **Text:** empty or overlong text, source keys and labels. A lone space is a valid separator.
 - **Settings:** each one's own `rules()`, such as a valid `date_formats` list, or a map with no repeated from-value.
 
+Whatever the rules accept, `Pattern::fromArray()` builds. A setting left out, `null` or `""` is not set, as Laravel's
+rules treat it, and a whole number may be written as `30`, `30.0` or `"30"`, as the `integer` rule reads it.
+
 What your app allows, you add as values, and the builder turns them into rules:
 
 | Method | Adds |
@@ -801,7 +804,7 @@ Plain text only, never a regular expression.
 - **Does:** Rounds a number to a multiple of `increment`: to the nearest (halves away from zero), up (towards positive
   infinity) or down (towards negative infinity). The result has the increment's decimals, so no float noise; it is a
   whole number when the increment and the result are whole.
-- **Settings:** `increment` (above zero, default 1), `mode` (`nearest`, `up` or `down`, default `nearest`)
+- **Settings:** `increment` (at least 0.0000000001, default 1), `mode` (`nearest`, `up` or `down`, default `nearest`)
 - **Fails when:** The value isn't a number or numeric text.
 
 ```json
@@ -1133,7 +1136,7 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 ### `between`
 
 - **Does:** Passes a number through unchanged.
-- **Settings:** `min`, `max` (at least one)
+- **Settings:** `min`, `max` (at least one; `max` not below `min`)
 - **Fails when:** The value isn't a number or numeric text, or it's below `min` or above `max`.
 
 ```json
@@ -1157,7 +1160,8 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 - **Does:** Passes a date through unchanged, comparing dates only. Each bound is a `Y-m-d` date, or `today` with an
   optional offset in days (`today+30`, `today-7`), taken in the app's timezone when the row is mapped.
   Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
-- **Settings:** `not_before`, `not_after` (at least one); `date_formats` (optional, the same formats as `parse_date`'s)
+- **Settings:** `not_before`, `not_after` (at least one, each a real date or `today±N`; `not_after` not before
+  `not_before` when both are dates or both are `today±N`); `date_formats` (optional, the same formats as `parse_date`'s)
 - **Fails when:** The value isn't a date or text it can read, or it's before `not_before` or after `not_after`.
 
 ```json

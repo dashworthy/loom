@@ -3,6 +3,7 @@
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
+use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
 
@@ -214,3 +215,41 @@ it('passes rules a step writes as one string through as they are', function() {
     expect(patternErrors([jsonField(flow: [['step' => 'piped', 'times' => 0]])]))->toBe(['fields.0.flow.0.times'])
         ->and(patternErrors([jsonField(flow: [['step' => 'piped', 'times' => 2]])]))->toBe([]);
 });
+
+it('builds every step it accepts', function(array $step) {
+    $fields = [jsonField(flow: [$step])];
+
+    expect(patternErrors($fields))->toBe([])
+        ->and(Pattern::fromArray(['fields' => $fields]))->toBeInstanceOf(Pattern::class);
+})->with([
+    'a whole float'                   => [['step' => 'add_days', 'days' => 30.0]],
+    'a whole float for decimals'      => [['step' => 'multiply', 'factor' => 2, 'decimals' => 2.0]],
+    'an empty source_key beside days' => [['step' => 'add_days', 'days' => 5, 'source_key' => '']],
+    'an empty min'                    => [['step' => 'between', 'min' => '', 'max' => 5]],
+    'empty date_formats'              => [['step' => 'format_date', 'date_format' => 'm/d/Y', 'date_formats' => '']],
+    'empty require_if values'         => [['step' => 'require_if', 'source_key' => 'Type', 'values' => '']],
+    'an empty increment'              => [['step' => 'round', 'increment' => '']],
+    'an empty mode'                   => [['step' => 'round', 'mode' => '']],
+    'empty decimals'                  => [['step' => 'multiply', 'factor' => 2, 'decimals' => '']],
+    'an empty precision'              => [['step' => 'format_currency', 'currency' => 'USD', 'precision' => '']],
+    'an empty locale'                 => [['step' => 'format_currency', 'currency' => 'USD', 'locale' => '']],
+    'an empty kind and min'           => [['step' => 'matches', 'kind' => '', 'min' => '', 'max' => 5]],
+    'an empty pad character'          => [['step' => 'pad', 'length' => 5, 'with' => '']],
+    'an empty bound'                  => [['step' => 'date_between', 'not_before' => '', 'not_after' => 'today']],
+    'one_of values as an object'      => [['step' => 'one_of', 'values' => ['a' => 'A', 'b' => 'B']]],
+]);
+
+it('rejects step settings it could not build', function(array $step, string $error) {
+    expect(patternErrors([jsonField(flow: [$step])]))->toBe([$error]);
+})->with([
+    'a day February 2025 lacks'        => [['step' => 'date_between', 'not_after' => '2025-02-29'], 'fields.0.flow.0.not_after'],
+    'February 30'                      => [['step' => 'date_between', 'not_after' => '2024-02-30'], 'fields.0.flow.0.not_after'],
+    'April 31'                         => [['step' => 'date_between', 'not_before' => '2025-04-31'], 'fields.0.flow.0.not_before'],
+    'a trailing line break'            => [['step' => 'date_between', 'not_after' => "2024-03-05\n"], 'fields.0.flow.0.not_after'],
+    'today with a trailing line break' => [['step' => 'date_between', 'not_after' => "today\n"], 'fields.0.flow.0.not_after'],
+    'not_before after not_after'       => [['step' => 'date_between', 'not_before' => '2024-12-31', 'not_after' => '2024-01-01'], 'fields.0.flow.0.not_after'],
+    'today+5 after today'              => [['step' => 'date_between', 'not_before' => 'today+5', 'not_after' => 'today'], 'fields.0.flow.0.not_after'],
+    'min above max'                    => [['step' => 'between', 'min' => 5, 'max' => 1], 'fields.0.flow.0.max'],
+    'an increment that underflows'     => [['step' => 'round', 'increment' => '1e-400'], 'fields.0.flow.0.increment'],
+    'an increment below 1e-10'         => [['step' => 'round', 'increment' => 0.00000000001], 'fields.0.flow.0.increment'],
+]);

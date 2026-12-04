@@ -40,7 +40,7 @@ final readonly class RequireIfStep implements Step
     {
         return new self(
             sourceKey: Settings::string($settings, 'source_key'),
-            values: ($settings['values'] ?? null) === null ? null : ValueList::fromSettings($settings),
+            values: Settings::has($settings, 'values') ? ValueList::fromSettings($settings) : null,
         );
     }
 

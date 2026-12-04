@@ -56,7 +56,7 @@ enum DateFormat: string
      */
     public static function listFromSettings(array $settings): array
     {
-        if (($settings['date_formats'] ?? null) === null) {
+        if (!Settings::has($settings, 'date_formats')) {
             return [];
         }
 

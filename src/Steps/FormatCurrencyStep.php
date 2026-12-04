@@ -37,12 +37,10 @@ final readonly class FormatCurrencyStep implements Step
 
     public static function fromSettings(array $settings): static
     {
-        $precision = $settings['precision'] ?? null;
-
         return new self(
             currency: Settings::string($settings, 'currency'),
             locale: Settings::string($settings, 'locale', 'en'),
-            precision: $precision === null ? null : Settings::int($settings, 'precision'),
+            precision: Settings::optionalInt($settings, 'precision'),
         );
     }
 

@@ -23,12 +23,17 @@ final readonly class RoundStep implements Step
     public const array MODES = ['nearest', 'up', 'down'];
 
     /**
-     * @throws InvalidArgumentException when the increment isn't above zero or the mode is unknown
+     * The smallest increment: below it, the increment's decimals can't be counted exactly.
+     */
+    public const float MIN_INCREMENT = 0.0000000001;
+
+    /**
+     * @throws InvalidArgumentException when the increment is below MIN_INCREMENT or the mode is unknown
      */
     public function __construct(public int|float $increment = 1, public string $mode = 'nearest')
     {
-        if ($increment <= 0) {
-            throw new InvalidArgumentException('A round step needs an increment above zero');
+        if ($increment < self::MIN_INCREMENT) {
+            throw new InvalidArgumentException('A round step needs an increment of at least 0.0000000001');
         }
 
         if (!in_array($mode, self::MODES, true)) {
@@ -44,7 +49,7 @@ final readonly class RoundStep implements Step
     public static function rules(): array
     {
         return [
-            'increment' => ['sometimes', 'numeric', 'gt:0'],
+            'increment' => ['sometimes', 'numeric', 'min:0.0000000001'],
             'mode'      => ['sometimes', 'string', Rule::in(self::MODES)],
         ];
     }

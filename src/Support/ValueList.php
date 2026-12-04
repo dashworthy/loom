@@ -41,7 +41,7 @@ final class ValueList
      */
     public static function rules(string $key = 'values', bool $nullable = false, bool $distinct = true): array
     {
-        $list = [...($nullable ? ['sometimes', 'nullable'] : ['required']), 'array', 'list', 'min:1', 'max:' . Limits::get('max_map_pairs')];
+        $list = [...($nullable ? ['sometimes', 'nullable'] : ['required']), 'array', 'min:1', 'max:' . Limits::get('max_map_pairs')];
 
         return [
             $key        => $distinct ? [...$list, self::distinct()] : $list,

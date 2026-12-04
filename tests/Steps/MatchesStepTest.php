@@ -50,8 +50,9 @@ it('round-trips its settings', function() {
         ->and(MatchesStep::fromSettings(['min' => 2])->settings())->toBe(['kind' => null, 'min' => 2, 'max' => null]);
 });
 
-it('refuses a min or max that is not a whole number', function() {
-    expect(fn() => MatchesStep::fromSettings(['min' => '5']))->toThrow(InvalidArgumentException::class, '"min" must be a whole number')
+it('reads whole number text, as the integer rule does, and refuses a min or max that is not a whole number', function() {
+    expect(MatchesStep::fromSettings(['min' => '5'])->min)->toBe(5)
+        ->and(fn() => MatchesStep::fromSettings(['min' => 'five']))->toThrow(InvalidArgumentException::class, '"min" must be a whole number')
         ->and(fn() => MatchesStep::fromSettings(['max' => 2.5]))->toThrow(InvalidArgumentException::class, '"max" must be a whole number');
 });
 
