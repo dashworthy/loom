@@ -9,9 +9,9 @@ use InvalidArgumentException;
 /**
  * Reads values out of stored JSON, refusing the wrong shape with InvalidArgumentException.
  *
- * A setting that is missing, null or "" is not set, as Laravel's validation treats it: rules other than required skip
- * an empty value, so a step must build from whatever passed them. The one exception is string() with no default,
- * where "" is a value (replacing with nothing, say).
+ * A setting that is missing, null, "" or only spaces is not set, as Laravel's validation treats it: rules other than
+ * required skip such a value, so a step must build from whatever passed them. The exception is string(), where text
+ * is a value as written (a space to pad with, or nothing to replace with), and only "" gives a default.
  */
 final class Settings
 {
@@ -28,13 +28,15 @@ final class Settings
     }
 
     /**
-     * Whether the setting is set: present, and neither null nor "".
+     * Whether the setting is set: present, not null, and not text that is empty or only spaces.
      *
      * @param array<array-key, mixed> $settings
      */
     public static function has(array $settings, string $key): bool
     {
-        return !in_array($settings[$key] ?? null, [null, ''], true);
+        $value = $settings[$key] ?? null;
+
+        return $value !== null && (!is_string($value) || trim($value) !== '');
     }
 
     /**
@@ -62,7 +64,7 @@ final class Settings
     public static function string(array $settings, string $key, ?string $default = null): string
     {
         $value = $settings[$key] ?? null;
-        $value = $default !== null && !self::has($settings, $key) ? $default : $value;
+        $value = $default !== null && in_array($value, [null, ''], true) ? $default : $value;
 
         if (!is_string($value)) {
             throw new InvalidArgumentException(sprintf('"%s" must be text', $key));
