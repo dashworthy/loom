@@ -352,8 +352,8 @@ translate.
 
 ### Dates as text
 
-The date steps (`format_date`, `add_days`, `format_datetime`, `format_time` and `date_between`) read a date, or text in
-one of these formats, each with a four-digit year first:
+The date steps (`format_date`, `add_days`, `timezone`, `format_datetime`, `format_time` and `date_between`) read a
+date, or text in one of these formats, each with a four-digit year first:
 
 - `Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s` and `Y-m-d\TH:i:s`, each with optional fractional seconds after the seconds
   (`2024-03-05 14:30:00.123456`, as a database writes it);
@@ -990,13 +990,12 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 ### `timezone`
 
-- **Does:** Converts a date and time to the `to` timezone. The time is taken to be in the offset ISO 8601 text gives;
-  otherwise in `from`, when that is set, whatever zone the value had; otherwise in the zone the value already has (the
-  app's timezone for text). Text in a date-only format (`Y-m-d`, or one of `date_formats`) passes through unchanged,
+- **Does:** Converts a date and time to the `to` timezone. The time is taken to be in the offset the text writes (`Z`,
+  `±HH`, `±HHMM` or `±HH:MM`); otherwise in `from`, when that is set, whatever zone the value had; otherwise in the
+  zone the value already has (the app's timezone for text). Text in a date-only format (`Y-m-d`, or one of `date_formats`) passes through unchanged,
   since converting midnight would move the date. A date value is always converted, even at midnight.
-  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
-  with an offset), or in one of `date_formats`, tried in order. A date gives a date back, and text gives text back in
-  the format it was read in, with ISO 8601 text showing the new offset.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`. A date gives a date
+  back, and text gives text back in the format it was read in, with an offset showing the new one.
   A clock time that a daylight saving change skips in `from` (02:30 on the spring-forward day) is read as the hour
   after, and one that happens twice (01:30 on the fall-back day) as the first, as PHP reads them.
 - **Settings:** `to` (a timezone name such as `America/Chicago`), `from` (optional, a timezone name), `date_formats`

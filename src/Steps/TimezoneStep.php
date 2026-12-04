@@ -57,8 +57,7 @@ final readonly class TimezoneStep implements Step
     {
         return new self(
             to: Settings::string($settings, 'to'),
-            // Validation lets an empty from through, as a form sends a box left empty.
-            from: in_array($settings['from'] ?? null, [null, ''], true) ? null : Settings::string($settings, 'from'),
+            from: Settings::optionalString($settings, 'from'),
             formats: DateFormat::listFromSettings($settings),
         );
     }
@@ -88,10 +87,14 @@ final readonly class TimezoneStep implements Step
             return $value;
         }
 
-        // Only ISO 8601 text with an offset (DATE_ATOM) says which zone its time is in.
-        if ($this->from !== null && $format !== DATE_ATOM) {
-            $date = $date->shiftTimezone($this->from);
-        }
+        // An offset the text writes says which zone its time is in. Otherwise from relabels the clock time; text with no
+        // offset, which DateReader reads in UTC, is otherwise taken in the app's timezone.
+        $date = match (true) {
+            $read['offset']                     => $date,
+            $this->from !== null                => $date->shiftTimezone($this->from),
+            $format !== null                    => $date->shiftTimezone(config()->string('app.timezone', 'UTC')),
+            default                             => $date,
+        };
 
         $converted = $date->setTimezone($this->to);
 

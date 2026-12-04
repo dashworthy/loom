@@ -117,3 +117,16 @@ it('refuses an unknown zone when built', function(array $settings) {
     'to'   => [['to' => 'Mars/Olympus']],
     'from' => [['to' => 'UTC', 'from' => 'Mars/Olympus']],
 ]);
+
+it('takes text with no offset in the app timezone when from is not set, whatever that zone is', function() {
+    expect(inTimezone('America/New_York', fn() => timezone('2024-03-05 14:30', to: 'UTC')))->toBe('2024-03-05 19:30');
+});
+
+it('keeps any offset text writes over from, Z and fractional seconds included', function() {
+    expect(timezone('2024-03-05T14:30:00.000Z', to: 'America/Chicago', from: 'Asia/Tokyo'))->toBe('2024-03-05T08:30:00.000000-06:00')
+        ->and(timezone('2024-03-05 14:30:00+00', to: 'America/Chicago', from: 'Asia/Tokyo'))->toBe('2024-03-05 08:30:00-06:00');
+});
+
+it('loads a from of only spaces as no from', function() {
+    expect(TimezoneStep::fromSettings(['to' => 'UTC', 'from' => '  '])->from)->toBeNull();
+});
