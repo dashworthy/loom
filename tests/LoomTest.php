@@ -42,7 +42,7 @@ it('stops a column at the first failing step and keeps the failed input, so late
     $column = new ColumnPattern(
         targetKey: 'start',
         pieces: [new SourcePiece(sourceKey: 'start')],
-        flow: [new ParseDateStep(format: DateFormat::MonthDayYear), new MatchesStep(kind: TextKind::Digits)],
+        flow: [new ParseDateStep(formats: [DateFormat::MonthDayYear]), new MatchesStep(kind: TextKind::Digits)],
     );
 
     $mapped = new Loom(pattern: new Pattern(fields: [$column]))->map(row: new Row(cells: ['start' => '13/45/2024']));
@@ -73,7 +73,7 @@ it('fails the column when a step on a piece fails', function() {
 
 it('reports every bad column on the row', function() {
     $pattern = new Pattern(fields: [
-        new ColumnPattern(targetKey: 'start', pieces: [new SourcePiece(sourceKey: 'start')], flow: [new ParseDateStep(format: DateFormat::YearMonthDay)]),
+        new ColumnPattern(targetKey: 'start', pieces: [new SourcePiece(sourceKey: 'start')], flow: [new ParseDateStep(formats: [DateFormat::YearMonthDay])]),
         new ColumnPattern(targetKey: 'type', pieces: [new SourcePiece(sourceKey: 'type')], flow: [new OneOfStep(values: ['AA'])]),
     ]);
 
@@ -85,7 +85,7 @@ it('reports every bad column on the row', function() {
 
 it('keeps mapping other columns after one fails', function() {
     $pattern = new Pattern(fields: [
-        new ColumnPattern(targetKey: 'start', pieces: [new SourcePiece(sourceKey: 'start')], flow: [new ParseDateStep(format: DateFormat::YearMonthDay)]),
+        new ColumnPattern(targetKey: 'start', pieces: [new SourcePiece(sourceKey: 'start')], flow: [new ParseDateStep(formats: [DateFormat::YearMonthDay])]),
         new ColumnPattern(targetKey: 'name', pieces: [new SourcePiece(sourceKey: 'name')], flow: [new UpperStep]),
     ]);
 
@@ -99,7 +99,7 @@ it('leaves the column label out of error messages', function() {
     $column = new ColumnPattern(
         targetKey: 'start_date',
         pieces: [new SourcePiece(sourceKey: 'start')],
-        flow: [new ParseDateStep(format: DateFormat::YearMonthDay)],
+        flow: [new ParseDateStep(formats: [DateFormat::YearMonthDay])],
         label: 'Start date',
     );
 

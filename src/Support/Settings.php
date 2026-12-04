@@ -69,6 +69,36 @@ final class Settings
     }
 
     /**
+     * A whole or decimal number. Numeric text, as a form posts it, is read as the number it holds.
+     *
+     * @param array<array-key, mixed> $settings
+     */
+    public static function number(array $settings, string $key, int|float|null $default = null): int|float
+    {
+        $value = $settings[$key] ?? $default;
+
+        if (is_string($value) && is_numeric($value)) {
+            return 0 + $value;
+        }
+
+        if (!is_int($value) && !is_float($value)) {
+            throw new InvalidArgumentException(sprintf('"%s" must be a number', $key));
+        }
+
+        return $value;
+    }
+
+    /**
+     * A number, or null when the setting is missing or null.
+     *
+     * @param array<array-key, mixed> $settings
+     */
+    public static function optionalNumber(array $settings, string $key): int|float|null
+    {
+        return ($settings[$key] ?? null) === null ? null : self::number($settings, $key);
+    }
+
+    /**
      * @param array<array-key, mixed> $settings
      */
     public static function bool(array $settings, string $key, bool $default): bool

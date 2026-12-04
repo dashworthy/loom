@@ -37,7 +37,7 @@ function jsonMap(array $pairs): array
 }
 
 it('accepts a valid pattern', function() {
-    expect(patternErrors([jsonField(flow: [['step' => 'trim'], ['step' => 'parse_date', 'date_format' => 'm/d/Y'], ['step' => 'require']])]))->toBe([]);
+    expect(patternErrors([jsonField(flow: [['step' => 'trim'], ['step' => 'parse_date', 'date_formats' => ['m/d/Y']], ['step' => 'require']])]))->toBe([]);
 });
 
 it('rejects a target key used twice', function() {
@@ -88,8 +88,8 @@ it('checks each step against its own rules', function() {
 });
 
 it('checks the steps on a source piece too', function() {
-    expect(patternErrors([jsonField(pieces: [jsonSource('Start', flow: [['step' => 'parse_date', 'date_format' => 'Y/m']])])]))
-        ->toBe(['fields.0.pieces.0.flow.0.date_format']);
+    expect(patternErrors([jsonField(pieces: [jsonSource('Start', flow: [['step' => 'parse_date', 'date_formats' => ['Y/m']]])])]))
+        ->toBe(['fields.0.pieces.0.flow.0.date_formats.0']);
 });
 
 it('rejects duplicate from-values within one map', function() {
@@ -145,7 +145,7 @@ it('names every required column that is not mapped', function() {
 });
 
 it('limits the step types for one form', function() {
-    $request = ['pattern' => ['fields' => [jsonField(flow: [['step' => 'trim'], ['step' => 'parse_date', 'date_format' => 'm/d/Y']])]]];
+    $request = ['pattern' => ['fields' => [jsonField(flow: [['step' => 'trim'], ['step' => 'parse_date', 'date_formats' => ['m/d/Y']]])]]];
 
     expect(array_keys(requestErrors($request, fn(PatternRules $rules) => $rules->at('pattern')->steps(['trim', 'map']))))
         ->toBe(['pattern.fields.0.flow.1.step']);
@@ -168,4 +168,11 @@ it('accepts steps in any order', function() {
 
 it('rejects a flow entry that names no step', function() {
     expect(patternErrors([jsonField(flow: [['type' => 'trim']])]))->toBe(['fields.0.flow.0.step']);
+});
+
+it('points the rules a step writes about its other settings at the same step', function() {
+    expect(patternErrors([jsonField(flow: [['step' => 'between', 'min' => 1], ['step' => 'between']])]))
+        ->toEqualCanonicalizing(['fields.0.flow.1.min', 'fields.0.flow.1.max'])
+        ->and(patternErrors([jsonField(flow: [['step' => 'add_days', 'days' => 1, 'source_key' => 'Terms']])]))
+        ->toBe(['fields.0.flow.0.days']);
 });

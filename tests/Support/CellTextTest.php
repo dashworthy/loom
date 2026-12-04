@@ -22,3 +22,17 @@ it('recognises a time of day by its base date', function(string $date, bool $isT
     '1904 base date' => ['1904-01-01 14:30:00', true],
     'a real date'    => ['2024-03-05 14:30:00', false],
 ]);
+
+it('reads a date from a date cell or database text', function(mixed $cell, ?string $date) {
+    $read = CellText::toDate($cell);
+
+    expect($read?->format('Y-m-d H:i:s'))->toBe($date);
+})->with([
+    'a date cell'        => [new DateTimeImmutable('2024-03-05 10:15:00'), '2024-03-05 10:15:00'],
+    'date text'          => [' 2024-03-05 ', '2024-03-05 00:00:00'],
+    'database date-time' => ['2024-03-05 10:15:00', '2024-03-05 10:15:00'],
+    'an impossible date' => ['2024-02-30', null],
+    'another order'      => ['03/05/2024', null],
+    'a number'           => [45356, null],
+    'a time of day'      => [new DateTimeImmutable('1899-12-30 14:30:00'), null],
+]);

@@ -11,9 +11,11 @@ use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
+use Dashworthy\Loom\Steps\AddDaysStep;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 use Dashworthy\Loom\Steps\IfBlankTextStep;
 use Dashworthy\Loom\Steps\IfBoolStep;
+use Dashworthy\Loom\Steps\RequireIfStep;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -121,8 +123,10 @@ final readonly class SourceCheck
     {
         return collect($steps)
             ->flatMap(fn(Step $step): array => match (true) {
-                $step instanceof IfBlankSourceStep                         => [$step->sourceKey],
+                $step instanceof IfBlankSourceStep,
+                $step instanceof RequireIfStep                             => [$step->sourceKey],
                 $step instanceof IfBoolStep && $step->sourceKey !== null   => [$step->sourceKey],
+                $step instanceof AddDaysStep && $step->sourceKey !== null  => [$step->sourceKey],
                 default                                                    => [],
             })
             ->values();

@@ -25,6 +25,11 @@ use InvalidArgumentException;
 final readonly class PatternRules
 {
     /**
+     * Rules whose parameters are all other settings of the same step.
+     */
+    private const array SIBLING_RULES = ['required_with', 'required_with_all', 'required_without', 'required_without_all', 'prohibits'];
+
+    /**
      * @param ?list<string> $targets
      * @param list<string>  $required
      * @param ?list<string> $steps
@@ -121,11 +126,38 @@ final readonly class PatternRules
 
         foreach ($this->stepsInPattern() as $path => $type) {
             foreach (Pattern::stepClass($type)::rules() as $setting => $settingRules) {
-                $rules["{$at}{$path}.{$setting}"] = $settingRules;
+                $rules["{$at}{$path}.{$setting}"] = $this->besideStep($settingRules, "{$at}{$path}");
             }
         }
 
         return $rules;
+    }
+
+    /**
+     * A step's rules name its other settings as it stores them (required_without:max), so point those names at the
+     * same step in the pattern (required_without:fields.0.flow.1.max).
+     *
+     * @param mixed $settingRules the rules for one setting, as Step::rules() gives them
+     */
+    private function besideStep(mixed $settingRules, string $step): mixed
+    {
+        if (!is_array($settingRules)) {
+            return $settingRules;
+        }
+
+        return array_map(function(mixed $rule) use ($step): mixed {
+            if (!is_string($rule) || !str_contains($rule, ':')) {
+                return $rule;
+            }
+
+            [$name, $parameters] = explode(':', $rule, 2);
+
+            if (!in_array($name, self::SIBLING_RULES, true)) {
+                return $rule;
+            }
+
+            return $name . ':' . implode(',', array_map(fn(string $setting): string => "{$step}.{$setting}", explode(',', $parameters)));
+        }, $settingRules);
     }
 
     /**

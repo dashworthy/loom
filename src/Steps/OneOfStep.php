@@ -8,9 +8,8 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
-use Dashworthy\Loom\Support\Limits;
 use Dashworthy\Loom\Support\Settings;
-use Illuminate\Support\Str;
+use Dashworthy\Loom\Support\ValueList;
 
 /**
  * Fails unless the value is one of a list, e.g. the codes a map should have produced. A blank value passes, so use
@@ -31,8 +30,7 @@ final readonly class OneOfStep implements Step
     public static function rules(): array
     {
         return [
-            'values'      => ['required', 'array', 'max:' . Limits::get('max_map_pairs')],
-            'values.*'    => ['required', 'string', 'max:' . Limits::get('max_text_length')],
+            ...ValueList::rules(distinct: false),
             'ignore_case' => ['sometimes', 'boolean'],
         ];
     }
@@ -40,7 +38,7 @@ final readonly class OneOfStep implements Step
     public static function fromSettings(array $settings): static
     {
         return new self(
-            values: array_map(fn(mixed $value): string => is_scalar($value) ? (string)$value : '', Settings::list($settings, 'values')),
+            values: ValueList::fromSettings($settings),
             ignoreCase: Settings::bool($settings, 'ignore_case', false),
         );
     }
@@ -58,7 +56,7 @@ final readonly class OneOfStep implements Step
 
         $text  = $value->asText();
         $found = $this->ignoreCase
-            ? in_array(mb_strtolower(Str::trim($text)), array_map(fn(string $allowed): string => mb_strtolower(Str::trim($allowed)), $this->values), true)
+            ? ValueList::contains($this->values, $text)
             : in_array($text, $this->values, true);
 
         if (!$found) {

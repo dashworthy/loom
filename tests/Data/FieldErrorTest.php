@@ -25,7 +25,7 @@ it('gives each failure a code and the parameters its message needs', function(St
     expect($error->messageKey)->toBe($code)
         ->and($error->parameters)->toBe($parameters);
 })->with([
-    'parse date'  => [new ParseDateStep(format: DateFormat::MonthDayYear), '13/45/2024', 'loom::errors.not_a_date_in_format', ['input' => '13/45/2024', 'format' => 'MM/DD/YYYY']],
+    'parse date'  => [new ParseDateStep(formats: [DateFormat::MonthDayYear]), '13/45/2024', 'loom::errors.not_a_date_in_format', ['input' => '13/45/2024', 'format' => 'MM/DD/YYYY']],
     'format date' => [new FormatDateStep(format: DateFormat::MonthDayYear), 'soon', 'loom::errors.not_a_date', ['input' => 'soon']],
     'one of'      => [new OneOfStep(values: ['AA']), 'ZZ', 'loom::errors.not_in_list', ['input' => 'ZZ']],
 ]);
