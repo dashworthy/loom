@@ -23,10 +23,9 @@ it('turns its value into text by the join rules', function(mixed $input, string 
     'decimal'        => [1.50, '1.5'],
     'true'           => [true, '1'],
     'false'          => [false, '0'],
-    'midnight'       => [new DateTimeImmutable('2024-03-05 00:00:00'), '2024-03-05'],
+    'midnight'       => [new DateTimeImmutable('2024-03-05 00:00:00', new DateTimeZone('UTC')), '2024-03-05T00:00:00+00:00'],
     'date and time'  => [new DateTimeImmutable('2024-03-05 10:15:00', new DateTimeZone('UTC')), '2024-03-05T10:15:00+00:00'],
     'its own offset' => [new DateTimeImmutable('2024-03-05 10:15:00', new DateTimeZone('-05:00')), '2024-03-05T10:15:00-05:00'],
-    'a microsecond'  => [new DateTimeImmutable('2024-03-05 00:00:00.000001', new DateTimeZone('UTC')), '2024-03-05T00:00:00+00:00'],
 ]);
 
 it('joins a date as text a date step reads back to the same moment', function(DateTimeImmutable $date) {

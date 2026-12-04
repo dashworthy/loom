@@ -3,11 +3,11 @@
 # Loom
 
 A Laravel package that turns one source row into target values through a **pattern**: a mapping stored as data, not code.
-The same engine serves imports (a vendor's spreadsheet or CSV row → our fields), exports (a grid row → someone else's
-layout), and any other row-to-row mapping, such as API payloads or rows from another database.
+The same engine maps rows in (a vendor's row → our fields), out (our row → someone else's layout), and between any two
+shapes, such as API payloads or rows from another database.
 
-It knows nothing about the app's models, importers or grids. It takes plain PHP values in and gives plain PHP values
-and errors back.
+It knows nothing about where rows come from or go to. It takes plain PHP values in and gives plain PHP values and
+errors back.
 
 ## Contents
 
@@ -80,10 +80,9 @@ A pattern is a list of **column patterns**, one per target key, in output order.
 1. evaluates its **pieces** in order. A piece is either a source column (`SourcePiece`) or fixed text (`TextPiece`).
 2. runs each source piece's own **flow** on that piece's value.
 3. joins the pieces. A lone source piece keeps its type. Anything else becomes text: floats lose trailing zeros,
-   bools become `1` or `0`, and dates become ISO 8601: `Y-m-d` at midnight, otherwise the date, time and the value's
-   own offset (`2024-03-05T14:30:00+00:00`), which the date steps read back. A time from `parse_time` joins this way
-   too, on today's date, unless `format_time` follows it. Use `format_date`, `format_time` or `format_datetime` for any
-   other form.
+   bools become `1` or `0`, and dates become ISO 8601 with their own offset (`2024-03-05T14:30:00+00:00`), which the
+   date steps read back. A date from `parse_date` joins as `2024-03-05T00:00:00+00:00`, and a time from `parse_time`
+   joins on today's date. Use `format_date`, `format_time` or `format_datetime` for any other form.
 4. runs the column's **flow** on the joined value.
 
 A flow is an ordered list of [**steps**](#steps), and they run in the order you write them. A step takes a value and
@@ -844,7 +843,7 @@ space, as the locale writes it.
 |---|---|---|
 | `"Yes"`, `"y"`, `"TRUE"`, `"1"`, `"x"`, `1` | `true` | every common way of writing yes |
 | `"No"`, `"n"`, `"false"`, `"0"`, `0` | `false` | every common way of writing no |
-| blank | blank (or `false` with `blank_is_false`) | an unticked checkbox column exports as an empty value |
+| blank | blank (or `false` with `blank_is_false`) | a yes/no value left empty stays empty, or counts as no |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything ambiguous stops the row |
 
 ### `if_bool`

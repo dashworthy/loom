@@ -9,7 +9,7 @@ use DateTimeInterface;
 use InvalidArgumentException;
 
 /**
- * One source row: a file's data row keyed by header, or a grid row keyed by column key.
+ * One source row, keyed by column.
  *
  * @phpstan-type SourceValue string|int|float|bool|DateTimeImmutable|null
  */

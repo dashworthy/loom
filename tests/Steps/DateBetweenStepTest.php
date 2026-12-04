@@ -34,8 +34,8 @@ it('reads text in its own formats, in order', function() {
 });
 
 it('fails a date before not_before', function() {
-    dateBetween(new DateTimeImmutable('2024-02-26'), notBefore: 'today-7');
-})->throws(StepFailed::class, '"2024-02-26" must be on or after 2024-02-27');
+    dateBetween(new DateTimeImmutable('2024-02-26', new DateTimeZone('UTC')), notBefore: 'today-7');
+})->throws(StepFailed::class, '"2024-02-26T00:00:00+00:00" must be on or after 2024-02-27');
 
 it('fails a date after not_after', function() {
     dateBetween(new DateTimeImmutable('2024-03-06 00:00:01', new DateTimeZone('UTC')), notAfter: 'today');
