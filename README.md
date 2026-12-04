@@ -960,8 +960,8 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 - **Does:** Converts a date and time to the `to` timezone. The time is taken to be in the offset ISO 8601 text gives;
   otherwise in `from`, when that is set, whatever zone the value had; otherwise in the zone the value already has (the
-  app's timezone for text). A date with no time (a date at midnight, or text with no time) passes through unchanged,
-  since converting midnight would move the date.
+  app's timezone for text). Text in a date-only format (`Y-m-d`, or one of `date_formats`) passes through unchanged,
+  since converting midnight would move the date. A date value is always converted, even at midnight.
   Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
   with an offset), or in one of `date_formats`, tried in order. A date gives a date back, and text gives text back in
   the format it was read in, with ISO 8601 text showing the new offset.

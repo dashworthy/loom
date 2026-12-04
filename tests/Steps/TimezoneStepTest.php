@@ -25,7 +25,6 @@ it('gives text back in the format it read', function(string $input, array $forma
 })->with([
     'with seconds'    => ['2024-03-05 14:30:05', [], '2024-03-05 20:30:05'],
     'ISO'             => ['2024-03-05T14:30:05', [], '2024-03-05T20:30:05'],
-    'a listed format' => ['03/05/2024', [DateFormat::MonthDayYear], '03/05/2024'],
 ]);
 
 it('shows the new offset on ISO 8601 text, keeping the offset it read over from', function() {
@@ -60,12 +59,18 @@ it('follows daylight saving time across the boundary', function(string $input, s
     'a repeated time'     => ['2024-11-03 01:30', '2024-11-03 06:30'],
 ]);
 
-it('passes a date with no time through, since converting midnight would move the date', function(mixed $input) {
-    expect(timezone($input, to: 'Pacific/Auckland', from: 'America/Chicago'))->toBe($input);
+it('passes text in a date-only format through, since converting midnight would move the date', function(string $input, array $formats) {
+    expect(timezone($input, to: 'Pacific/Auckland', from: 'America/Chicago', formats: $formats))->toBe($input);
 })->with([
-    'a date value' => [new DateTimeImmutable('2024-03-05')],
-    'date text'    => ['2024-03-05'],
+    'Y-m-d'           => ['2024-03-05', []],
+    'a listed format' => ['03/05/2024', [DateFormat::MonthDayYear]],
 ]);
+
+it('converts a date value even at midnight, since a value never says it has no time', function() {
+    $converted = timezone(new DateTimeImmutable('2024-03-05 00:00', new DateTimeZone('America/Chicago')), to: 'UTC');
+
+    expect($converted->format('Y-m-d H:i e'))->toBe('2024-03-05 06:00 UTC');
+});
 
 it('converts midnight when the text gives a time', function() {
     expect(timezone('2024-03-05 00:00', to: 'UTC', from: 'America/Chicago'))->toBe('2024-03-05 06:00');

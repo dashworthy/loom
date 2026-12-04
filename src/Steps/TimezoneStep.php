@@ -20,8 +20,8 @@ use InvalidArgumentException;
  * zone on export. The time is taken to be in the offset ISO 8601 text gives, otherwise in from when that is set
  * (relabelling the clock time), otherwise in the zone the value already has: the app's timezone for text. Reads a date,
  * or text in an unambiguous format or in one of date_formats, tried in order. A date gives a date back, and text gives
- * text in the format it was read in. A date with no time passes through, since converting midnight would move the
- * date.
+ * text in the format it was read in. Text in a date-only format passes through, since converting midnight would
+ * move the date; a date value is always converted.
  */
 final readonly class TimezoneStep implements Step
 {
@@ -83,8 +83,8 @@ final readonly class TimezoneStep implements Step
         $date   = CarbonImmutable::instance($read['date']);
         $format = $read['format'];
 
-        // A date value at midnight, or text in a format with no time, is a date with no time.
-        if ($format === null ? $date->format('H:i:s.u') === '00:00:00.000000' : !str_contains($format, 'H')) {
+        // Only text in a format with no time is a date with no time; a date value always has one.
+        if ($format !== null && !str_contains($format, 'H')) {
             return $value;
         }
 
