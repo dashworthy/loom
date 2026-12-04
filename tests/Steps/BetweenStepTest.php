@@ -48,3 +48,7 @@ it('fails a value that isn\'t a finite number', function(mixed $input) {
     'INF'                 => [INF],
     'text that overflows' => ['1e999'],
 ]);
+
+it('refuses a min above its max when built', function() {
+    expect(fn() => new BetweenStep(min: 5, max: 1))->toThrow(InvalidArgumentException::class, 'min must not be above its max');
+});

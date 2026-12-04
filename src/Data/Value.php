@@ -26,10 +26,11 @@ final readonly class Value
     public function asText(): string
     {
         return match (true) {
-            $this->value === null                     => '',
-            $this->value instanceof DateTimeImmutable => $this->value->format(DATE_ATOM),
-            is_bool($this->value)                     => $this->value ? '1' : '0',
-            default                                   => (string)$this->value,
+            $this->value === null                          => '',
+            $this->value instanceof DateTimeImmutable      => $this->value->format(DATE_ATOM),
+            is_bool($this->value)                          => $this->value ? '1' : '0',
+            is_float($this->value) && is_nan($this->value) => 'NAN',
+            default                                        => (string)$this->value,
         };
     }
 }

@@ -55,3 +55,7 @@ it('gives a whole result beyond the int range as a float, not a wrapped int', fu
 it('never gives negative zero', function() {
     expect(json_encode(new RoundStep(increment: 0.5)->apply(new Value(-0.1), new Row([]))->value))->toBe('0');
 });
+
+it('fails a result too large to be a finite number', function() {
+    expect(fn() => new RoundStep(increment: 0.5)->apply(new Value(PHP_FLOAT_MAX), new Row([])))->toThrow(StepFailed::class, 'isn\'t a number');
+});

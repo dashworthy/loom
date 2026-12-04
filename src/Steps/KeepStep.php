@@ -63,8 +63,8 @@ final readonly class KeepStep implements Step
             TextKind::Digits       => preg_replace('/[^0-9]+/', '', $value->asText()),
             TextKind::Letters      => preg_replace('/[^\p{L}\p{M}]+/u', '', (string)UConverter::transcode($value->asText(), 'UTF-8', 'UTF-8')),
             default                => preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '', (string)UConverter::transcode($value->asText(), 'UTF-8', 'UTF-8')),
-        } ?? '';
+        };
 
-        return new Value($kept === '' ? null : $kept);
+        return new Value(in_array($kept, [null, ''], true) ? null : $kept);
     }
 }
