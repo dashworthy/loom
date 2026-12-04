@@ -10,7 +10,7 @@ Open this template with ?template=bug.md on the compare URL. From a script or ag
 and pass it to `gh pr create --body-file`: `--template` only works in an interactive editor.
 -->
 
-**Story:** STRY0000000 · **Introduced by:** <PR or commit, or "unknown"> · **Found by:** <a host app, a report, CI, review>
+**Introduced by:** <PR or commit, or "unknown"> · **Found by:** <a host app, a report, CI, review>
 
 ## Summary
 

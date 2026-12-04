@@ -4,7 +4,7 @@ context: |
   Planning for a feature that comes from a story happens before OpenSpec on that story's tldraw canvas, and OpenSpec turns one slice of the plan into a merged PR without re-planning.
   When a slice finds the plan wrong or incomplete, update the canvas first, then resume.
   A bug fix, tooling change or one-line change with no canvas says so in its proposal and skips the canvas rules.
-  One change is one slice and one PR, named stry<number>-<n>-<kebab-summary> (stry0000000 for tooling with no story), based on 0.x or stacked on its dependency's branch.
+  One change is one slice and one PR, named <kebab-summary>, based on 0.x or stacked on its dependency's branch.
   0.x is the default branch and only takes PRs, never a direct push.
   Loom is a standalone package: it knows no app models, importers or grids, takes plain PHP values in and gives plain values and errors back.
   Loom never reads or writes files or spreadsheets; file formats and their quirks (Excel serial dates, 1899-12-30 times, cell formats) belong to the reader or writer in front of it, and code that exists only for them is removed, not added.
@@ -18,7 +18,7 @@ context: |
 rules:
   proposal:
     - "Link the canvas Plan page and name the slice this change builds, or say there is no canvas and why"
-    - "Copy the header lines from the canvas slice list: Story, Slice N of M, Depends on (previous slice's change name or \"none\")"
+    - "Copy the header lines from the canvas slice list: Slice N of M, Depends on (previous slice's change name or \"none\")"
     - "If the canvas fails its ready checklist (flows agreed, decisions answered, slice list), stop and send the user back to discovery"
     - "Name every breaking change to stored pattern JSON or the public PHP API, or say there is none"
   specs:
@@ -47,7 +47,7 @@ operations:
       - "Fix a review finding only after a test proves it, report one no test can prove as not reproduced, and make a defect already on the base a Follow-up"
       - "Run `composer test` (Rector, Pint, Larastan, Pest) until it is green"
       - "Keep the slice under ~600 changed lines by `git diff --shortstat <base> -- . ':(exclude)tests' ':(exclude)openspec'`"
-      - "Title every commit and the PR `STRY<n>: <what now works, as a sentence>`"
+      - "Title every commit and the PR with what now works, as a sentence, with no story number"
       - "Open the PR against the slice's base with the body from .github/PULL_REQUEST_TEMPLATE/bug.md when 0.x already does the wrong thing, otherwise story.md, passed by `gh pr create --body-file`"
       - "Start `gh pr checks <pr> --watch` in the background, and fix a failing check on the same PR"
       - "Tear down with ExitWorktree `action: keep`, then `git worktree remove .claude/worktrees/<change>` from the main checkout"
