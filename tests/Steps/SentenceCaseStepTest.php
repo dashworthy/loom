@@ -23,3 +23,13 @@ it('has no settings', function() {
         ->and(SentenceCaseStep::rules())->toBe([])
         ->and(SentenceCaseStep::fromSettings([])->settings())->toBe([]);
 });
+
+it('leaves a leading word that starts with a digit lowercase, and capitalises a sentence that opens with a quote or bracket', function(string $input, string $cased) {
+    expect(new SentenceCaseStep()->apply(new Value($input), new Row([]))->value)->toBe($cased);
+})->with([
+    'a floor'     => ['2ND FLOOR. RING BELL', '2nd floor. Ring bell'],
+    'a time'      => ['10AM DELIVERY ONLY', '10am delivery only'],
+    'a quote'     => ['CALL FIRST. "BEWARE OF DOG"', 'Call first. "Beware of dog"'],
+    'a bracket'   => ['LEAVE AT DOOR. (BACK GATE)', 'Leave at door. (Back gate)'],
+    'a quote first' => ['"FRAGILE" HANDLE WITH CARE', '"Fragile" handle with care'],
+]);
