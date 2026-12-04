@@ -13,3 +13,5 @@
 /art export-ignore
 /docs export-ignore
 /UPGRADING.md export-ignore
+/.claude export-ignore
+/openspec export-ignore
