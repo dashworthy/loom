@@ -4,6 +4,7 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\ParseNumberStep;
+use Illuminate\Support\Facades\Validator;
 
 function parseNumber(mixed $cell, string $decimal = '.', bool $stripCurrency = true): mixed
 {
@@ -41,4 +42,10 @@ it('round-trips its settings, with defaults when they are missing', function() {
     expect(ParseNumberStep::type())->toBe('parse_number')
         ->and(ParseNumberStep::fromSettings([])->settings())->toBe(['decimal' => '.', 'strip_currency' => true])
         ->and(ParseNumberStep::fromSettings(['decimal' => ',', 'strip_currency' => false])->settings())->toBe(['decimal' => ',', 'strip_currency' => false]);
+});
+
+it('rejects an unknown decimal separator and a non-boolean strip_currency', function() {
+    $errors = Validator::make(['decimal' => ';', 'strip_currency' => 'maybe'], ParseNumberStep::rules())->errors()->keys();
+
+    expect($errors)->toBe(['decimal', 'strip_currency']);
 });

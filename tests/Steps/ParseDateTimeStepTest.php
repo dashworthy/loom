@@ -5,6 +5,7 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateTimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\ParseDateTimeStep;
+use Illuminate\Support\Facades\Validator;
 
 it('reads a date and time in its format', function(DateTimeFormat $format, string $text) {
     expect(new ParseDateTimeStep(format: $format)->apply(new Value($text), new Row([]))->cell->format('Y-m-d H:i:s'))->toBe('2024-03-05 14:30:00');
@@ -30,3 +31,14 @@ it('round-trips its settings and refuses an unknown format', function() {
         ->and(ParseDateTimeStep::fromSettings(['datetime_format' => 'Y-m-d H:i:s'])->settings())->toBe(['datetime_format' => 'Y-m-d H:i:s'])
         ->and(fn() => ParseDateTimeStep::fromSettings(['datetime_format' => 'nope']))->toThrow(InvalidArgumentException::class, 'Unknown datetime format "nope"');
 });
+
+it('passes blank through', function() {
+    expect(new ParseDateTimeStep(DateTimeFormat::Iso)->apply(new Value(null), new Row([]))->cell)->toBeNull();
+});
+
+it('rejects a missing or unknown format', function(array $settings) {
+    expect(Validator::make($settings, ParseDateTimeStep::rules())->errors()->keys())->toBe(['datetime_format']);
+})->with([
+    'missing' => [[]],
+    'unknown' => [['datetime_format' => 'nope']],
+]);
