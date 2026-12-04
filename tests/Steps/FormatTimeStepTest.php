@@ -50,3 +50,8 @@ it('rejects a missing or unknown format', function(array $settings) {
     'missing' => [[]],
     'unknown' => [['time_format' => 'H']],
 ]);
+
+it('writes the clock time it read, even one daylight saving skips', function() {
+    expect(inTimezone('America/New_York', fn() => new FormatTimeStep(TimeFormat::TwentyFourHour)->apply(new Value('2024-03-10 02:30:00'), new Row([]))->value))
+        ->toBe('02:30');
+});

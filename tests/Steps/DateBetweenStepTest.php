@@ -83,3 +83,7 @@ it('refuses a bad bound when loading', function(array $settings) {
     'a word'             => [['not_before' => 'tomorrow']],
     'an impossible date' => [['not_after' => '2024-02-30']],
 ]);
+
+it('compares the day text writes, even at a clock time daylight saving skips', function() {
+    expect(inTimezone('America/New_York', fn() => dateBetween('2024-03-10 02:30', notBefore: '2024-03-10', notAfter: '2024-03-10')))->toBe('2024-03-10 02:30');
+});

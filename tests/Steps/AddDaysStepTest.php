@@ -99,3 +99,16 @@ it('refuses neither or both when built', function() {
     expect(fn() => new AddDaysStep)->toThrow(InvalidArgumentException::class)
         ->and(fn() => new AddDaysStep(days: 1, sourceKey: 'Terms'))->toThrow(InvalidArgumentException::class);
 });
+
+it('keeps the clock time it read across a daylight saving change', function(string $text, int $days, string $moved) {
+    expect(inTimezone('America/New_York', fn() => addDays($text, $days)))->toBe($moved);
+})->with([
+    'into the spring-forward day' => ['2024-03-09 02:30', 1, '2024-03-10 02:30'],
+    'across it'                   => ['2024-03-09 12:00', 2, '2024-03-11 12:00'],
+    'into the fall-back day'      => ['2024-11-02 01:30:00', 1, '2024-11-03 01:30:00'],
+]);
+
+it('writes a two-digit year back with four digits, so it never crosses the century pivot', function() {
+    expect(addDays('12/31/69', 1, formats: [DateFormat::MonthDayShortYear]))->toBe('01/01/2070')
+        ->and(addDays('03/05/24', 30, formats: [DateFormat::MonthDayShortYear]))->toBe('04/04/2024');
+});

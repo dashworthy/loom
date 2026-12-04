@@ -18,6 +18,7 @@ errors back.
 - [Checking sources before work starts](#checking-sources-before-work-starts)
 - [Stored patterns: validating and loading](#stored-patterns-validating-and-loading)
 - [Steps](#steps)
+    - [Dates as text](#dates-as-text)
     - [`if_blank_source`](#if_blank_source)
     - [`if_blank_text`](#if_blank_text)
     - [`blank_if`](#blank_if)
@@ -81,7 +82,7 @@ A pattern is a list of **column patterns**, one per target key, in output order.
 3. joins the pieces. A lone source piece keeps its type. Anything else becomes text: floats lose trailing zeros,
    bools become `1` or `0`, and dates become ISO 8601 with their own offset (`2024-03-05T14:30:00+00:00`), which the
    date steps read back. A date from `parse_date` joins as `2024-03-05T00:00:00+00:00`, and a time from `parse_time`
-   joins on today's date. Use `format_date`, `format_time` or `format_datetime` for any other form.
+   joins on 1970-01-01 in UTC (`1970-01-01T14:30:00+00:00`). Use `format_date`, `format_time` or `format_datetime` for any other form.
 4. runs the column's **flow** on the joined value.
 
 A flow is an ordered list of [**steps**](#steps), and they run in the order you write them. A step takes a value and
@@ -338,6 +339,26 @@ translate.
   listed `date_formats`, for the date steps. The `parse_*` steps are for turning text into a typed value with an
   explicit format, such as `"1,234.50"` or `"2:30 PM"`. Reading files, and every quirk of a file format, belongs to the
   reader in front of Loom.
+
+### Dates as text
+
+The date steps (`format_date`, `add_days`, `format_datetime`, `format_time` and `date_between`) read a date, or text in
+one of these formats, each with a four-digit year first:
+
+- `Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s` and `Y-m-d\TH:i:s`, each with optional fractional seconds after the seconds
+  (`2024-03-05 14:30:00.123456`, as a database writes it);
+- the same with an offset after the seconds: `Z`, `±HH`, `±HHMM` or `±HH:MM` (`2024-03-05T14:30:00.000000Z`, as
+  Laravel and JavaScript write ISO 8601, or `2024-03-05 14:30:00+00`, as Postgres does). Only an offset counts, not a
+  zone name or abbreviation.
+
+Then they try each of their own `date_formats`, in order. Nothing else is guessed, so `03/05/2024` is read only when
+`date_formats` names `m/d/Y` or `d/m/Y`.
+
+Text with no offset is read as the clock time it writes, in UTC, which has no daylight saving. So a step that writes
+text keeps that clock time exactly, even one the app's timezone skips or repeats (`2024-03-10 02:30` in New York).
+A step that gives text back writes it in the format it was read, except that an offset is written as `±HH:MM`,
+fractional seconds with six digits, and a two-digit year with four, so a moved date is never read back in the wrong
+century.
 
 ### `if_blank_source`
 
@@ -902,9 +923,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 ### `format_date`
 
 - **Does:** Writes a date as text, in one of six formats.
-  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
-  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
-  when `date_formats` names `m/d/Y` or `d/m/Y`.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
 - **Settings:** `date_format`, `date_formats` (optional, the same formats as `parse_date`'s)
 - **Fails when:** The value isn't a date or text it can read.
 
@@ -927,9 +946,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 
 - **Does:** Moves a date by a number of days: a fixed `days` (negative goes back), or the whole number in another
   column when `source_key` is set. Keeps any time of day. A blank offset column leaves the value as it was.
-  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
-  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
-  when `date_formats` names `m/d/Y` or `d/m/Y`.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
   A date gives a date back, and text gives text back in the format it was read in.
 - **Settings:** `days` (-36500 to 36500) or `source_key`, exactly one of them; `date_formats` (optional, the same
   formats as `parse_date`'s)
@@ -979,9 +996,7 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 ### `format_datetime`
 
 - **Does:** Writes a date and time as text, in one of five formats. A date with no time is written at midnight.
-  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
-  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
-  when `date_formats` names `m/d/Y` or `d/m/Y`.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
 - **Settings:** `datetime_format`, `date_formats` (optional, the same formats as `parse_date`'s)
 - **Fails when:** The value isn't a date or text it can read. Put `parse_datetime` first for text with a time in
   another order, such as `03/05/2024 2:30 PM`.
@@ -1003,9 +1018,9 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
 ### `parse_time`
 
-- **Does:** Reads text as a time of day: that time today, the way PHP reads `"14:30"` on its own. Put `format_time`
-  after it to write the time as text; without it, the value joins as ISO 8601 (`2024-03-05T14:30:00+00:00`). A date
-  and time passes through unchanged.
+- **Does:** Reads text as a time of day, on a fixed date: 1970-01-01 in UTC, which has no daylight saving, so the
+  result never depends on the day the row is mapped. Put `format_time` after it to write the time as text; without
+  it, the value joins as `1970-01-01T14:30:00+00:00`. A date and time passes through unchanged.
 - **Settings:** `time_format`
 - **Fails when:** The text isn't a real time in that format (25:99).
 
@@ -1018,8 +1033,8 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 
 | Format | Before | After | Why |
 |---|---|---|---|
-| `g:i A` | `"2:30 PM"` | 14:30:00 today | times written with AM/PM |
-| `H:i:s` | `"14:30:05"` | 14:30:05 today | 24-hour times with seconds |
+| `g:i A` | `"2:30 PM"` | 14:30:00 (on 1970-01-01, UTC) | times written with AM/PM |
+| `H:i:s` | `"14:30:05"` | 14:30:05 (on 1970-01-01, UTC) | 24-hour times with seconds |
 | any | 2024-03-05 09:45 (a date and time) | the same date and time | `format_time` reads only its time |
 | `H:i` | `"25:99"` | **fails:** `"25:99" isn't a HH:MM time` | an impossible time is caught |
 
@@ -1028,8 +1043,7 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 ### `format_time`
 
 - **Does:** Writes the time of a date as text, in one of four formats. Text is read when it is a time on its own
-  (`H:i` or `H:i:s`) or a date and time in an unambiguous format (`Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO
-  8601 with an offset).
+  (`H:i` or `H:i:s`) or a date and time in one of the unambiguous formats of [dates as text](#dates-as-text).
 - **Settings:** `time_format`
 - **Fails when:** The value isn't a date or text it can read. Put `parse_time` first for other times, such as
   `2:30 PM`.
@@ -1142,9 +1156,7 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 
 - **Does:** Passes a date through unchanged, comparing dates only. Each bound is a `Y-m-d` date, or `today` with an
   optional offset in days (`today+30`, `today-7`), taken in the app's timezone when the row is mapped.
-  Text is read when it is in an unambiguous format (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `Y-m-d\TH:i:s`, or ISO 8601
-  with an offset), or in one of `date_formats`, tried in order. Nothing else is guessed, so `03/05/2024` is read only
-  when `date_formats` names `m/d/Y` or `d/m/Y`.
+  Reads [dates as text](#dates-as-text) in an unambiguous format, or in one of `date_formats`.
 - **Settings:** `not_before`, `not_after` (at least one); `date_formats` (optional, the same formats as `parse_date`'s)
 - **Fails when:** The value isn't a date or text it can read, or it's before `not_before` or after `not_after`.
 
@@ -1159,7 +1171,7 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 | Settings (today is 2024-03-05) | Before | After | Why |
 |---|---|---|---|
 | today to today+90 | `"2024-04-01"` | `"2024-04-01"` | a delivery date in the next 90 days is kept |
-| not before today | 2024-03-04 (a date) | **fails:** `"2024-03-04" must be on or after 2024-03-05` | a delivery can't be booked in the past |
+| not before today | 2024-03-04 (a date) | **fails:** `"2024-03-04T00:00:00+00:00" must be on or after 2024-03-05` | a delivery can't be booked in the past |
 | not after 2024-12-31 | `"2025-01-02 09:00:00"` | **fails:** `"2025-01-02 09:00:00" must be on or before 2024-12-31` | only the date counts, not the time |
 | not after today, `date_formats` `["d/m/Y"]` | `"05/03/2024"` | `"05/03/2024"` | a UK date, read in the format listed |
 | any | `"03/05/2024"` | **fails:** `"03/05/2024" isn't a date` | an order that isn't listed is never guessed |

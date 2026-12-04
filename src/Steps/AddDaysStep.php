@@ -89,7 +89,8 @@ final readonly class AddDaysStep implements Step
 
         $moved = CarbonImmutable::instance($read['date'])->addDays($days);
 
-        return new Value($read['format'] === null ? $moved : $moved->format($read['format']));
+        // A two-digit year is written with four, so a date moved past 2069 isn't read back as 1970.
+        return new Value($read['format'] === null ? $moved : $moved->format(str_replace('y', 'Y', $read['format'])));
     }
 
     /**
