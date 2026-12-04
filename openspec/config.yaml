@@ -1,20 +1,13 @@
 schema: spec-driven
 
 context: |
-  Planning for a feature that comes from a story happens before OpenSpec on that story's tldraw canvas, and OpenSpec turns one slice of the plan into a merged PR without re-planning.
-  When a slice finds the plan wrong or incomplete, update the canvas first, then resume.
-  A bug fix, tooling change or one-line change with no canvas says so in its proposal and skips the canvas rules.
-  One change is one slice and one PR, named <kebab-summary>, based on 0.x or stacked on its dependency's branch.
-  0.x is the default branch and only takes PRs, never a direct push.
-  Loom is a standalone package: it knows no app models, importers or grids, takes plain PHP values in and gives plain values and errors back.
-  Loom never reads or writes files or spreadsheets; file formats and their quirks (Excel serial dates, 1899-12-30 times, cell formats) belong to the reader or writer in front of it, and code that exists only for them is removed, not added.
-  It requires only php, ext-intl, illuminate/* and nesbot/carbon; a new runtime dependency needs the user's answer recorded in design.md.
-  A reader in front of Loom (e.g. OpenSpout) already types cells as string, int, float, bool or date; only parse_* steps turn text into a type, by an explicit format, and every other step expects typed values.
-  Patterns are stored JSON, so a change to a step's type, settings or behaviour on existing input is breaking, and is listed under Breaking in CHANGELOG.md and in the PR.
-  Every step implements Contracts\Step, lives in src/Steps with the Step suffix, is listed in config/loom.php and LoomServiceProviderTest, and has its own README section, Contents entry and CHANGELOG line.
-  Tests mirror src/ under tests/, in Pest, and line coverage stays at 100% (`composer test:coverage` in CI).
-  openspec/changes and openspec/specs stay local and are never committed or linked from a PR.
-  Anything a change does not need becomes a Follow-up (file:line, the proposed change and why) under `## Follow-ups` at the end of tasks.md.
+  A feature from a story is planned on its tldraw canvas first; a change without a canvas says why in its proposal.
+  One change is one slice and one PR against 0.x (or its dependency's branch), named <kebab-summary>.
+  Loom maps plain PHP values to plain values and errors: no app models, no files, no spreadsheets.
+  Cells arrive typed from a reader in front of Loom; only parse_* steps turn text into a type, and file-format quirks are the reader's job.
+  A change to a step's type, settings or result for existing input breaks stored patterns, and goes under Breaking in CHANGELOG.md.
+  openspec/changes and openspec/specs stay local and are never committed.
+  Anything a change does not need becomes a Follow-up at the end of tasks.md.
 
 rules:
   proposal:
