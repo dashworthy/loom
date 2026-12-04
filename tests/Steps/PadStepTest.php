@@ -3,6 +3,7 @@
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Steps\PadStep;
+use Illuminate\Support\Facades\Validator;
 
 it('puts back the leading zeros a spreadsheet stripped', function() {
     expect(new PadStep(length: 5)->apply(new Value(42), new Row([]))->cell)->toBe('00042');
@@ -19,4 +20,14 @@ it('leaves text that is already long enough', function() {
 it('round-trips its settings, with defaults', function() {
     expect(PadStep::type())->toBe('pad')
         ->and(PadStep::fromSettings(['length' => 5])->settings())->toBe(['length' => 5, 'with' => '0', 'side' => 'left']);
+});
+
+it('passes blank through', function() {
+    expect(new PadStep(length: 5)->apply(new Value(null), new Row([]))->cell)->toBeNull();
+});
+
+it('rejects a zero length, more than one pad character and an unknown side', function() {
+    $errors = Validator::make(['length' => 0, 'with' => 'ab', 'side' => 'middle'], PadStep::rules())->errors()->keys();
+
+    expect($errors)->toBe(['length', 'with', 'side']);
 });

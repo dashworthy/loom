@@ -5,6 +5,7 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\TextKind;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\MatchesStep;
+use Illuminate\Support\Facades\Validator;
 
 function matches(mixed $cell, ?TextKind $kind = null, ?int $min = null, ?int $max = null): mixed
 {
@@ -47,4 +48,15 @@ it('round-trips its settings', function() {
     expect(MatchesStep::type())->toBe('matches')
         ->and(MatchesStep::fromSettings($settings)->settings())->toBe($settings)
         ->and(MatchesStep::fromSettings(['min' => 2])->settings())->toBe(['kind' => null, 'min' => 2, 'max' => null]);
+});
+
+it('refuses a min or max that is not a whole number', function() {
+    expect(fn() => MatchesStep::fromSettings(['min' => '5']))->toThrow(InvalidArgumentException::class, '"min" must be a whole number')
+        ->and(fn() => MatchesStep::fromSettings(['max' => 2.5]))->toThrow(InvalidArgumentException::class, '"max" must be a whole number');
+});
+
+it('rejects an unknown kind and lengths out of range', function() {
+    $errors = Validator::make(['kind' => 'emoji', 'min' => -1, 'max' => 0], MatchesStep::rules())->errors()->keys();
+
+    expect($errors)->toBe(['kind', 'min', 'max']);
 });

@@ -16,3 +16,7 @@ it('has no settings', function() {
     expect(CollapseSpacesStep::type())->toBe('collapse_spaces')
         ->and(CollapseSpacesStep::fromSettings([])->settings())->toBe([]);
 });
+
+it('declares no rules', function() {
+    expect(CollapseSpacesStep::rules())->toBe([]);
+});
