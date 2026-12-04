@@ -78,7 +78,7 @@ final readonly class AddDaysStep implements Step
         $read = DateReader::read($value, $this->formats);
 
         if ($read === null) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $value->cell);
+            throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
         $days = $this->days ?? $this->daysFrom($row);
@@ -106,10 +106,10 @@ final readonly class AddDaysStep implements Step
             return null;
         }
 
-        $days = is_bool($offset->cell) ? false : filter_var($offset->cell, FILTER_VALIDATE_INT);
+        $days = is_bool($offset->value) ? false : filter_var($offset->value, FILTER_VALIDATE_INT);
 
         return $days === false
-            ? throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $offset->asText()], input: $offset->cell)
+            ? throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $offset->asText()], input: $offset->value)
             : $days;
     }
 }

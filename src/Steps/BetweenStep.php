@@ -56,20 +56,20 @@ final readonly class BetweenStep implements Step
             return $value;
         }
 
-        $cell = $value->cell;
+        $input = $value->value;
 
-        if (!is_int($cell) && !is_float($cell) && (!is_string($cell) || !is_numeric($cell))) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $cell);
+        if (!is_int($input) && !is_float($input) && (!is_string($input) || !is_numeric($input))) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $input);
         }
 
-        $number = is_string($cell) ? 0 + $cell : $cell;
+        $number = is_string($input) ? 0 + $input : $input;
 
         if ($this->min !== null && $number < $this->min) {
-            throw new StepFailed(messageKey: 'loom::errors.too_small', parameters: ['input' => $value->asText(), 'min' => (string)$this->min], input: $cell);
+            throw new StepFailed(messageKey: 'loom::errors.too_small', parameters: ['input' => $value->asText(), 'min' => (string)$this->min], input: $input);
         }
 
         if ($this->max !== null && $number > $this->max) {
-            throw new StepFailed(messageKey: 'loom::errors.too_large', parameters: ['input' => $value->asText(), 'max' => (string)$this->max], input: $cell);
+            throw new StepFailed(messageKey: 'loom::errors.too_large', parameters: ['input' => $value->asText(), 'max' => (string)$this->max], input: $input);
         }
 
         return $value;

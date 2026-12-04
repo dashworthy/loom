@@ -48,7 +48,7 @@ final readonly class NotInStep implements Step
         }
 
         if (ValueList::contains($this->values, $value->asText())) {
-            throw new StepFailed(messageKey: 'loom::errors.not_allowed', parameters: ['input' => $value->asText()], input: $value->cell);
+            throw new StepFailed(messageKey: 'loom::errors.not_allowed', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
         return $value;

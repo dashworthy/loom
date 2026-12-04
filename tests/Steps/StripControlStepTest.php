@@ -5,7 +5,7 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Steps\StripControlStep;
 
 it('removes control and invisible characters from anywhere in the text', function(string $text, ?string $stripped) {
-    expect(new StripControlStep()->apply(new Value($text), new Row([]))->cell)->toBe($stripped);
+    expect(new StripControlStep()->apply(new Value($text), new Row([]))->value)->toBe($stripped);
 })->with([
     'the example'        => ["Main\tSt\u{200B}reet\r\n", 'Main Street'],
     'a line break'       => ["Unit 4\nMain St", 'Unit 4 Main St'],
@@ -17,8 +17,8 @@ it('removes control and invisible characters from anywhere in the text', functio
 ]);
 
 it('leaves blank and non-text values alone', function() {
-    expect(new StripControlStep()->apply(new Value(null), new Row([]))->cell)->toBeNull()
-        ->and(new StripControlStep()->apply(new Value(7), new Row([]))->cell)->toBe(7);
+    expect(new StripControlStep()->apply(new Value(null), new Row([]))->value)->toBeNull()
+        ->and(new StripControlStep()->apply(new Value(7), new Row([]))->value)->toBe(7);
 });
 
 it('has no settings', function() {

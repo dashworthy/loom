@@ -4,8 +4,8 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Steps\IfBoolStep;
 
-it('turns a yes or no into text', function(mixed $cell, mixed $expected) {
-    expect(new IfBoolStep(true: 'Y', false: 'N')->apply(new Value($cell), new Row([]))->cell)->toBe($expected);
+it('turns a yes or no into text', function(mixed $input, mixed $expected) {
+    expect(new IfBoolStep(true: 'Y', false: 'N')->apply(new Value($input), new Row([]))->value)->toBe($expected);
 })->with([
     'true'      => [true, 'Y'],
     'false'     => [false, 'N'],
@@ -15,8 +15,8 @@ it('turns a yes or no into text', function(mixed $cell, mixed $expected) {
     'x'         => ['x', 'Y'],
 ]);
 
-it('leaves anything that is not a yes or no as it was', function(mixed $cell) {
-    expect(new IfBoolStep(true: 'Y', false: 'N')->apply(new Value($cell), new Row([]))->cell)->toBe($cell);
+it('leaves anything that is not a yes or no as it was', function(mixed $input) {
+    expect(new IfBoolStep(true: 'Y', false: 'N')->apply(new Value($input), new Row([]))->value)->toBe($input);
 })->with([
     'other text' => ['maybe'],
     'a number'   => [42],
@@ -26,14 +26,14 @@ it('leaves anything that is not a yes or no as it was', function(mixed $cell) {
 it('keeps the value on a side with no text', function() {
     $step = new IfBoolStep(true: 'Yes');
 
-    expect($step->apply(new Value(true), new Row([]))->cell)->toBe('Yes')
-        ->and($step->apply(new Value(false), new Row([]))->cell)->toBeFalse();
+    expect($step->apply(new Value(true), new Row([]))->value)->toBe('Yes')
+        ->and($step->apply(new Value(false), new Row([]))->value)->toBeFalse();
 });
 
 it('tests another column when source_key is set', function(mixed $active, string $expected) {
     $step = new IfBoolStep(true: 'Current', false: 'Former', sourceKey: 'Active');
 
-    expect($step->apply(new Value('Ada'), new Row(['Active' => $active]))->cell)->toBe($expected);
+    expect($step->apply(new Value('Ada'), new Row(['Active' => $active]))->value)->toBe($expected);
 })->with([
     'active'      => ['Y', 'Current'],
     'inactive'    => ['No', 'Former'],

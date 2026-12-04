@@ -37,10 +37,10 @@ final readonly class CollapseSpacesStep implements Step
 
     public function apply(Value $value, Row $row): Value
     {
-        if (!is_string($value->cell)) {
+        if (!is_string($value->value)) {
             return $value;
         }
 
-        return new Value(preg_replace(self::WHITESPACE, ' ', $value->cell) ?? $value->cell);
+        return new Value(preg_replace(self::WHITESPACE, ' ', $value->value) ?? $value->value);
     }
 }

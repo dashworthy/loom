@@ -10,20 +10,20 @@ use Illuminate\Support\Facades\Validator;
 it('parses valid text into a date', function() {
     $value = new ParseDateStep([DateFormat::DayMonthYear])->apply(new Value('05/03/2024'), new Row([]));
 
-    expect($value->cell)->toEqual(new DateTimeImmutable('2024-03-05 00:00:00'));
+    expect($value->value)->toEqual(new DateTimeImmutable('2024-03-05 00:00:00'));
 });
 
 it('uses the first format that matches', function() {
     $step = new ParseDateStep([DateFormat::MonthDayYear, DateFormat::YearMonthDay]);
 
-    expect($step->apply(new Value('03/05/2024'), new Row([]))->cell)->toEqual(new DateTimeImmutable('2024-03-05'))
-        ->and($step->apply(new Value('2024-03-05'), new Row([]))->cell)->toEqual(new DateTimeImmutable('2024-03-05'));
+    expect($step->apply(new Value('03/05/2024'), new Row([]))->value)->toEqual(new DateTimeImmutable('2024-03-05'))
+        ->and($step->apply(new Value('2024-03-05'), new Row([]))->value)->toEqual(new DateTimeImmutable('2024-03-05'));
 });
 
 it('lets the order decide text that fits more than one format', function() {
-    expect(new ParseDateStep([DateFormat::DayMonthYear, DateFormat::MonthDayYear])->apply(new Value('03/05/2024'), new Row([]))->cell)
+    expect(new ParseDateStep([DateFormat::DayMonthYear, DateFormat::MonthDayYear])->apply(new Value('03/05/2024'), new Row([]))->value)
         ->toEqual(new DateTimeImmutable('2024-05-03'))
-        ->and(new ParseDateStep([DateFormat::MonthDayYear, DateFormat::DayMonthYear])->apply(new Value('03/05/2024'), new Row([]))->cell)
+        ->and(new ParseDateStep([DateFormat::MonthDayYear, DateFormat::DayMonthYear])->apply(new Value('03/05/2024'), new Row([]))->value)
         ->toEqual(new DateTimeImmutable('2024-03-05'));
 });
 
@@ -51,21 +51,21 @@ it('keeps the failed input on the failure', function() {
     $this->fail('The step did not fail.');
 });
 
-it('leaves serial day numbers to the reader', function(mixed $cell) {
-    expect(fn() => new ParseDateStep([DateFormat::MonthDayYear])->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, 'isn\'t a MM/DD/YYYY date');
+it('leaves serial day numbers to the reader', function(mixed $input) {
+    expect(fn() => new ParseDateStep([DateFormat::MonthDayYear])->apply(new Value($input), new Row([])))->toThrow(StepFailed::class, 'isn\'t a MM/DD/YYYY date');
 })->with([
     'an int'       => [45356],
     'numeric text' => ['45356'],
 ]);
 
-it('passes a real date cell through unchanged', function() {
+it('passes a real date through unchanged', function() {
     $date = new DateTimeImmutable('2024-03-05');
 
-    expect(new ParseDateStep([DateFormat::MonthDayYear])->apply(new Value($date), new Row([]))->cell)->toBe($date);
+    expect(new ParseDateStep([DateFormat::MonthDayYear])->apply(new Value($date), new Row([]))->value)->toBe($date);
 });
 
 it('passes a blank value through', function() {
-    expect(new ParseDateStep([DateFormat::MonthDayYear])->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new ParseDateStep([DateFormat::MonthDayYear])->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('round-trips its settings', function() {

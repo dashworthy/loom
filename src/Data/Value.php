@@ -11,24 +11,25 @@ use DateTimeImmutable;
  */
 final readonly class Value
 {
-    public function __construct(public string|int|float|bool|DateTimeImmutable|null $cell) {}
+    public function __construct(public string|int|float|bool|DateTimeImmutable|null $value) {}
 
     public function isBlank(): bool
     {
-        return $this->cell === null || $this->cell === '';
+        return $this->value === null || $this->value === '';
     }
 
     /**
-     * Floats lose trailing zeros, bools are "1" or "0" and dates are Y-m-d; format_date, format_time or format_datetime
-     * write a date any other way.
+     * Floats lose trailing zeros and bools are "1" or "0". Dates are ISO 8601: Y-m-d at midnight, otherwise the date,
+     * time and the value's own offset (2024-03-05T14:30:00+00:00), so a later date step can read them back. format_date,
+     * format_time or format_datetime write a date any other way.
      */
     public function asText(): string
     {
         return match (true) {
-            $this->cell === null                     => '',
-            $this->cell instanceof DateTimeImmutable => $this->cell->format('Y-m-d'),
-            is_bool($this->cell)                     => $this->cell ? '1' : '0',
-            default                                  => (string)$this->cell,
+            $this->value === null                     => '',
+            $this->value instanceof DateTimeImmutable => $this->value->format($this->value->format('H:i:s.u') === '00:00:00.000000' ? 'Y-m-d' : DATE_ATOM),
+            is_bool($this->value)                     => $this->value ? '1' : '0',
+            default                                   => (string)$this->value,
         };
     }
 }

@@ -36,11 +36,11 @@ final readonly class TitleCaseStep implements Step
 
     public function apply(Value $value, Row $row): Value
     {
-        if (!is_string($value->cell)) {
+        if (!is_string($value->value)) {
             return $value;
         }
 
-        $text = mb_convert_case(mb_strtolower($value->cell), MB_CASE_TITLE);
+        $text = mb_convert_case(mb_strtolower($value->value), MB_CASE_TITLE);
         $text = preg_replace_callback('/\bMc(\p{Ll})/u', fn(array $m): string => 'Mc' . mb_strtoupper($m[1]), $text) ?? $text;
         $text = preg_replace_callback("/\\b(\\p{Lu})'(\\p{Ll})/u", fn(array $m): string => "{$m[1]}'" . mb_strtoupper($m[2]), $text) ?? $text;
         $text = preg_replace('/\bP\.?\s?O\.?\s+Box\b/iu', 'PO Box', $text) ?? $text;

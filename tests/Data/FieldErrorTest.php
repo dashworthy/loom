@@ -16,7 +16,7 @@ function failOne(Step $step, string $input): FieldError
 {
     $pattern = new Pattern(fields: [new ColumnPattern(targetKey: 'x', pieces: [new SourcePiece(sourceKey: 'x')], flow: [$step])]);
 
-    return new Loom(pattern: $pattern)->map(row: new Row(cells: ['x' => $input]))->errors['x'];
+    return new Loom(pattern: $pattern)->map(row: new Row(values: ['x' => $input]))->errors['x'];
 }
 
 it('gives each failure a code and the parameters its message needs', function(Step $step, string $input, string $code, array $parameters) {

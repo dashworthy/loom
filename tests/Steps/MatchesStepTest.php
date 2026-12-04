@@ -7,15 +7,15 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\MatchesStep;
 use Illuminate\Support\Facades\Validator;
 
-function matches(mixed $cell, ?TextKind $kind = null, ?int $min = null, ?int $max = null): mixed
+function matches(mixed $input, ?TextKind $kind = null, ?int $min = null, ?int $max = null): mixed
 {
-    new MatchesStep(kind: $kind, min: $min, max: $max)->apply(new Value($cell), new Row([]));
+    new MatchesStep(kind: $kind, min: $min, max: $max)->apply(new Value($input), new Row([]));
 
-    return $cell;
+    return $input;
 }
 
-it('passes a value that fits through unchanged', function(mixed $cell, ?TextKind $kind) {
-    expect(matches($cell, $kind))->toBe($cell);
+it('passes a value that fits through unchanged', function(mixed $input, ?TextKind $kind) {
+    expect(matches($input, $kind))->toBe($input);
 })->with([
     'digits'       => ['00042', TextKind::Digits],
     'letters'      => ['Zoë', TextKind::Letters],

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Validator;
 
 function replaceIn(string $text, string $find, string $with, bool $ignoreCase = false): mixed
 {
-    return new ReplaceStep(find: $find, with: $with, ignoreCase: $ignoreCase)->apply(new Value($text), new Row([]))->cell;
+    return new ReplaceStep(find: $find, with: $with, ignoreCase: $ignoreCase)->apply(new Value($text), new Row([]))->value;
 }
 
 it('replaces plain text, not patterns', function() {
@@ -36,7 +36,7 @@ it('round-trips its settings', function() {
 });
 
 it('passes blank through', function() {
-    expect(new ReplaceStep(find: 'a')->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new ReplaceStep(find: 'a')->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('rejects empty find text and a non-boolean ignore_case', function() {

@@ -14,8 +14,8 @@ it('fails a blank value when the other column is one of the values', function() 
     new RequireIfStep(sourceKey: 'Type', values: ['commercial'])->apply(new Value(''), new Row(['Type' => ' Commercial ']));
 })->throws(StepFailed::class, 'A value is required when "Type" is " Commercial "');
 
-it('passes a blank value when the condition does not hold', function(array $cells, ?array $values) {
-    expect(new RequireIfStep(sourceKey: 'Type', values: $values)->apply(new Value(null), new Row($cells))->cell)->toBeNull();
+it('passes a blank value when the condition does not hold', function(array $columns, ?array $values) {
+    expect(new RequireIfStep(sourceKey: 'Type', values: $values)->apply(new Value(null), new Row($columns))->value)->toBeNull();
 })->with([
     'the other column is blank'   => [['Type' => ''], null],
     'the other column is missing' => [[], null],
@@ -24,7 +24,7 @@ it('passes a blank value when the condition does not hold', function(array $cell
 ]);
 
 it('passes a value through unchanged', function() {
-    expect(new RequireIfStep(sourceKey: 'Type')->apply(new Value('Acme'), new Row(['Type' => 'Commercial']))->cell)->toBe('Acme');
+    expect(new RequireIfStep(sourceKey: 'Type')->apply(new Value('Acme'), new Row(['Type' => 'Commercial']))->value)->toBe('Acme');
 });
 
 it('round-trips its settings', function() {

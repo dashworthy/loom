@@ -60,15 +60,15 @@ final readonly class MatchesStep implements Step
         $length = mb_strlen($text);
 
         if ($this->kind instanceof TextKind && !$this->kind->fits($text)) {
-            throw new StepFailed(messageKey: $this->kind->messageKey(), parameters: ['input' => $text], input: $value->cell);
+            throw new StepFailed(messageKey: $this->kind->messageKey(), parameters: ['input' => $text], input: $value->value);
         }
 
         if ($this->min !== null && $length < $this->min) {
-            throw new StepFailed(messageKey: 'loom::errors.too_short', parameters: ['input' => $text, 'min' => (string)$this->min], input: $value->cell);
+            throw new StepFailed(messageKey: 'loom::errors.too_short', parameters: ['input' => $text, 'min' => (string)$this->min], input: $value->value);
         }
 
         if ($this->max !== null && $length > $this->max) {
-            throw new StepFailed(messageKey: 'loom::errors.too_long', parameters: ['input' => $text, 'max' => (string)$this->max], input: $value->cell);
+            throw new StepFailed(messageKey: 'loom::errors.too_long', parameters: ['input' => $text, 'max' => (string)$this->max], input: $value->value);
         }
 
         return $value;

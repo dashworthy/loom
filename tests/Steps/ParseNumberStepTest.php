@@ -6,9 +6,9 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\ParseNumberStep;
 use Illuminate\Support\Facades\Validator;
 
-function parseNumber(mixed $cell, string $decimal = '.', bool $stripCurrency = true): mixed
+function parseNumber(mixed $input, string $decimal = '.', bool $stripCurrency = true): mixed
 {
-    return new ParseNumberStep(decimal: $decimal, stripCurrency: $stripCurrency)->apply(new Value($cell), new Row([]))->cell;
+    return new ParseNumberStep(decimal: $decimal, stripCurrency: $stripCurrency)->apply(new Value($input), new Row([]))->value;
 }
 
 it('reads numbers written the usual ways', function(string $text, int|float $number) {

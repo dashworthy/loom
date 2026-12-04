@@ -79,22 +79,22 @@ final readonly class DateBetweenStep implements Step
             return $value;
         }
 
-        $cell = $value->cell;
-        $read = DateReader::read($value, $this->formats);
+        $input = $value->value;
+        $read  = DateReader::read($value, $this->formats);
 
         if ($read === null) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $cell);
+            throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $input);
         }
 
         // The value's calendar day, moved into the app timezone without changing it, so only dates are compared.
         $day = CarbonImmutable::instance($read['date'])->shiftTimezone($this->timezone())->startOfDay();
 
         if ($this->notBefore !== null && $day->lt($bound = $this->resolve($this->notBefore))) {
-            throw new StepFailed(messageKey: 'loom::errors.too_early', parameters: ['input' => $value->asText(), 'date' => $bound->toDateString()], input: $cell);
+            throw new StepFailed(messageKey: 'loom::errors.too_early', parameters: ['input' => $value->asText(), 'date' => $bound->toDateString()], input: $input);
         }
 
         if ($this->notAfter !== null && $day->gt($bound = $this->resolve($this->notAfter))) {
-            throw new StepFailed(messageKey: 'loom::errors.too_late', parameters: ['input' => $value->asText(), 'date' => $bound->toDateString()], input: $cell);
+            throw new StepFailed(messageKey: 'loom::errors.too_late', parameters: ['input' => $value->asText(), 'date' => $bound->toDateString()], input: $input);
         }
 
         return $value;

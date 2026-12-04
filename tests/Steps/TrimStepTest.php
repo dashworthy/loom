@@ -5,15 +5,15 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Steps\TrimStep;
 
 it('turns text that is only spaces into blank', function() {
-    expect((new TrimStep)->apply(new Value('   '), new Row([]))->cell)->toBeNull();
+    expect((new TrimStep)->apply(new Value('   '), new Row([]))->value)->toBeNull();
 });
 
 it('removes Unicode whitespace from both ends', function() {
-    expect((new TrimStep)->apply(new Value("\u{FEFF}\u{00A0} Acme \t"), new Row([]))->cell)->toBe('Acme');
+    expect((new TrimStep)->apply(new Value("\u{FEFF}\u{00A0} Acme \t"), new Row([]))->value)->toBe('Acme');
 });
 
 it('trims the invisible characters the PR baseline trimmed', function(string $text) {
-    expect((new TrimStep)->apply(new Value($text), new Row([]))->cell)->toBe('x');
+    expect((new TrimStep)->apply(new Value($text), new Row([]))->value)->toBe('x');
 })->with([
     'zero-width joiner' => ["x\u{200D}"],
     'soft hyphen'       => ["\u{00AD}x"],
@@ -22,11 +22,11 @@ it('trims the invisible characters the PR baseline trimmed', function(string $te
 ]);
 
 it('falls back to a plain trim when the text is not valid UTF-8', function() {
-    expect((new TrimStep)->apply(new Value("  caf\xE9  "), new Row([]))->cell)->toBe("caf\xE9");
+    expect((new TrimStep)->apply(new Value("  caf\xE9  "), new Row([]))->value)->toBe("caf\xE9");
 });
 
 it('leaves numbers alone', function() {
-    expect((new TrimStep)->apply(new Value(7), new Row([]))->cell)->toBe(7);
+    expect((new TrimStep)->apply(new Value(7), new Row([]))->value)->toBe(7);
 });
 
 it('is a trim step', function() {

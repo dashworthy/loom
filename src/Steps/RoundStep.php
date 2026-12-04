@@ -65,13 +65,13 @@ final readonly class RoundStep implements Step
             return $value;
         }
 
-        $cell = $value->cell;
+        $input = $value->value;
 
-        if (!is_int($cell) && !is_float($cell) && (!is_string($cell) || !is_numeric($cell))) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $cell);
+        if (!is_int($input) && !is_float($input) && (!is_string($input) || !is_numeric($input))) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $input);
         }
 
-        $steps = round((is_string($cell) ? 0 + $cell : $cell) / $this->increment, 9);
+        $steps = round((is_string($input) ? 0 + $input : $input) / $this->increment, 9);
         $steps = match ($this->mode) {
             'up'    => ceil($steps),
             'down'  => floor($steps),

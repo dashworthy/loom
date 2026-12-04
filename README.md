@@ -79,8 +79,10 @@ A pattern is a list of **column patterns**, one per target key, in output order.
 1. evaluates its **pieces** in order. A piece is either a source column (`SourcePiece`) or fixed text (`TextPiece`).
 2. runs each source piece's own **flow** on that piece's value.
 3. joins the pieces. A lone source piece keeps its type. Anything else becomes text: floats lose trailing zeros,
-   bools become `1` or `0`, and dates become `Y-m-d` (use `format_date`, `format_time` or `format_datetime` for any
-   other form).
+   bools become `1` or `0`, and dates become ISO 8601: `Y-m-d` at midnight, otherwise the date, time and the value's
+   own offset (`2024-03-05T14:30:00+00:00`), which the date steps read back. A time from `parse_time` joins this way
+   too, on today's date, unless `format_time` follows it. Use `format_date`, `format_time` or `format_datetime` for any
+   other form.
 4. runs the column's **flow** on the joined value.
 
 A flow is an ordered list of [**steps**](#steps), and they run in the order you write them. A step takes a value and
@@ -169,7 +171,7 @@ $pattern = new Pattern(fields: [
 ]);
 
 $loom   = new Loom(pattern: $pattern);
-$mapped = $loom->map(row: new Row(cells: [
+$mapped = $loom->map(row: new Row(values: [
     'First'  => 'ada',
     'Last'   => 'LOVELACE  ',
     'Start'  => ' 03/05/2024',
@@ -229,7 +231,7 @@ translations to change the wording or add a language:
 php artisan vendor:publish --tag=loom-translations
 ```
 
-`Row::isBlank()` is true when every cell is null. Skip those rows, so a pattern's fixed text never turns an empty row
+`Row::isBlank()` is true when every value is null. Skip those rows, so a pattern's fixed text never turns an empty row
 into a record.
 
 ## Checking sources before work starts
@@ -411,7 +413,7 @@ translate.
 | Before | After | Why |
 |---|---|---|
 | `"  Ada  "` | `"Ada"` | names copied from another system often carry stray spaces |
-| `"   "` | blank | a cell holding only spaces counts as empty |
+| `"   "` | blank | a value holding only spaces counts as empty |
 | `42` | `42` | numbers are not text, so they are left alone |
 
 ### `collapse_spaces`
@@ -449,9 +451,9 @@ translate.
 | Before | After | Why |
 |---|---|---|
 | `"Main⇥St\u{200B}reet\r\n"` | `"Main Street"` | a tab becomes a space, and a zero-width space and line break pasted from a web page go |
-| `"Unit 4\nMain St"` | `"Unit 4 Main St"` | a line break inside a cell becomes a space |
+| `"Unit 4\nMain St"` | `"Unit 4 Main St"` | a line break inside a value becomes a space |
 | `"co\u{00AD}operate"` | `"cooperate"` | a soft hyphen is invisible, but would break a match or a lookup |
-| `"\u{200B}"` | blank | a cell with only invisible characters counts as empty |
+| `"\u{200B}"` | blank | a value with only invisible characters counts as empty |
 
 Spaces already in the text are kept; put `collapse_spaces` after it to merge them.
 
@@ -571,7 +573,7 @@ Plain text only, never a regular expression.
 | digits | `12345` | `"12345"` | a number becomes text, so leading zeros can be added after |
 | alphanumeric | `"AB-123/4"` | `"AB1234"` | account codes without separators |
 | letters | `"Unit 4B"` | `"UnitB"` | letters only, accented ones included |
-| digits | `"none"` | blank | a cell with no digits counts as empty |
+| digits | `"none"` | blank | a value with no digits counts as empty |
 
 ### `split_take`
 
@@ -662,7 +664,7 @@ Plain text only, never a regular expression.
 |---|---|---|
 | `" active "` | `"A"` | vendor status words become your codes, however they are typed |
 | `"ZZ"` | `"ZZ"` | an unknown value is kept; add `one_of` to fail it instead |
-| blank | blank | an empty cell is not an error |
+| blank | blank | an empty value is not an error |
 
 ### `one_of`
 
@@ -841,7 +843,7 @@ space, as the locale writes it.
 |---|---|---|
 | `"Yes"`, `"y"`, `"TRUE"`, `"1"`, `"x"`, `1` | `true` | every common way of writing yes |
 | `"No"`, `"n"`, `"false"`, `"0"`, `0` | `false` | every common way of writing no |
-| blank | blank (or `false` with `blank_is_false`) | an unticked checkbox column exports as an empty cell |
+| blank | blank (or `false` with `blank_is_false`) | an unticked checkbox column exports as an empty value |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything ambiguous stops the row |
 
 ### `if_bool`
@@ -1003,7 +1005,8 @@ Formats: `Y-m-d\TH:i:s`, `Y-m-d H:i:s`, `m/d/Y H:i`, `m/d/Y g:i A`, `d/m/Y H:i`.
 ### `parse_time`
 
 - **Does:** Reads text as a time of day: that time today, the way PHP reads `"14:30"` on its own. Put `format_time`
-  after it to write the time as text. A date and time passes through unchanged.
+  after it to write the time as text; without it, the value joins as ISO 8601 (`2024-03-05T14:30:00+00:00`). A date
+  and time passes through unchanged.
 - **Settings:** `time_format`
 - **Fails when:** The text isn't a real time in that format (25:99).
 
@@ -1158,7 +1161,7 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 |---|---|---|---|
 | today to today+90 | `"2024-04-01"` | `"2024-04-01"` | a delivery date in the next 90 days is kept |
 | not before today | 2024-03-04 (a date) | **fails:** `"2024-03-04" must be on or after 2024-03-05` | a delivery can't be booked in the past |
-| not after 2024-12-31 | `"2025-01-02 09:00:00"` | **fails:** `"2025-01-02" must be on or before 2024-12-31` | only the date counts, not the time |
+| not after 2024-12-31 | `"2025-01-02 09:00:00"` | **fails:** `"2025-01-02 09:00:00" must be on or before 2024-12-31` | only the date counts, not the time |
 | not after today, `date_formats` `["d/m/Y"]` | `"05/03/2024"` | `"05/03/2024"` | a UK date, read in the format listed |
 | any | `"03/05/2024"` | **fails:** `"03/05/2024" isn't a date` | an order that isn't listed is never guessed |
 
@@ -1206,7 +1209,7 @@ final readonly class ShoutStep implements Step
     public function apply(Value $value, Row $row): Value
     {
         if (str_contains($value->asText(), '?')) {
-            throw new StepFailed(messageKey: 'shout::errors.question', parameters: ['input' => $value->asText()], input: $value->cell);
+            throw new StepFailed(messageKey: 'shout::errors.question', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
         return new Value(mb_strtoupper($value->asText()) . str_repeat('!', $this->times));

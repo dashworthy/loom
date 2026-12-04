@@ -32,7 +32,7 @@ it('lets an available if-blank source cover a missing column', function() {
 });
 
 it('lets a field-level fallback cover every missing piece', function() {
-    $field = new ColumnPattern('phone', [new SourcePiece('Mobile'), new SourcePiece('Cell')], [new IfBlankTextStep('none')]);
+    $field = new ColumnPattern('phone', [new SourcePiece('Mobile'), new SourcePiece('Phone')], [new IfBlankTextStep('none')]);
 
     expect(problems([$field], ['Name']))->toBe([]);
 });

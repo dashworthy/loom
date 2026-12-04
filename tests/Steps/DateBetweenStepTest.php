@@ -12,13 +12,13 @@ beforeEach(fn() => CarbonImmutable::setTestNow('2024-03-05 23:30:00'));
 
 afterEach(fn() => CarbonImmutable::setTestNow());
 
-function dateBetween(mixed $cell, ?string $notBefore = null, ?string $notAfter = null): mixed
+function dateBetween(mixed $input, ?string $notBefore = null, ?string $notAfter = null): mixed
 {
-    return new DateBetweenStep(notBefore: $notBefore, notAfter: $notAfter)->apply(new Value($cell), new Row([]))->cell;
+    return new DateBetweenStep(notBefore: $notBefore, notAfter: $notAfter)->apply(new Value($input), new Row([]))->value;
 }
 
-it('passes a date within the bounds through unchanged', function(mixed $cell) {
-    expect(dateBetween($cell, '2024-01-01', 'today+30'))->toBe($cell);
+it('passes a date within the bounds through unchanged', function(mixed $input) {
+    expect(dateBetween($input, '2024-01-01', 'today+30'))->toBe($input);
 })->with([
     'a date and time'      => [new DateTimeImmutable('2024-03-05 18:00:00')],
     'on the first day'     => [new DateTimeImmutable('2024-01-01')],
@@ -28,7 +28,7 @@ it('passes a date within the bounds through unchanged', function(mixed $cell) {
 ]);
 
 it('reads text in its own formats, in order', function() {
-    expect(new DateBetweenStep(notAfter: 'today', formats: [DateFormat::DayMonthYear])->apply(new Value('05/03/2024'), new Row([]))->cell)->toBe('05/03/2024')
+    expect(new DateBetweenStep(notAfter: 'today', formats: [DateFormat::DayMonthYear])->apply(new Value('05/03/2024'), new Row([]))->value)->toBe('05/03/2024')
         ->and(fn() => new DateBetweenStep(notAfter: 'today', formats: [DateFormat::MonthDayYear])->apply(new Value('03/06/2024'), new Row([])))
         ->toThrow(StepFailed::class, '"03/06/2024" must be on or before 2024-03-05');
 });
@@ -38,8 +38,8 @@ it('fails a date before not_before', function() {
 })->throws(StepFailed::class, '"2024-02-26" must be on or after 2024-02-27');
 
 it('fails a date after not_after', function() {
-    dateBetween(new DateTimeImmutable('2024-03-06 00:00:01'), notAfter: 'today');
-})->throws(StepFailed::class, '"2024-03-06" must be on or before 2024-03-05');
+    dateBetween(new DateTimeImmutable('2024-03-06 00:00:01', new DateTimeZone('UTC')), notAfter: 'today');
+})->throws(StepFailed::class, '"2024-03-06T00:00:01+00:00" must be on or before 2024-03-05');
 
 it('takes today in the app timezone', function() {
     config()->set('app.timezone', 'Pacific/Auckland');
@@ -52,8 +52,8 @@ it('compares the calendar day the date carries, whatever its timezone', function
         ->and(fn() => dateBetween(new DateTimeImmutable('2024-03-06 00:30:00', new DateTimeZone('Pacific/Auckland')), notAfter: 'today'))->toThrow(StepFailed::class, 'must be on or before 2024-03-05');
 });
 
-it('fails something that is not a date', function(mixed $cell) {
-    expect(fn() => dateBetween($cell, notBefore: '2024-01-01'))->toThrow(StepFailed::class, 'isn\'t a date');
+it('fails something that is not a date', function(mixed $input) {
+    expect(fn() => dateBetween($input, notBefore: '2024-01-01'))->toThrow(StepFailed::class, 'isn\'t a date');
 })->with([
     'a word'        => ['soon'],
     'another order' => ['03/05/2024'],

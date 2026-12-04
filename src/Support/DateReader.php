@@ -40,15 +40,15 @@ final class DateReader
      */
     public static function read(Value $value, array $formats = [], bool $times = false): ?array
     {
-        if ($value->cell instanceof DateTimeImmutable) {
-            return ['date' => $value->cell, 'format' => null];
+        if ($value->value instanceof DateTimeImmutable) {
+            return ['date' => $value->value, 'format' => null];
         }
 
-        if (!is_string($value->cell)) {
+        if (!is_string($value->value)) {
             return null;
         }
 
-        $text  = Str::trim($value->cell);
+        $text  = Str::trim($value->value);
         $fixed = [...(preg_match('/^\d{4}-\d/', $text) === 1 ? self::FORMATS : []), ...($times ? self::TIME_FORMATS : [])];
 
         foreach ($fixed as $format) {

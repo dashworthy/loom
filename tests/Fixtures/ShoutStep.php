@@ -36,7 +36,7 @@ final readonly class ShoutStep implements Step
     public function apply(Value $value, Row $row): Value
     {
         if (str_contains($value->asText(), '?')) {
-            throw new StepFailed(messageKey: 'shout::errors.question', parameters: ['input' => $value->asText()], input: $value->cell);
+            throw new StepFailed(messageKey: 'shout::errors.question', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
         return new Value(mb_strtoupper($value->asText()) . str_repeat('!', $this->times));

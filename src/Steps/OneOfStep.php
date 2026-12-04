@@ -60,7 +60,7 @@ final readonly class OneOfStep implements Step
             : in_array($text, $this->values, true);
 
         if (!$found) {
-            throw new StepFailed(messageKey: 'loom::errors.not_in_list', parameters: ['input' => $text], input: $value->cell);
+            throw new StepFailed(messageKey: 'loom::errors.not_in_list', parameters: ['input' => $text], input: $value->value);
         }
 
         return $value;

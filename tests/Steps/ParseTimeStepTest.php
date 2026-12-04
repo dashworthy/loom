@@ -8,9 +8,9 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\ParseTimeStep;
 use Illuminate\Support\Facades\Validator;
 
-function parseTime(mixed $cell, TimeFormat $format = TimeFormat::TwelveHour): mixed
+function parseTime(mixed $input, TimeFormat $format = TimeFormat::TwelveHour): mixed
 {
-    return new ParseTimeStep(format: $format)->apply(new Value($cell), new Row([]))->cell;
+    return new ParseTimeStep(format: $format)->apply(new Value($input), new Row([]))->value;
 }
 
 beforeEach(fn() => CarbonImmutable::setTestNow('2024-03-05 23:30:00'));
@@ -24,10 +24,14 @@ it('reads a time on its own as that time today', function(string $text, TimeForm
     '24-hour seconds' => ['14:30:05', TimeFormat::TwentyFourHourSeconds, '2024-03-05 14:30:05'],
 ]);
 
-it('passes a date and time through unchanged', function() {
-    $cell = new DateTimeImmutable('2024-03-05 09:45:00');
+it('joins as ISO 8601 unless format_time follows', function() {
+    expect(new Value(parseTime('2:30 PM'))->asText())->toBe('2024-03-05T14:30:00+00:00');
+});
 
-    expect(parseTime($cell))->toBe($cell);
+it('passes a date and time through unchanged', function() {
+    $input = new DateTimeImmutable('2024-03-05 09:45:00');
+
+    expect(parseTime($input))->toBe($input);
 });
 
 it('fails on text that is not a time in its format', function() {
@@ -40,7 +44,7 @@ it('round-trips its settings', function() {
 });
 
 it('passes blank through', function() {
-    expect(new ParseTimeStep(TimeFormat::TwentyFourHour)->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new ParseTimeStep(TimeFormat::TwentyFourHour)->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('rejects a missing or unknown format', function(array $settings) {

@@ -8,13 +8,13 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\FormatDateTimeStep;
 use Illuminate\Support\Facades\Validator;
 
-it('formats a date and time cell', function() {
-    expect(new FormatDateTimeStep(DateTimeFormat::MonthDayYear12Hour)->apply(new Value(new DateTimeImmutable('2024-03-05 14:30:00')), new Row([]))->cell)
+it('formats a date and time', function() {
+    expect(new FormatDateTimeStep(DateTimeFormat::MonthDayYear12Hour)->apply(new Value(new DateTimeImmutable('2024-03-05 14:30:00')), new Row([]))->value)
         ->toBe('03/05/2024 2:30 PM');
 });
 
 it('re-formats text it can read', function(string $text, array $formats, string $formatted) {
-    expect(new FormatDateTimeStep(DateTimeFormat::MonthDayYear12Hour, $formats)->apply(new Value($text), new Row([]))->cell)->toBe($formatted);
+    expect(new FormatDateTimeStep(DateTimeFormat::MonthDayYear12Hour, $formats)->apply(new Value($text), new Row([]))->value)->toBe($formatted);
 })->with([
     'database text'   => ['2024-03-05 14:30:00', [], '03/05/2024 2:30 PM'],
     'ISO'             => ['2024-03-05T14:30:00', [], '03/05/2024 2:30 PM'],
@@ -22,8 +22,8 @@ it('re-formats text it can read', function(string $text, array $formats, string 
     'a listed format' => ['05/03/2024', [DateFormat::DayMonthYear], '03/05/2024 12:00 AM'],
 ]);
 
-it('fails anything it cannot read as a date and time', function(mixed $cell, string $message) {
-    expect(fn() => new FormatDateTimeStep(DateTimeFormat::Database)->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
+it('fails anything it cannot read as a date and time', function(mixed $input, string $message) {
+    expect(fn() => new FormatDateTimeStep(DateTimeFormat::Database)->apply(new Value($input), new Row([])))->toThrow(StepFailed::class, $message);
 })->with([
     'a word'            => ['soon', '"soon" isn\'t a date and time'],
     'an unlisted order' => ['03/05/2024 14:30', '"03/05/2024 14:30" isn\'t a date and time'],
@@ -31,7 +31,7 @@ it('fails anything it cannot read as a date and time', function(mixed $cell, str
 ]);
 
 it('passes a blank value through', function() {
-    expect(new FormatDateTimeStep(DateTimeFormat::Database)->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new FormatDateTimeStep(DateTimeFormat::Database)->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('round-trips its settings', function() {

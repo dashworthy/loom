@@ -53,13 +53,13 @@ final readonly class MultiplyStep implements Step
             return $value;
         }
 
-        $cell = $value->cell;
+        $input = $value->value;
 
-        if (!is_int($cell) && !is_float($cell) && (!is_string($cell) || !is_numeric($cell))) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $cell);
+        if (!is_int($input) && !is_float($input) && (!is_string($input) || !is_numeric($input))) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $input);
         }
 
-        $product = (is_string($cell) ? 0 + $cell : $cell) * $this->factor;
+        $product = (is_string($input) ? 0 + $input : $input) * $this->factor;
 
         return new Value($this->decimals === null ? $product : round($product, $this->decimals));
     }

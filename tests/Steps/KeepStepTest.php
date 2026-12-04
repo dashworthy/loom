@@ -6,8 +6,8 @@ use Dashworthy\Loom\Enums\TextKind;
 use Dashworthy\Loom\Steps\KeepStep;
 use Illuminate\Support\Facades\Validator;
 
-it('keeps only the characters of its kind', function(TextKind $kind, mixed $cell, ?string $kept) {
-    expect(new KeepStep($kind)->apply(new Value($cell), new Row([]))->cell)->toBe($kept);
+it('keeps only the characters of its kind', function(TextKind $kind, mixed $input, ?string $kept) {
+    expect(new KeepStep($kind)->apply(new Value($input), new Row([]))->value)->toBe($kept);
 })->with([
     'digits'             => [TextKind::Digits, '(555) 123-4567', '5551234567'],
     'digits of a number' => [TextKind::Digits, 12345, '12345'],
@@ -18,7 +18,7 @@ it('keeps only the characters of its kind', function(TextKind $kind, mixed $cell
 ]);
 
 it('lets blank through', function() {
-    expect(new KeepStep(TextKind::Digits)->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new KeepStep(TextKind::Digits)->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('round-trips its settings', function() {

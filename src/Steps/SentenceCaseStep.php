@@ -36,11 +36,11 @@ final readonly class SentenceCaseStep implements Step
 
     public function apply(Value $value, Row $row): Value
     {
-        if (!is_string($value->cell)) {
+        if (!is_string($value->value)) {
             return $value;
         }
 
-        $text = mb_strtolower($value->cell);
+        $text = mb_strtolower($value->value);
         $text = preg_replace_callback('/^(\P{L}*)(\p{L})|([.!?]\s+)(\p{L})/u', fn(array $m): string => isset($m[4]) ? $m[3] . mb_strtoupper($m[4]) : $m[1] . mb_strtoupper($m[2]), $text) ?? $text;
 
         return new Value($text);

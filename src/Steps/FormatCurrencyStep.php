@@ -57,13 +57,13 @@ final readonly class FormatCurrencyStep implements Step
             return $value;
         }
 
-        $cell = $value->cell;
+        $input = $value->value;
 
-        if (!is_int($cell) && !is_float($cell) && (!is_string($cell) || !is_numeric($cell))) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $cell);
+        if (!is_int($input) && !is_float($input) && (!is_string($input) || !is_numeric($input))) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $input);
         }
 
-        $text = Number::currency(is_string($cell) ? (float)$cell : $cell, in: $this->currency, locale: $this->locale, precision: $this->precision);
+        $text = Number::currency(is_string($input) ? (float)$input : $input, in: $this->currency, locale: $this->locale, precision: $this->precision);
 
         return new Value(is_string($text) ? $text : throw new RuntimeException("intl could not format {$this->currency} for {$this->locale}"));
     }

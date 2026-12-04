@@ -6,8 +6,8 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\FormatCurrencyStep;
 use Illuminate\Support\Facades\Validator;
 
-it('writes money the way the locale does', function(mixed $cell, string $currency, string $locale, ?int $precision, string $text) {
-    expect(new FormatCurrencyStep(currency: $currency, locale: $locale, precision: $precision)->apply(new Value($cell), new Row([]))->cell)->toBe($text);
+it('writes money the way the locale does', function(mixed $input, string $currency, string $locale, ?int $precision, string $text) {
+    expect(new FormatCurrencyStep(currency: $currency, locale: $locale, precision: $precision)->apply(new Value($input), new Row([]))->value)->toBe($text);
 })->with([
     'dollars'           => [1234.5, 'USD', 'en_US', null, '$1,234.50'],
     'euros in German'   => [1234.5, 'EUR', 'de_DE', null, "1.234,50\u{a0}€"],
@@ -18,7 +18,7 @@ it('writes money the way the locale does', function(mixed $cell, string $currenc
 ]);
 
 it('lets blank through', function() {
-    expect(new FormatCurrencyStep(currency: 'USD')->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new FormatCurrencyStep(currency: 'USD')->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('fails on something that is not a number', function() {

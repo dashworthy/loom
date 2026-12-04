@@ -6,8 +6,8 @@ use Dashworthy\Loom\Steps\TruncateStep;
 use Illuminate\Support\Facades\Validator;
 
 it('cuts text to its length, counting characters not bytes', function() {
-    expect(new TruncateStep(length: 4)->apply(new Value('Crème brûlée'), new Row([]))->cell)->toBe('Crèm')
-        ->and(new TruncateStep(length: 40)->apply(new Value('short'), new Row([]))->cell)->toBe('short');
+    expect(new TruncateStep(length: 4)->apply(new Value('Crème brûlée'), new Row([]))->value)->toBe('Crèm')
+        ->and(new TruncateStep(length: 40)->apply(new Value('short'), new Row([]))->value)->toBe('short');
 });
 
 it('round-trips its settings', function() {
@@ -16,7 +16,7 @@ it('round-trips its settings', function() {
 });
 
 it('passes blank through', function() {
-    expect(new TruncateStep(length: 4)->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new TruncateStep(length: 4)->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('rejects a length below one', function() {

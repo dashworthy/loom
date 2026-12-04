@@ -34,8 +34,8 @@ it('tries the step\'s own formats after the fixed ones, in order', function() {
         ->and(DateReader::read(new Value('03/05/2024'), [DateFormat::MonthDayYear])['format'] ?? null)->toBe('m/d/Y');
 });
 
-it('never guesses', function(mixed $cell) {
-    expect(DateReader::read(new Value($cell)))->toBeNull();
+it('never guesses', function(mixed $input) {
+    expect(DateReader::read(new Value($input)))->toBeNull();
 })->with([
     'an unlisted order' => ['03/05/2024'],
     'a word'            => ['next Tuesday'],

@@ -5,13 +5,13 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Steps\BlankIfStep;
 use Illuminate\Support\Facades\Validator;
 
-function blankIf(mixed $cell): mixed
+function blankIf(mixed $input): mixed
 {
-    return new BlankIfStep(values: ['N/A', '-', 'TBD', '0', '0000-00-00'])->apply(new Value($cell), new Row([]))->cell;
+    return new BlankIfStep(values: ['N/A', '-', 'TBD', '0', '0000-00-00'])->apply(new Value($input), new Row([]))->value;
 }
 
-it('turns a placeholder into blank, ignoring case and surrounding spaces', function(mixed $cell) {
-    expect(blankIf($cell))->toBeNull();
+it('turns a placeholder into blank, ignoring case and surrounding spaces', function(mixed $input) {
+    expect(blankIf($input))->toBeNull();
 })->with([
     'exact'       => ['N/A'],
     'other case'  => [' n/a '],

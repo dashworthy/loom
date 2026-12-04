@@ -5,9 +5,9 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Steps\SplitTakeStep;
 use Illuminate\Support\Facades\Validator;
 
-function splitTake(mixed $cell, string $delimiter, int $part, bool $trim = true): mixed
+function splitTake(mixed $input, string $delimiter, int $part, bool $trim = true): mixed
 {
-    return new SplitTakeStep(delimiter: $delimiter, part: $part, trim: $trim)->apply(new Value($cell), new Row([]))->cell;
+    return new SplitTakeStep(delimiter: $delimiter, part: $part, trim: $trim)->apply(new Value($input), new Row([]))->value;
 }
 
 it('keeps one part of the split', function() {

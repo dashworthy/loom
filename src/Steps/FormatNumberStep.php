@@ -52,14 +52,14 @@ final readonly class FormatNumberStep implements Step
             return $value;
         }
 
-        $cell = $value->cell;
+        $input = $value->value;
 
-        if (!is_int($cell) && !is_float($cell) && (!is_string($cell) || !is_numeric($cell))) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $cell);
+        if (!is_int($input) && !is_float($input) && (!is_string($input) || !is_numeric($input))) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $input);
         }
 
         $separator = $this->thousands ? ($this->decimal === '.' ? ',' : '.') : '';
 
-        return new Value(number_format((float)$cell, $this->decimals, $this->decimal, $separator));
+        return new Value(number_format((float)$input, $this->decimals, $this->decimal, $separator));
     }
 }

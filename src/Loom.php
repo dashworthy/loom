@@ -36,7 +36,7 @@ final readonly class Loom
                 $values[$field->targetKey] = $result->failedInput;
                 $errors[$field->targetKey] = $result;
             } else {
-                $values[$field->targetKey] = $result->cell;
+                $values[$field->targetKey] = $result->value;
             }
         }
 

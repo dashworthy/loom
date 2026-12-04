@@ -6,8 +6,8 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\RoundStep;
 use Illuminate\Support\Facades\Validator;
 
-it('rounds to a multiple of the increment', function(mixed $cell, int|float $increment, string $mode, int|float $result) {
-    expect(new RoundStep(increment: $increment, mode: $mode)->apply(new Value($cell), new Row([]))->cell)->toBe($result);
+it('rounds to a multiple of the increment', function(mixed $input, int|float $increment, string $mode, int|float $result) {
+    expect(new RoundStep(increment: $increment, mode: $mode)->apply(new Value($input), new Row([]))->value)->toBe($result);
 })->with([
     'up to quarters'                  => [2.1, 0.25, 'up', 2.25],
     'down to fives'                   => [7, 5, 'down', 5],
@@ -24,7 +24,7 @@ it('fails something that is not a number', function() {
 })->throws(StepFailed::class, '"lots" isn\'t a number');
 
 it('lets blank through', function() {
-    expect(new RoundStep()->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new RoundStep()->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('round-trips its settings', function() {

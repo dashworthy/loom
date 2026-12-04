@@ -52,7 +52,7 @@ final readonly class FormatDateTimeStep implements Step
         $read = DateReader::read($value, $this->formats);
 
         if ($read === null) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_datetime', parameters: ['input' => $value->asText()], input: $value->cell);
+            throw new StepFailed(messageKey: 'loom::errors.not_a_datetime', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
         return new Value($this->format->format($read['date']));

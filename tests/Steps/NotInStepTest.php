@@ -11,11 +11,11 @@ it('fails a listed value, ignoring case and surrounding spaces', function() {
 })->throws(StepFailed::class, '" TEST " isn\'t allowed');
 
 it('passes anything else through unchanged', function() {
-    expect(new NotInStep(values: ['test'])->apply(new Value('Ada'), new Row([]))->cell)->toBe('Ada');
+    expect(new NotInStep(values: ['test'])->apply(new Value('Ada'), new Row([]))->value)->toBe('Ada');
 });
 
 it('lets blank through', function() {
-    expect(new NotInStep(values: ['test'])->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new NotInStep(values: ['test'])->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('round-trips its settings', function() {

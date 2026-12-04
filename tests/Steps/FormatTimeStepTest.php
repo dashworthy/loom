@@ -9,25 +9,25 @@ use Dashworthy\Loom\Steps\ParseTimeStep;
 use Illuminate\Support\Facades\Validator;
 
 it('formats the time parse_time reads', function() {
-    expect(new FormatTimeStep(TimeFormat::TwelveHour)->apply(new ParseTimeStep(TimeFormat::TwentyFourHour)->apply(new Value('14:30'), new Row([])), new Row([]))->cell)
+    expect(new FormatTimeStep(TimeFormat::TwelveHour)->apply(new ParseTimeStep(TimeFormat::TwentyFourHour)->apply(new Value('14:30'), new Row([])), new Row([]))->value)
         ->toBe('2:30 PM');
 });
 
-it('formats the time of a date and time cell', function() {
-    expect(new FormatTimeStep(TimeFormat::TwentyFourHour)->apply(new Value(new DateTimeImmutable('2024-03-05 09:45:10')), new Row([]))->cell)
+it('formats the time of a date and time', function() {
+    expect(new FormatTimeStep(TimeFormat::TwentyFourHour)->apply(new Value(new DateTimeImmutable('2024-03-05 09:45:10')), new Row([]))->value)
         ->toBe('09:45');
 });
 
 it('re-formats text it can read', function(string $text, string $formatted) {
-    expect(new FormatTimeStep(TimeFormat::TwelveHourSeconds)->apply(new Value($text), new Row([]))->cell)->toBe($formatted);
+    expect(new FormatTimeStep(TimeFormat::TwelveHourSeconds)->apply(new Value($text), new Row([]))->value)->toBe($formatted);
 })->with([
     'with seconds'       => ['14:30:05', '2:30:05 PM'],
     'without seconds'    => ['08:15', '8:15:00 AM'],
     'database date-time' => ['2024-03-05 09:45:10', '9:45:10 AM'],
 ]);
 
-it('fails anything it cannot read as a time', function(mixed $cell, string $message) {
-    expect(fn() => new FormatTimeStep(TimeFormat::TwentyFourHour)->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
+it('fails anything it cannot read as a time', function(mixed $input, string $message) {
+    expect(fn() => new FormatTimeStep(TimeFormat::TwentyFourHour)->apply(new Value($input), new Row([])))->toThrow(StepFailed::class, $message);
 })->with([
     'an impossible time' => ['25:99', '"25:99" isn\'t a time'],
     'AM/PM'              => ['2:30 PM', '"2:30 PM" isn\'t a time'],
@@ -35,7 +35,7 @@ it('fails anything it cannot read as a time', function(mixed $cell, string $mess
 ]);
 
 it('passes a blank value through', function() {
-    expect(new FormatTimeStep(TimeFormat::TwentyFourHour)->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new FormatTimeStep(TimeFormat::TwentyFourHour)->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('round-trips its settings', function() {

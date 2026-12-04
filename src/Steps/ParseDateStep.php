@@ -57,7 +57,7 @@ final readonly class ParseDateStep implements Step
             return $value;
         }
 
-        if ($value->cell instanceof DateTimeImmutable) {
+        if ($value->value instanceof DateTimeImmutable) {
             return $value;
         }
 
@@ -74,7 +74,7 @@ final readonly class ParseDateStep implements Step
         throw new StepFailed(
             messageKey: 'loom::errors.not_a_date_in_format',
             parameters: ['input' => $text, 'format' => implode(' or ', array_map(fn(DateFormat $format): string => $format->label(), $this->formats))],
-            input: $value->cell,
+            input: $value->value,
         );
     }
 }

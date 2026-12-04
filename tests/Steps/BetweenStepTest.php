@@ -6,8 +6,8 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\BetweenStep;
 use Illuminate\Support\Facades\Validator;
 
-it('passes a number within the bounds through unchanged', function(mixed $cell) {
-    expect(new BetweenStep(min: 1, max: 99)->apply(new Value($cell), new Row([]))->cell)->toBe($cell);
+it('passes a number within the bounds through unchanged', function(mixed $input) {
+    expect(new BetweenStep(min: 1, max: 99)->apply(new Value($input), new Row([]))->value)->toBe($input);
 })->with([
     'int'          => [42],
     'float'        => [1.5],
@@ -25,7 +25,7 @@ it('fails something that is not a number', function() {
 })->throws(StepFailed::class, '"lots" isn\'t a number');
 
 it('lets blank through', function() {
-    expect(new BetweenStep(min: 1)->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect(new BetweenStep(min: 1)->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('round-trips its settings', function() {

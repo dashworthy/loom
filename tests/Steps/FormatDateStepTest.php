@@ -7,26 +7,26 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\FormatDateStep;
 use Illuminate\Support\Facades\Validator;
 
-it('formats a date cell', function() {
-    expect((new FormatDateStep(DateFormat::YearMonthDay))->apply(new Value(new DateTimeImmutable('2024-03-05')), new Row([]))->cell)
+it('formats a date', function() {
+    expect((new FormatDateStep(DateFormat::YearMonthDay))->apply(new Value(new DateTimeImmutable('2024-03-05')), new Row([]))->value)
         ->toBe('2024-03-05');
 });
 
-it('formats the date of a date and time cell', function() {
-    expect((new FormatDateStep(DateFormat::DayMonthShortYear))->apply(new Value(new DateTimeImmutable('2024-03-05 10:15:00')), new Row([]))->cell)
+it('formats the date of a date and time', function() {
+    expect((new FormatDateStep(DateFormat::DayMonthShortYear))->apply(new Value(new DateTimeImmutable('2024-03-05 10:15:00')), new Row([]))->value)
         ->toBe('05/03/24');
 });
 
 it('re-formats text it can read', function(string $text, array $formats) {
-    expect((new FormatDateStep(DateFormat::MonthDayYear, $formats))->apply(new Value($text), new Row([]))->cell)->toBe('03/05/2024');
+    expect((new FormatDateStep(DateFormat::MonthDayYear, $formats))->apply(new Value($text), new Row([]))->value)->toBe('03/05/2024');
 })->with([
     'database date'      => ['2024-03-05', []],
     'database date-time' => ['2024-03-05 10:15:00', []],
     'a listed format'    => ['05/03/24', [DateFormat::DayMonthShortYear]],
 ]);
 
-it('fails anything it cannot read as a date', function(mixed $cell, string $message) {
-    expect(fn() => (new FormatDateStep(DateFormat::MonthDayYear))->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
+it('fails anything it cannot read as a date', function(mixed $input, string $message) {
+    expect(fn() => (new FormatDateStep(DateFormat::MonthDayYear))->apply(new Value($input), new Row([])))->toThrow(StepFailed::class, $message);
 })->with([
     'a word'            => ['soon', '"soon" isn\'t a date'],
     'an unlisted order' => ['05/03/2024', '"05/03/2024" isn\'t a date'],
@@ -34,7 +34,7 @@ it('fails anything it cannot read as a date', function(mixed $cell, string $mess
 ]);
 
 it('passes a blank value through', function() {
-    expect((new FormatDateStep(DateFormat::MonthDayYear))->apply(new Value(null), new Row([]))->cell)->toBeNull();
+    expect((new FormatDateStep(DateFormat::MonthDayYear))->apply(new Value(null), new Row([]))->value)->toBeNull();
 });
 
 it('round-trips its settings', function() {

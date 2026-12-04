@@ -59,7 +59,7 @@ final readonly class RequireIfStep implements Step
         $holds = $this->values === null ? !$other->isBlank() : !$other->isBlank() && ValueList::contains($this->values, $other->asText());
 
         if ($holds) {
-            throw new StepFailed(messageKey: 'loom::errors.required_if', parameters: ['source' => $this->sourceKey, 'other' => $other->asText()], input: $value->cell);
+            throw new StepFailed(messageKey: 'loom::errors.required_if', parameters: ['source' => $this->sourceKey, 'other' => $other->asText()], input: $value->value);
         }
 
         return $value;

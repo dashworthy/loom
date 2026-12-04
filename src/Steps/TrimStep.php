@@ -33,11 +33,11 @@ final readonly class TrimStep implements Step
 
     public function apply(Value $value, Row $row): Value
     {
-        if (!is_string($value->cell)) {
+        if (!is_string($value->value)) {
             return $value;
         }
 
-        $trimmed = Str::trim($value->cell);
+        $trimmed = Str::trim($value->value);
 
         return new Value($trimmed === '' ? null : $trimmed);
     }

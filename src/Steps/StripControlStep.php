@@ -38,11 +38,11 @@ final readonly class StripControlStep implements Step
 
     public function apply(Value $value, Row $row): Value
     {
-        if (!is_string($value->cell)) {
+        if (!is_string($value->value)) {
             return $value;
         }
 
-        $text = preg_replace('/[\t\n\v\f\r]+/u', ' ', $value->cell) ?? $value->cell;
+        $text = preg_replace('/[\t\n\v\f\r]+/u', ' ', $value->value) ?? $value->value;
         $text = preg_replace('/[\p{Cc}\p{Cf}]+/u', '', $text) ?? $text;
         $text = Str::trim($text);
 

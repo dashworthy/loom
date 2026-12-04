@@ -7,13 +7,13 @@ use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\AddDaysStep;
 use Illuminate\Support\Facades\Validator;
 
-function addDays(mixed $cell, ?int $days = null, ?string $sourceKey = null, array $cells = [], array $formats = []): mixed
+function addDays(mixed $input, ?int $days = null, ?string $sourceKey = null, array $columns = [], array $formats = []): mixed
 {
-    return new AddDaysStep(days: $days, sourceKey: $sourceKey, formats: $formats)->apply(new Value($cell), new Row($cells))->cell;
+    return new AddDaysStep(days: $days, sourceKey: $sourceKey, formats: $formats)->apply(new Value($input), new Row($columns))->value;
 }
 
-it('moves a date by a fixed number of days', function(mixed $cell, int $days, string $moved) {
-    expect(addDays($cell, $days))->toEqual(new DateTimeImmutable($moved));
+it('moves a date by a fixed number of days', function(mixed $input, int $days, string $moved) {
+    expect(addDays($input, $days))->toEqual(new DateTimeImmutable($moved));
 })->with([
     'forwards'              => [new DateTimeImmutable('2024-02-27'), 3, '2024-03-01'],
     'backwards'             => [new DateTimeImmutable('2024-03-01'), -1, '2024-02-29'],
@@ -21,7 +21,7 @@ it('moves a date by a fixed number of days', function(mixed $cell, int $days, st
 ]);
 
 it('moves a date by the days in another column', function(mixed $offset) {
-    expect(addDays(new DateTimeImmutable('2024-03-05'), sourceKey: 'Terms', cells: ['Terms' => $offset]))->toEqual(new DateTimeImmutable('2024-04-04'));
+    expect(addDays(new DateTimeImmutable('2024-03-05'), sourceKey: 'Terms', columns: ['Terms' => $offset]))->toEqual(new DateTimeImmutable('2024-04-04'));
 })->with([
     'an int'            => [30],
     'a whole float'     => [30.0],
@@ -32,11 +32,11 @@ it('moves a date by the days in another column', function(mixed $offset) {
 it('leaves the date as it was when the other column is blank', function() {
     $date = new DateTimeImmutable('2024-03-05');
 
-    expect(addDays($date, sourceKey: 'Terms', cells: ['Terms' => '']))->toBe($date);
+    expect(addDays($date, sourceKey: 'Terms', columns: ['Terms' => '']))->toBe($date);
 });
 
 it('fails an offset that is not a whole number', function(mixed $offset, string $message) {
-    expect(fn() => addDays(new DateTimeImmutable('2024-03-05'), sourceKey: 'Terms', cells: ['Terms' => $offset]))->toThrow(StepFailed::class, $message);
+    expect(fn() => addDays(new DateTimeImmutable('2024-03-05'), sourceKey: 'Terms', columns: ['Terms' => $offset]))->toThrow(StepFailed::class, $message);
 })->with([
     'words'     => ['30 days', '"30 days" isn\'t a number'],
     'a decimal' => [30.5, '"30.5" isn\'t a number'],
@@ -57,11 +57,11 @@ it('gives text back in the format it read', function(string $text, array $format
 ]);
 
 it('leaves text as it was when the other column is blank', function() {
-    expect(addDays('2024-03-05', sourceKey: 'Terms', cells: ['Terms' => null]))->toBe('2024-03-05');
+    expect(addDays('2024-03-05', sourceKey: 'Terms', columns: ['Terms' => null]))->toBe('2024-03-05');
 });
 
-it('fails anything it cannot read as a date, never guessing an order', function(mixed $cell, string $message) {
-    expect(fn() => addDays($cell, 1))->toThrow(StepFailed::class, $message);
+it('fails anything it cannot read as a date, never guessing an order', function(mixed $input, string $message) {
+    expect(fn() => addDays($input, 1))->toThrow(StepFailed::class, $message);
 })->with([
     'a word'            => ['soon', '"soon" isn\'t a date'],
     'an unlisted order' => ['05/03/2024', '"05/03/2024" isn\'t a date'],
