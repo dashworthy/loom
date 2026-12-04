@@ -6,6 +6,7 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 function patternErrors(array $fields): array
 {
@@ -215,6 +216,64 @@ it('passes rules a step writes as one string through as they are', function() {
     expect(patternErrors([jsonField(flow: [['step' => 'piped', 'times' => 0]])]))->toBe(['fields.0.flow.0.times'])
         ->and(patternErrors([jsonField(flow: [['step' => 'piped', 'times' => 2]])]))->toBe([]);
 });
+
+/**
+ * Registers a step called "custom" whose settings have these rules.
+ *
+ * @param array<string, mixed> $rules
+ */
+function customStepWithRules(array $rules): void
+{
+    $step = new class implements Step
+    {
+        /**
+         * @var array<string, mixed>
+         */
+        public static array $rules = [];
+
+        public static function type(): string
+        {
+            return 'custom';
+        }
+
+        public static function rules(): array
+        {
+            return self::$rules;
+        }
+
+        public static function fromSettings(array $settings): static
+        {
+            return new self;
+        }
+
+        public function settings(): array
+        {
+            return [];
+        }
+
+        public function apply(Value $value, Row $row): Value
+        {
+            return $value;
+        }
+    };
+
+    $step::$rules = $rules;
+    config()->push('loom.steps', $step::class);
+}
+
+it('points sibling rules at the same step however the step writes them', function(array $rules, array $settings, array $errors) {
+    customStepWithRules($rules);
+
+    expect(patternErrors([jsonField(flow: [['step' => 'custom', ...$settings]])]))->toBe($errors);
+})->with([
+    'one pipe-delimited string' => [['min' => 'nullable|numeric|required_without:max', 'max' => 'nullable|numeric|required_without:min'], ['max' => 5], []],
+    'a pipe string, failing'    => [['min' => 'nullable|numeric|required_without:max', 'max' => 'nullable|numeric|required_without:min'], [], ['fields.0.flow.0.min', 'fields.0.flow.0.max']],
+    'a Rule object'             => [['days' => ['nullable', Rule::prohibits('source_key')], 'source_key' => ['nullable']], ['days' => 1, 'source_key' => 'Terms'], ['fields.0.flow.0.days']],
+    'a Rule object, passing'    => [['days' => ['nullable', Rule::prohibits('source_key')], 'source_key' => ['nullable']], ['days' => 1], []],
+    'a studly name'             => [['min' => ['nullable', 'RequiredWithout:max'], 'max' => ['nullable']], [], ['fields.0.flow.0.min']],
+    'a studly name, passing'    => [['min' => ['nullable', 'RequiredWithout:max'], 'max' => ['nullable']], ['max' => 1], []],
+    'one rule object alone'     => [['kind' => Rule::in(['a'])], ['kind' => 'b'], ['fields.0.flow.0.kind']],
+]);
 
 it('builds every step it accepts', function(array $step) {
     $fields = [jsonField(flow: [$step])];
