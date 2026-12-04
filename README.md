@@ -100,8 +100,8 @@ checking it:
 ]
 ```
 
-A blank value passes through every step except `require` (and `parse_boolean` with `blank_is_false`), so only
-`require` can fail on blank.
+A blank value passes through every step except `require`, `require_if`, `if_blank_source`, `if_blank_text` and
+`parse_boolean` with `blank_is_false`, so only `require` and `require_if` can fail on blank.
 
 In the examples under each step, text is in quotes, numbers and true/false are bare, a date is written as it would
 print, and **fails** shows the error the column reports.
@@ -341,7 +341,8 @@ translate.
 - **Contract:** `Step::apply(Value $value, Row $row): Value`. A step that can't use its value throws `StepFailed`
   with a translation key, and the column stops there.
 - **Values it doesn't apply to pass through:** text steps leave a number or a date alone (`trim` returns `42`
-  unchanged), and blank stays blank. Only `require`, `require_if`, and `parse_boolean` with `blank_is_false`, act on blank.
+  unchanged), and blank stays blank. Only `require`, `require_if`, `if_blank_source`, `if_blank_text`, and
+  `parse_boolean` with `blank_is_false`, act on blank.
 - **Typed values, or text read unambiguously:** steps read typed values (numbers, bools, dates), or text they can read
   without guessing: finite numeric text such as `"12.5"` for the number steps (never INF or NAN, nor text such as
   `"1e999"` that overflows to them), and [dates as text](#dates-as-text) for the date steps. The `parse_*` steps are
@@ -786,8 +787,9 @@ Plain text only, never a regular expression.
 ### `multiply`
 
 - **Does:** Multiplies a number by `factor`, for unit changes: cents to dollars, pounds to kilograms, a percent to a
-  fraction. The result is a whole number when the value and the factor are both whole and `decimals` isn't set,
-  otherwise a decimal, rounded to `decimals` when that is set.
+  fraction. The result is a whole number when the value (or its text) and the factor are both whole numbers written
+  without a decimal point, `decimals` isn't set and the product fits in an int; otherwise a decimal, rounded to
+  `decimals` when that is set, so `12.0` × 3 gives `36.0`.
 - **Settings:** `factor`, `decimals` (0 to 10, optional)
 - **Fails when:** The value isn't a number or numeric text.
 

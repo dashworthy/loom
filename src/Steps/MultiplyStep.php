@@ -14,8 +14,9 @@ use Dashworthy\Loom\Support\Settings;
 
 /**
  * Number × factor, for unit changes: cents to dollars (0.01), pounds to kilograms (0.45359237), a percent to a
- * fraction (0.01). Reads numbers and numeric text. The result is an int when the value and the factor are both whole
- * and decimals isn't set, otherwise a float, rounded to decimals when that is set.
+ * fraction (0.01). Reads finite numbers and numeric text. The result is an int when the value (or its text) and the
+ * factor are both ints, decimals isn't set and the product fits in an int; otherwise a float, rounded to decimals when
+ * that is set. 12.0 × 3 gives 36.0.
  */
 final readonly class MultiplyStep implements Step
 {

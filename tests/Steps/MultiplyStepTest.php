@@ -48,3 +48,13 @@ it('fails a value or a product that isn\'t a finite number', function(mixed $inp
 it('never gives negative zero', function() {
     expect(json_encode(new MultiplyStep(factor: 0)->apply(new Value(-0.5), new Row([]))->value))->toBe('0');
 });
+
+it('gives an int only for two ints, as the docblock says', function(mixed $input, int|float $factor, int|float $product) {
+    expect(new MultiplyStep(factor: $factor)->apply(new Value($input), new Row([]))->value)->toBe($product);
+})->with([
+    'int times int'         => [12, 3, 36],
+    'whole text times int'  => ['12', 3, 36],
+    'a whole float'         => [12.0, 3, 36.0],
+    'a whole float factor'  => [12, 3.0, 36.0],
+    'beyond the int range'  => [PHP_INT_MAX, 2, (float)PHP_INT_MAX * 2],
+]);
