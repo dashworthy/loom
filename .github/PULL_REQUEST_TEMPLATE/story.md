@@ -11,7 +11,7 @@ Open this template with ?template=story.md on the compare URL. From a script or 
 and pass it to `gh pr create --body-file`: `--template` only works in an interactive editor.
 -->
 
-**Story:** STRY0000000 · **Slice:** N of M · **Depends on:** <change name, or "none"> (#PR)
+**Slice:** N of M · **Depends on:** <change name, or "none"> (#PR)
 
 ## Summary
 
