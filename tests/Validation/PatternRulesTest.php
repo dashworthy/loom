@@ -329,3 +329,11 @@ it('checks the settings of steps it reaches only through list keys', function() 
 
     expect(array_keys(PatternRules::for($pattern)->toArray()))->not->toContain('fields.0.flow.a.b.min');
 });
+
+it('refuses a numeric setting that isn\'t a finite number', function(array $step, string $error) {
+    expect(patternErrors([jsonField(flow: [$step])]))->toBe([$error]);
+})->with([
+    'between'  => [['step' => 'between', 'min' => '1e999'], 'fields.0.flow.0.min'],
+    'multiply' => [['step' => 'multiply', 'factor' => '-1e999'], 'fields.0.flow.0.factor'],
+    'round'    => [['step' => 'round', 'increment' => '1e999'], 'fields.0.flow.0.increment'],
+]);

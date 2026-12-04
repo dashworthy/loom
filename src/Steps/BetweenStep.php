@@ -8,7 +8,9 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Rules\FiniteNumber;
 use Dashworthy\Loom\Rules\NotBefore;
+use Dashworthy\Loom\Support\NumberReader;
 use Dashworthy\Loom\Support\Settings;
 use InvalidArgumentException;
 
@@ -40,8 +42,8 @@ final readonly class BetweenStep implements Step
     public static function rules(): array
     {
         return [
-            'min' => ['nullable', 'numeric', 'required_without:max'],
-            'max' => ['nullable', 'numeric', 'required_without:min', new NotBefore('min', fn(mixed $min, mixed $max): ?bool => is_numeric($min) && is_numeric($max) ? $min <= $max : null)],
+            'min' => ['nullable', 'numeric', new FiniteNumber, 'required_without:max'],
+            'max' => ['nullable', 'numeric', new FiniteNumber, 'required_without:min', new NotBefore('min', fn(mixed $min, mixed $max): ?bool => is_numeric($min) && is_numeric($max) ? $min <= $max : null)],
         ];
     }
 
@@ -61,20 +63,18 @@ final readonly class BetweenStep implements Step
             return $value;
         }
 
-        $input = $value->value;
+        $number = NumberReader::read($value);
 
-        if (!is_int($input) && !is_float($input) && (!is_string($input) || !is_numeric($input))) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $input);
+        if ($number === null) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
-        $number = is_string($input) ? 0 + $input : $input;
-
         if ($this->min !== null && $number < $this->min) {
-            throw new StepFailed(messageKey: 'loom::errors.too_small', parameters: ['input' => $value->asText(), 'min' => (string)$this->min], input: $input);
+            throw new StepFailed(messageKey: 'loom::errors.too_small', parameters: ['input' => $value->asText(), 'min' => (string)$this->min], input: $value->value);
         }
 
         if ($this->max !== null && $number > $this->max) {
-            throw new StepFailed(messageKey: 'loom::errors.too_large', parameters: ['input' => $value->asText(), 'max' => (string)$this->max], input: $input);
+            throw new StepFailed(messageKey: 'loom::errors.too_large', parameters: ['input' => $value->asText(), 'max' => (string)$this->max], input: $value->value);
         }
 
         return $value;

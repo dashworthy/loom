@@ -8,6 +8,7 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Support\NumberReader;
 use Dashworthy\Loom\Support\Settings;
 use Illuminate\Validation\Rule;
 
@@ -52,14 +53,14 @@ final readonly class FormatNumberStep implements Step
             return $value;
         }
 
-        $input = $value->value;
+        $number = NumberReader::read($value);
 
-        if (!is_int($input) && !is_float($input) && (!is_string($input) || !is_numeric($input))) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $input);
+        if ($number === null) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
         $separator = $this->thousands ? ($this->decimal === '.' ? ',' : '.') : '';
 
-        return new Value(number_format((float)$input, $this->decimals, $this->decimal, $separator));
+        return new Value(number_format((float)$number, $this->decimals, $this->decimal, $separator));
     }
 }

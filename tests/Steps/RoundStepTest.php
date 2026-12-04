@@ -39,3 +39,19 @@ it('needs an increment above zero and a known mode', function() {
         ->and(fn() => RoundStep::fromSettings(['increment' => -1]))->toThrow(InvalidArgumentException::class)
         ->and(fn() => RoundStep::fromSettings(['mode' => 'sideways']))->toThrow(InvalidArgumentException::class);
 });
+
+it('fails a value that isn\'t a finite number', function(mixed $input) {
+    expect(fn() => new RoundStep()->apply(new Value($input), new Row([])))->toThrow(StepFailed::class, 'isn\'t a number');
+})->with([
+    'text that overflows' => ['1e999'],
+    'INF'                 => [INF],
+    'NAN'                 => [NAN],
+]);
+
+it('gives a whole result beyond the int range as a float, not a wrapped int', function() {
+    expect(new RoundStep()->apply(new Value(1e19), new Row([]))->value)->toBe(1e19);
+});
+
+it('never gives negative zero', function() {
+    expect(json_encode(new RoundStep(increment: 0.5)->apply(new Value(-0.1), new Row([]))->value))->toBe('0');
+});

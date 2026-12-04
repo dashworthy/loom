@@ -8,6 +8,8 @@ use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Exceptions\StepFailed;
+use Dashworthy\Loom\Rules\FiniteNumber;
+use Dashworthy\Loom\Support\NumberReader;
 use Dashworthy\Loom\Support\Settings;
 
 /**
@@ -27,7 +29,7 @@ final readonly class MultiplyStep implements Step
     public static function rules(): array
     {
         return [
-            'factor'   => ['required', 'numeric'],
+            'factor'   => ['required', 'numeric', new FiniteNumber],
             'decimals' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:10'],
         ];
     }
@@ -51,14 +53,17 @@ final readonly class MultiplyStep implements Step
             return $value;
         }
 
-        $input = $value->value;
+        $number = NumberReader::read($value);
 
-        if (!is_int($input) && !is_float($input) && (!is_string($input) || !is_numeric($input))) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $input);
+        if ($number === null) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $value->value);
         }
 
-        $product = (is_string($input) ? 0 + $input : $input) * $this->factor;
+        $product = NumberReader::finite($number * $this->factor);
+        $product = $product === null || $this->decimals === null ? $product : NumberReader::finite(round($product, $this->decimals));
 
-        return new Value($this->decimals === null ? $product : round($product, $this->decimals));
+        return $product === null
+            ? throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $value->value)
+            : new Value($product);
     }
 }

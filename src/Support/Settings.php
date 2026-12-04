@@ -116,15 +116,13 @@ final class Settings
     {
         $value = self::has($settings, $key) ? $settings[$key] : $default;
 
-        if (is_string($value) && is_numeric($value)) {
-            return 0 + $value;
-        }
+        $number = is_string($value) && is_numeric($value) ? 0 + $value : $value;
 
-        if (!is_int($value) && !is_float($value)) {
+        if ((!is_int($number) && !is_float($number)) || !is_finite($number)) {
             throw new InvalidArgumentException(sprintf('"%s" must be a number', $key));
         }
 
-        return $value;
+        return $number;
     }
 
     /**
