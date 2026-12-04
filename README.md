@@ -244,8 +244,11 @@ $problems = $loom->checkSources(availableSourceKeys: ['First', 'Start'], require
 
 - **`Missing`**: a source the pattern uses isn't available and has no fallback. This applies to optional fields too.
   An `if_blank_text` step, or an `if_blank_source` step whose source is available, counts as a fallback.
+  A column a step reads only to decide what to do (`require_if`'s condition, `if_bool`'s yes or no, `add_days`'
+  offset) is reported whatever fallbacks the field has, since no fallback stands in for it.
 - **`Unmapped`**: a required key has no field in the pattern.
-- **`NoValue`**: a required key can't produce a value. A separator or label next to a missing column is not a value.
+- **`NoValue`**: a required key can't produce a value. A separator or label next to a missing column is not a value. Nor is
+  a column a step reads only to decide what to do.
 
 ## Stored patterns: validating and loading
 
@@ -892,7 +895,7 @@ space, as the locale writes it.
 | true `"Current"`, false `"Former"`, source_key `Active` | `"Ada"` (the row's `Active` is `"N"`) | `"Former"` | the value is picked from another column's yes or no |
 | true `"Yes"` only | `false` | `false` | only the true side is replaced |
 
-`checkSources()` reports the `source_key` column as missing when it isn't in the file.
+`checkSources()` reports the `source_key` column as missing when it isn't available, whatever fallbacks the field has.
 
 ### `parse_date`
 
@@ -973,7 +976,7 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 | source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `"30 days"`) | **fails:** `"30 days" isn't a number` | an offset that isn't a whole number stops the row |
 | days 1 | `"05/03/2024"` | **fails:** `"05/03/2024" isn't a date` | an order that isn't listed is never guessed |
 
-`checkSources()` reports the `source_key` column as missing when it isn't in the file.
+`checkSources()` reports the `source_key` column as missing when it isn't available, whatever fallbacks the field has.
 
 ### `parse_datetime`
 
@@ -1105,7 +1108,7 @@ Formats: `H:i`, `H:i:s`, `g:i A`, `g:i:s A`.
 | Type, no values | blank (the row's `Type` is blank) | blank | the condition holds only when the other column is filled in |
 | any | `"Acme"` | `"Acme"` | a value always passes |
 
-`checkSources()` reports the `source_key` column as missing when it isn't in the file.
+`checkSources()` reports the `source_key` column as missing when it isn't available, whatever fallbacks the field has.
 
 ### `matches`
 

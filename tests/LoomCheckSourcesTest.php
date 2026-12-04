@@ -7,8 +7,12 @@ use Dashworthy\Loom\Pattern\ColumnPattern;
 use Dashworthy\Loom\Pattern\Pattern;
 use Dashworthy\Loom\Pattern\SourcePiece;
 use Dashworthy\Loom\Pattern\TextPiece;
+use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Steps\AddDaysStep;
 use Dashworthy\Loom\Steps\IfBlankSourceStep;
 use Dashworthy\Loom\Steps\IfBlankTextStep;
+use Dashworthy\Loom\Steps\IfBoolStep;
+use Dashworthy\Loom\Steps\RequireIfStep;
 
 function problems(array $fields, array $available, array $required = []): array
 {
@@ -72,3 +76,26 @@ it('counts an available source as a value for a required field', function() {
 
     expect(problems([$field], ['First'], ['name']))->toBe([['name', 'Last', SourceProblemReason::Missing]]);
 });
+
+it('reports a column a step reads for its condition or offset even when a fallback covers the value', function(Step $step, string $column) {
+    $field = new ColumnPattern('due_on', [new SourcePiece('Invoiced', [$step])], [new IfBlankTextStep('TBD')]);
+
+    expect(problems([$field], ['Invoiced']))->toBe([['due_on', $column, SourceProblemReason::Missing]]);
+})->with([
+    'add_days'   => [new AddDaysStep(sourceKey: 'Terms'), 'Terms'],
+    'require_if' => [new RequireIfStep(sourceKey: 'Type'), 'Type'],
+    'if_bool'    => [new IfBoolStep(true: 'Y', sourceKey: 'Active'), 'Active'],
+]);
+
+it('does not count a column a step reads for its condition or offset as a value', function(Step $step, string $column) {
+    $field = new ColumnPattern('company', [new SourcePiece('Company', [$step])]);
+
+    expect(problems([$field], [$column], ['company']))->toBe([
+        ['company', 'Company', SourceProblemReason::Missing],
+        ['company', null, SourceProblemReason::NoValue],
+    ]);
+})->with([
+    'add_days'   => [new AddDaysStep(sourceKey: 'Terms'), 'Terms'],
+    'require_if' => [new RequireIfStep(sourceKey: 'Type'), 'Type'],
+    'if_bool'    => [new IfBoolStep(true: 'Y', sourceKey: 'Active'), 'Active'],
+]);
