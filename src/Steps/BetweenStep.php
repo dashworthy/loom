@@ -12,8 +12,8 @@ use Dashworthy\Loom\Support\Settings;
 use InvalidArgumentException;
 
 /**
- * Fails a number below min or above max, e.g. a quantity that must be 1 to 99. Reads numbers and numeric text, and
- * passes the value through unchanged. A blank value passes, so use require for that.
+ * Fails a number below min or above max, e.g. a quantity that must be 1 to 99. Takes a number only, so put
+ * parse_number first for text. Passes the value through unchanged. A blank value passes, so use require for that.
  */
 final readonly class BetweenStep implements Step
 {
@@ -58,17 +58,15 @@ final readonly class BetweenStep implements Step
 
         $cell = $value->cell;
 
-        if (!is_int($cell) && !is_float($cell) && (!is_string($cell) || !is_numeric($cell))) {
+        if (!is_int($cell) && !is_float($cell)) {
             throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $cell);
         }
 
-        $number = is_string($cell) ? 0 + $cell : $cell;
-
-        if ($this->min !== null && $number < $this->min) {
+        if ($this->min !== null && $cell < $this->min) {
             throw new StepFailed(messageKey: 'loom::errors.too_small', parameters: ['input' => $value->asText(), 'min' => (string)$this->min], input: $cell);
         }
 
-        if ($this->max !== null && $number > $this->max) {
+        if ($this->max !== null && $cell > $this->max) {
             throw new StepFailed(messageKey: 'loom::errors.too_large', parameters: ['input' => $value->asText(), 'max' => (string)$this->max], input: $cell);
         }
 

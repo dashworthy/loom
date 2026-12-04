@@ -11,18 +11,21 @@ it('passes a number within the bounds through unchanged', function(mixed $cell) 
 })->with([
     'int'          => [42],
     'float'        => [1.5],
-    'numeric text' => ['99'],
     'the minimum'  => [1],
 ]);
 
 it('fails a number below min or above max', function() {
     expect(fn() => new BetweenStep(min: 1)->apply(new Value(0), new Row([])))->toThrow(StepFailed::class, '"0" must be at least 1')
-        ->and(fn() => new BetweenStep(max: 2.5)->apply(new Value('3'), new Row([])))->toThrow(StepFailed::class, '"3" must be at most 2.5');
+        ->and(fn() => new BetweenStep(max: 2.5)->apply(new Value(3), new Row([])))->toThrow(StepFailed::class, '"3" must be at most 2.5');
 });
 
-it('fails something that is not a number', function() {
-    new BetweenStep(min: 1)->apply(new Value('lots'), new Row([]));
-})->throws(StepFailed::class, '"lots" isn\'t a number');
+it('fails anything but a number, numeric text included', function(mixed $cell, string $message) {
+    expect(fn() => new BetweenStep(min: 1)->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
+})->with([
+    'a word'       => ['lots', '"lots" isn\'t a number'],
+    'numeric text' => ['12', '"12" isn\'t a number'],
+    'a yes'        => [true, '"1" isn\'t a number'],
+]);
 
 it('lets blank through', function() {
     expect(new BetweenStep(min: 1)->apply(new Value(null), new Row([]))->cell)->toBeNull();

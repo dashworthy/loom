@@ -10,16 +10,15 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
-use Dashworthy\Loom\Support\CellText;
 use Dashworthy\Loom\Support\Settings;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
  * Fails a date before not_before or after not_after, comparing dates only. Each bound is a Y-m-d date or "today" with
- * an optional offset in days ("today+30", "today-7"), resolved in the app's timezone when the step runs. Reads date
- * cells and Y-m-d or Y-m-d H:i:s text, and passes the value through unchanged. A blank value passes, so use require for
- * that.
+ * an optional offset in days ("today+30", "today-7"), resolved in the app's timezone when the step runs. Takes a date
+ * only, so put parse_date or parse_datetime first for text. Passes the value through unchanged. A blank value passes,
+ * so use require for that.
  */
 final readonly class DateBetweenStep implements Step
 {
@@ -73,35 +72,38 @@ final readonly class DateBetweenStep implements Step
             return $value;
         }
 
-        $date = CellText::toDate($value->cell);
+        $cell = $value->cell;
 
-        if (!$date instanceof DateTimeImmutable) {
-            throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $value->cell);
+        if (!$cell instanceof DateTimeImmutable) {
+            throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $cell);
         }
 
-        $day = $date->format('Y-m-d');
+        // The cell's calendar day, moved into the app timezone without changing it, so only dates are compared.
+        $day = CarbonImmutable::instance($cell)->shiftTimezone($this->timezone())->startOfDay();
 
-        if ($this->notBefore !== null && $day < ($bound = $this->resolve($this->notBefore))) {
-            throw new StepFailed(messageKey: 'loom::errors.too_early', parameters: ['input' => $value->asText(), 'date' => $bound], input: $value->cell);
+        if ($this->notBefore !== null && $day->lt($bound = $this->resolve($this->notBefore))) {
+            throw new StepFailed(messageKey: 'loom::errors.too_early', parameters: ['input' => $value->asText(), 'date' => $bound->toDateString()], input: $cell);
         }
 
-        if ($this->notAfter !== null && $day > ($bound = $this->resolve($this->notAfter))) {
-            throw new StepFailed(messageKey: 'loom::errors.too_late', parameters: ['input' => $value->asText(), 'date' => $bound], input: $value->cell);
+        if ($this->notAfter !== null && $day->gt($bound = $this->resolve($this->notAfter))) {
+            throw new StepFailed(messageKey: 'loom::errors.too_late', parameters: ['input' => $value->asText(), 'date' => $bound->toDateString()], input: $cell);
         }
 
         return $value;
     }
 
     /**
-     * The bound as a Y-m-d date, with today taken in the app's timezone.
+     * The bound as the start of its day in the app's timezone. Carbon reads both forms: a Y-m-d date, and today±N once
+     * it is written the way PHP's relative formats spell it ("today +30 days").
      */
-    private function resolve(string $bound): string
+    private function resolve(string $bound): CarbonImmutable
     {
-        if (!str_starts_with($bound, 'today')) {
-            return $bound;
-        }
+        return CarbonImmutable::parse(preg_replace('/^today([+-]\d+)$/', 'today $1 days', $bound) ?? $bound, $this->timezone());
+    }
 
-        return CarbonImmutable::now(config()->string('app.timezone', 'UTC'))->addDays((int)substr($bound, 5))->format('Y-m-d');
+    private function timezone(): string
+    {
+        return config()->string('app.timezone', 'UTC');
     }
 
     /**

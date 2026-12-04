@@ -9,13 +9,10 @@ use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateTimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
-use Dashworthy\Loom\Support\CellText;
 use DateTimeImmutable;
-use Illuminate\Support\Str;
 
 /**
- * Date and time → text, for exports. Also reads the Y-m-d H:i:s text a database gives. An Excel time of day has no
- * real date, so it fails rather than being written as 1899-12-30.
+ * Date and time → text, for exports. Takes a date only, so put parse_datetime first for text.
  */
 final readonly class FormatDateTimeStep implements Step
 {
@@ -47,13 +44,12 @@ final readonly class FormatDateTimeStep implements Step
             return $value;
         }
 
-        $cell     = $value->cell;
-        $datetime = $cell instanceof DateTimeImmutable ? $cell : DateTimeFormat::strictly('!Y-m-d H:i:s', Str::trim($value->asText()));
+        $cell = $value->cell;
 
-        if (!$datetime instanceof DateTimeImmutable || CellText::isTimeOfDay($datetime)) {
+        if (!$cell instanceof DateTimeImmutable) {
             throw new StepFailed(messageKey: 'loom::errors.not_a_datetime', parameters: ['input' => $value->asText()], input: $cell);
         }
 
-        return new Value($this->format->format($datetime));
+        return new Value($this->format->format($cell));
     }
 }

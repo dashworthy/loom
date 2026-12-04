@@ -12,12 +12,16 @@ it('writes a number with fixed decimals and optional thousands separators', func
     'plain'          => [1234.5, 2, '.', false, '1234.50'],
     'thousands'      => [1234.5, 2, '.', true, '1,234.50'],
     'comma decimal'  => [1234.5, 1, ',', true, '1.234,5'],
-    'numeric text'   => ['42', 0, '.', false, '42'],
+    'whole number'   => [42, 0, '.', false, '42'],
 ]);
 
-it('fails on something that is not a number', function() {
-    new FormatNumberStep(decimals: 0, decimal: '.', thousands: false)->apply(new Value('lots'), new Row([]));
-})->throws(StepFailed::class, '"lots" isn\'t a number');
+it('fails anything but a number, numeric text included', function(mixed $cell, string $message) {
+    expect(fn() => new FormatNumberStep(decimals: 0)->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
+})->with([
+    'a word'       => ['lots', '"lots" isn\'t a number'],
+    'numeric text' => ['12', '"12" isn\'t a number'],
+    'a yes'        => [true, '"1" isn\'t a number'],
+]);
 
 it('round-trips its settings', function() {
     $settings = ['decimals' => 2, 'decimal' => ',', 'thousands' => true];

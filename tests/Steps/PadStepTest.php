@@ -5,7 +5,7 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Steps\PadStep;
 use Illuminate\Support\Facades\Validator;
 
-it('puts back the leading zeros a spreadsheet stripped', function() {
+it('puts back the leading zeros an ID lost as a number', function() {
     expect(new PadStep(length: 5)->apply(new Value(42), new Row([]))->cell)->toBe('00042');
 });
 

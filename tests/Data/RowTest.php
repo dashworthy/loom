@@ -17,7 +17,7 @@ it('turns a mutable date cell into an immutable one', function() {
         ->and($row->get('day'))->toBeInstanceOf(DateTimeImmutable::class);
 });
 
-it('refuses a cell that is not a spreadsheet cell type', function() {
+it('refuses a cell that is not text, a number, a bool, a date or null', function() {
     new Row(['a' => ['nested']]);
 })->throws(InvalidArgumentException::class);
 

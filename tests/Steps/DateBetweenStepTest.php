@@ -19,13 +19,13 @@ function dateBetween(mixed $cell, ?string $notBefore = null, ?string $notAfter =
 it('passes a date within the bounds through unchanged', function(mixed $cell) {
     expect(dateBetween($cell, '2024-01-01', 'today+30'))->toBe($cell);
 })->with([
-    'a date cell'        => [new DateTimeImmutable('2024-03-05 18:00:00')],
-    'date text'          => ['2024-01-01'],
-    'database date-time' => ['2024-04-04 23:59:59'],
+    'a date and time'      => [new DateTimeImmutable('2024-03-05 18:00:00')],
+    'on the first day'     => [new DateTimeImmutable('2024-01-01')],
+    'late on the last day' => [new DateTimeImmutable('2024-04-04 23:59:59')],
 ]);
 
 it('fails a date before not_before', function() {
-    dateBetween('2024-02-26', notBefore: 'today-7');
+    dateBetween(new DateTimeImmutable('2024-02-26'), notBefore: 'today-7');
 })->throws(StepFailed::class, '"2024-02-26" must be on or after 2024-02-27');
 
 it('fails a date after not_after', function() {
@@ -35,16 +35,22 @@ it('fails a date after not_after', function() {
 it('takes today in the app timezone', function() {
     config()->set('app.timezone', 'Pacific/Auckland');
 
-    expect(fn() => dateBetween('2024-03-06', notAfter: 'today'))->not->toThrow(StepFailed::class);
+    expect(fn() => dateBetween(new DateTimeImmutable('2024-03-06'), notAfter: 'today'))->not->toThrow(StepFailed::class);
+});
+
+it('compares the calendar day the date carries, whatever its timezone', function() {
+    expect(fn() => dateBetween(new DateTimeImmutable('2024-03-05 23:00:00', new DateTimeZone('America/New_York')), notAfter: 'today'))->not->toThrow(StepFailed::class)
+        ->and(fn() => dateBetween(new DateTimeImmutable('2024-03-06 00:30:00', new DateTimeZone('Pacific/Auckland')), notAfter: 'today'))->toThrow(StepFailed::class, 'must be on or before 2024-03-05');
 });
 
 it('fails something that is not a date', function(mixed $cell) {
     expect(fn() => dateBetween($cell, notBefore: '2024-01-01'))->toThrow(StepFailed::class, 'isn\'t a date');
 })->with([
     'a word'        => ['soon'],
+    'date text'     => ['2024-03-05'],
+    'database text' => ['2024-03-05 10:00:00'],
     'another order' => ['03/05/2024'],
     'a number'      => [45000],
-    'a time of day' => [new DateTimeImmutable('1899-12-30 14:30:00')],
 ]);
 
 it('lets blank through', function() {

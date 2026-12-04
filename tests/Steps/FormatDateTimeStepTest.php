@@ -11,17 +11,12 @@ it('formats a date and time cell', function() {
         ->toBe('03/05/2024 2:30 PM');
 });
 
-it('re-formats database date-time text', function() {
-    expect(new FormatDateTimeStep(DateTimeFormat::Iso)->apply(new Value('2024-03-05 14:30:00'), new Row([]))->cell)
-        ->toBe('2024-03-05T14:30:00');
-});
-
-it('fails text it cannot read as a date and time', function(mixed $cell, string $message) {
+it('fails anything but a date and time, text included', function(mixed $cell, string $message) {
     expect(fn() => new FormatDateTimeStep(DateTimeFormat::Database)->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
 })->with([
     'a word'          => ['soon', '"soon" isn\'t a date and time'],
-    'a date only'     => ['2024-03-05', '"2024-03-05" isn\'t a date and time'],
-    'a time of day'   => [new DateTimeImmutable('1899-12-30 14:30:00'), '"14:30:00" isn\'t a date and time'],
+    'database text'   => ['2024-03-05 14:30:00', '"2024-03-05 14:30:00" isn\'t a date and time'],
+    'a number'        => [45356.5, '"45356.5" isn\'t a date and time'],
 ]);
 
 it('passes a blank value through', function() {

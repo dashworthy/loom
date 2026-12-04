@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Steps;
 
+use Carbon\CarbonImmutable;
 use Dashworthy\Loom\Contracts\Step;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\TimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
-use Dashworthy\Loom\Support\CellText;
 use DateTimeImmutable;
 
 /**
- * Text → time of day, for imports. A time of day is a date on 1899-12-30, the way spreadsheets store it, so it joins
- * as H:i:s.
+ * Text → time of day, for imports. A time on its own is taken as that time today, the way PHP reads "14:30", so
+ * format_time writes it back out; a date and time passes through, since format_time reads only its time.
  */
 final readonly class ParseTimeStep implements Step
 {
@@ -47,7 +47,7 @@ final readonly class ParseTimeStep implements Step
         }
 
         if ($value->cell instanceof DateTimeImmutable) {
-            return CellText::isTimeOfDay($value->cell) ? $value : new Value($value->cell->setDate(1899, 12, 30));
+            return $value;
         }
 
         $parsed = $this->format->parse($value->asText());
@@ -60,6 +60,6 @@ final readonly class ParseTimeStep implements Step
             );
         }
 
-        return new Value($parsed->setDate(1899, 12, 30));
+        return new Value(CarbonImmutable::today()->setTimeFrom($parsed));
     }
 }

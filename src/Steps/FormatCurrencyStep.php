@@ -15,7 +15,7 @@ use RuntimeException;
 /**
  * Number → money text the way a locale writes it, e.g. 1234.5 → "$1,234.50" (USD, en_US) or "1.234,50 €" (EUR,
  * de_DE), for exports. The locale places the symbol and picks the separators; the currency picks the decimals unless
- * precision is set. Needs PHP's intl extension.
+ * precision is set. Takes a number only, so put parse_number first for text. Needs PHP's intl extension.
  */
 final readonly class FormatCurrencyStep implements Step
 {
@@ -59,11 +59,11 @@ final readonly class FormatCurrencyStep implements Step
 
         $cell = $value->cell;
 
-        if (!is_int($cell) && !is_float($cell) && (!is_string($cell) || !is_numeric($cell))) {
+        if (!is_int($cell) && !is_float($cell)) {
             throw new StepFailed(messageKey: 'loom::errors.not_a_number', parameters: ['input' => $value->asText()], input: $cell);
         }
 
-        $text = Number::currency(is_string($cell) ? (float)$cell : $cell, in: $this->currency, locale: $this->locale, precision: $this->precision);
+        $text = Number::currency($cell, in: $this->currency, locale: $this->locale, precision: $this->precision);
 
         return new Value(is_string($text) ? $text : throw new RuntimeException("intl could not format {$this->currency} for {$this->locale}"));
     }

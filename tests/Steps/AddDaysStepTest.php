@@ -15,28 +15,41 @@ it('moves a date by a fixed number of days', function(mixed $cell, int $days, st
     expect(addDays($cell, $days))->toEqual(new DateTimeImmutable($moved));
 })->with([
     'forwards'              => [new DateTimeImmutable('2024-02-27'), 3, '2024-03-01'],
-    'backwards'             => ['2024-03-01', -1, '2024-02-29'],
-    'keeps the time of day' => ['2024-03-05 14:30:00', 30, '2024-04-04 14:30:00'],
+    'backwards'             => [new DateTimeImmutable('2024-03-01'), -1, '2024-02-29'],
+    'keeps the time of day' => [new DateTimeImmutable('2024-03-05 14:30:00'), 30, '2024-04-04 14:30:00'],
 ]);
 
 it('moves a date by the days in another column', function(mixed $offset) {
-    expect(addDays('2024-03-05', sourceKey: 'Terms', cells: ['Terms' => $offset]))->toEqual(new DateTimeImmutable('2024-04-04'));
+    expect(addDays(new DateTimeImmutable('2024-03-05'), sourceKey: 'Terms', cells: ['Terms' => $offset]))->toEqual(new DateTimeImmutable('2024-04-04'));
 })->with([
     'an int'            => [30],
+    'a whole float'     => [30.0],
     'whole number text' => [' 30 '],
+    'signed text'       => ['+30'],
 ]);
 
 it('leaves the date as it was when the other column is blank', function() {
-    expect(addDays('2024-03-05', sourceKey: 'Terms', cells: ['Terms' => '']))->toBe('2024-03-05');
+    $date = new DateTimeImmutable('2024-03-05');
+
+    expect(addDays($date, sourceKey: 'Terms', cells: ['Terms' => '']))->toBe($date);
 });
 
-it('fails an offset that is not a whole number', function() {
-    addDays('2024-03-05', sourceKey: 'Terms', cells: ['Terms' => '30 days']);
-})->throws(StepFailed::class, '"30 days" isn\'t a number');
+it('fails an offset that is not a whole number', function(mixed $offset, string $message) {
+    expect(fn() => addDays(new DateTimeImmutable('2024-03-05'), sourceKey: 'Terms', cells: ['Terms' => $offset]))->toThrow(StepFailed::class, $message);
+})->with([
+    'words'     => ['30 days', '"30 days" isn\'t a number'],
+    'a decimal' => [30.5, '"30.5" isn\'t a number'],
+    'a yes'     => [true, '"1" isn\'t a number'],
+    'a date'    => [new DateTimeImmutable('2024-01-30'), '"2024-01-30" isn\'t a number'],
+]);
 
-it('fails something that is not a date', function() {
-    addDays('05/03/2024', 1);
-})->throws(StepFailed::class, '"05/03/2024" isn\'t a date');
+it('fails anything but a date, text included', function(mixed $cell, string $message) {
+    expect(fn() => addDays($cell, 1))->toThrow(StepFailed::class, $message);
+})->with([
+    'date text'     => ['2024-03-05', '"2024-03-05" isn\'t a date'],
+    'other text'    => ['05/03/2024', '"05/03/2024" isn\'t a date'],
+    'a number'      => [45356, '"45356" isn\'t a date'],
+]);
 
 it('lets blank through', function() {
     expect(addDays(null, 1))->toBeNull();

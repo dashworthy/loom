@@ -13,7 +13,6 @@ it('writes money the way the locale does', function(mixed $cell, string $currenc
     'euros in German'   => [1234.5, 'EUR', 'de_DE', null, "1.234,50\u{a0}€"],
     'yen, no decimals'  => [1234, 'JPY', 'ja_JP', null, '￥1,234'],
     'negative pounds'   => [-3, 'GBP', 'en_GB', null, '-£3.00'],
-    'numeric text'      => ['19.9', 'USD', 'en_US', null, '$19.90'],
     'set precision'     => [1234.5, 'USD', 'en_US', 0, '$1,234'],
 ]);
 
@@ -21,9 +20,13 @@ it('lets blank through', function() {
     expect(new FormatCurrencyStep(currency: 'USD')->apply(new Value(null), new Row([]))->cell)->toBeNull();
 });
 
-it('fails on something that is not a number', function() {
-    new FormatCurrencyStep(currency: 'USD')->apply(new Value('lots'), new Row([]));
-})->throws(StepFailed::class, '"lots" isn\'t a number');
+it('fails anything but a number, numeric text included', function(mixed $cell, string $message) {
+    expect(fn() => new FormatCurrencyStep(currency: 'USD')->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
+})->with([
+    'a word'       => ['lots', '"lots" isn\'t a number'],
+    'numeric text' => ['12', '"12" isn\'t a number'],
+    'a yes'        => [true, '"1" isn\'t a number'],
+]);
 
 it('round-trips its settings', function() {
     $settings = ['currency' => 'EUR', 'locale' => 'de_DE', 'precision' => 0];

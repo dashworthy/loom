@@ -10,10 +10,9 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\DateFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use DateTimeImmutable;
-use Illuminate\Support\Str;
 
 /**
- * Date → text, for exports. Also reads the Y-m-d and Y-m-d H:i:s text a database gives.
+ * Date → text, for exports. Takes a date only, so put parse_date or parse_datetime first for text.
  */
 final readonly class FormatDateStep implements Step
 {
@@ -45,19 +44,12 @@ final readonly class FormatDateStep implements Step
             return $value;
         }
 
-        $date = $value->cell instanceof DateTimeImmutable ? $value->cell : $this->fromDatabaseText($value->asText());
+        $date = $value->cell;
 
         if (!$date instanceof DateTimeImmutable) {
             throw new StepFailed(messageKey: 'loom::errors.not_a_date', parameters: ['input' => $value->asText()], input: $value->cell);
         }
 
         return new Value($this->format->format($date));
-    }
-
-    private function fromDatabaseText(string $text): ?DateTimeImmutable
-    {
-        $text = Str::trim($text);
-
-        return DateFormat::strictly('!Y-m-d H:i:s', $text) ?? DateFormat::strictly('!Y-m-d', $text);
     }
 }

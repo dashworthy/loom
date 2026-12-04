@@ -1,11 +1,11 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Dashworthy\Loom\Data\Row;
 use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\TimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\ParseTimeStep;
-use Dashworthy\Loom\Support\CellText;
 use Illuminate\Support\Facades\Validator;
 
 function parseTime(mixed $cell, TimeFormat $format = TimeFormat::TwelveHour): mixed
@@ -13,25 +13,21 @@ function parseTime(mixed $cell, TimeFormat $format = TimeFormat::TwelveHour): mi
     return new ParseTimeStep(format: $format)->apply(new Value($cell), new Row([]))->cell;
 }
 
-it('reads a time of day and keeps it a time of day', function() {
-    $time = parseTime('2:30 PM');
+beforeEach(fn() => CarbonImmutable::setTestNow('2024-03-05 23:30:00'));
 
-    expect(CellText::fromCell($time))->toBe('14:30:00')
-        ->and(CellText::isTimeOfDay($time))->toBeTrue();
-});
+afterEach(fn() => CarbonImmutable::setTestNow());
 
-it('reads 24-hour time', function() {
-    expect(CellText::fromCell(parseTime('14:30:05', TimeFormat::TwentyFourHourSeconds)))->toBe('14:30:05');
-});
+it('reads a time on its own as that time today', function(string $text, TimeFormat $format, string $read) {
+    expect(parseTime($text, $format))->toEqual(new DateTimeImmutable($read));
+})->with([
+    'AM/PM'           => ['2:30 PM', TimeFormat::TwelveHour, '2024-03-05 14:30:00'],
+    '24-hour seconds' => ['14:30:05', TimeFormat::TwentyFourHourSeconds, '2024-03-05 14:30:05'],
+]);
 
-it('passes an Excel time-of-day cell through', function() {
-    $cell = new DateTimeImmutable('1899-12-30 08:15:00');
+it('passes a date and time through unchanged', function() {
+    $cell = new DateTimeImmutable('2024-03-05 09:45:00');
 
     expect(parseTime($cell))->toBe($cell);
-});
-
-it('takes the time from a full date and time', function() {
-    expect(CellText::fromCell(parseTime(new DateTimeImmutable('2024-03-05 09:45:00'))))->toBe('09:45:00');
 });
 
 it('fails on text that is not a time in its format', function() {

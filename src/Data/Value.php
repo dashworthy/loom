@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Dashworthy\Loom\Data;
 
-use Dashworthy\Loom\Support\CellText;
 use DateTimeImmutable;
 
 /**
@@ -20,10 +19,16 @@ final readonly class Value
     }
 
     /**
-     * Floats lose trailing zeros, bools are "1" or "0", dates are Y-m-d and an Excel time of day is H:i:s.
+     * Floats lose trailing zeros, bools are "1" or "0" and dates are Y-m-d; format_date, format_time or format_datetime
+     * write a date any other way.
      */
     public function asText(): string
     {
-        return CellText::fromCell($this->cell);
+        return match (true) {
+            $this->cell === null                     => '',
+            $this->cell instanceof DateTimeImmutable => $this->cell->format('Y-m-d'),
+            is_bool($this->cell)                     => $this->cell ? '1' : '0',
+            default                                  => (string)$this->cell,
+        };
     }
 }

@@ -36,10 +36,10 @@ it('joins a date as Y-m-d', function() {
     expect(mapOne($field, ['day' => new DateTimeImmutable('2024-03-05 00:00:00')]))->toBe('on 2024-03-05');
 });
 
-it('joins an Excel time of day as H:i:s', function() {
+it('joins a date and time as its date', function() {
     $field = new ColumnPattern('when', [new TextPiece('at '), new SourcePiece('time')]);
 
-    expect(mapOne($field, ['time' => new DateTimeImmutable('1899-12-30 14:30:00')]))->toBe('at 14:30:00');
+    expect(mapOne($field, ['time' => new DateTimeImmutable('2024-03-05 14:30:00')]))->toBe('at 2024-03-05');
 });
 
 it('joins a boolean as 1 or 0', function() {

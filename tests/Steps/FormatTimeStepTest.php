@@ -5,9 +5,10 @@ use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Enums\TimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\FormatTimeStep;
+use Dashworthy\Loom\Steps\ParseTimeStep;
 
-it('formats a time of day cell', function() {
-    expect(new FormatTimeStep(TimeFormat::TwelveHour)->apply(new Value(new DateTimeImmutable('1899-12-30 14:30:00')), new Row([]))->cell)
+it('formats the time parse_time reads', function() {
+    expect(new FormatTimeStep(TimeFormat::TwelveHour)->apply(new ParseTimeStep(TimeFormat::TwentyFourHour)->apply(new Value('14:30'), new Row([])), new Row([]))->cell)
         ->toBe('2:30 PM');
 });
 
@@ -16,16 +17,13 @@ it('formats the time of a date and time cell', function() {
         ->toBe('09:45');
 });
 
-it('re-formats database time text', function(string $text, string $formatted) {
-    expect(new FormatTimeStep(TimeFormat::TwelveHourSeconds)->apply(new Value($text), new Row([]))->cell)->toBe($formatted);
+it('fails anything but a date or time, database text included', function(mixed $cell, string $message) {
+    expect(fn() => new FormatTimeStep(TimeFormat::TwentyFourHour)->apply(new Value($cell), new Row([])))->toThrow(StepFailed::class, $message);
 })->with([
-    'with seconds'    => ['14:30:05', '2:30:05 PM'],
-    'without seconds' => ['08:15', '8:15:00 AM'],
+    'an impossible time' => ['25:99', '"25:99" isn\'t a time'],
+    'database time'      => ['14:30:05', '"14:30:05" isn\'t a time'],
+    'a number'           => [0.5, '"0.5" isn\'t a time'],
 ]);
-
-it('fails text it cannot read as a time', function() {
-    new FormatTimeStep(TimeFormat::TwentyFourHour)->apply(new Value('25:99'), new Row([]));
-})->throws(StepFailed::class, '"25:99" isn\'t a time');
 
 it('passes a blank value through', function() {
     expect(new FormatTimeStep(TimeFormat::TwentyFourHour)->apply(new Value(null), new Row([]))->cell)->toBeNull();

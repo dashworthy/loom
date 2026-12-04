@@ -61,11 +61,9 @@ final class Settings
     {
         $value = $settings[$key] ?? $default;
 
-        if (!is_int($value) && (!is_string($value) || preg_match('/^-?\d+$/', $value) !== 1)) {
-            throw new InvalidArgumentException(sprintf('"%s" must be a whole number', $key));
-        }
+        $int = is_int($value) || is_string($value) ? filter_var($value, FILTER_VALIDATE_INT) : false;
 
-        return (int)$value;
+        return $int === false ? throw new InvalidArgumentException(sprintf('"%s" must be a whole number', $key)) : $int;
     }
 
     /**
