@@ -917,3 +917,10 @@ Two things to know:
 ```bash
 composer test
 ```
+
+CI also requires 100% code coverage. Check it locally with `composer test:coverage`, which needs the pcov or xdebug
+extension:
+
+```bash
+composer test:coverage
+```

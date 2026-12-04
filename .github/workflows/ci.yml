@@ -76,3 +76,27 @@ jobs:
         run: composer update --${{ matrix.stability }} --prefer-dist --no-interaction
 
       - run: composer test:unit
+
+  coverage:
+    name: Coverage (100%)
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout makes a SHA-1 repository, which can't fetch from this SHA-256 one.
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 --quiet .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git -c http.extraHeader="Authorization: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" fetch --depth=1 --quiet origin "${{ github.sha }}"
+          git checkout --quiet --detach FETCH_HEAD
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl
+          coverage: pcov
+
+      - uses: ramsey/composer-install@v3
+
+      - run: composer test:coverage
