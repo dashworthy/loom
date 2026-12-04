@@ -46,3 +46,14 @@ it('reads numbers, including numeric text, with defaults', function() {
         ->and(Settings::optionalNumber(['n' => 3], 'n'))->toBe(3)
         ->and(fn() => Settings::number(['n' => 'lots'], 'n'))->toThrow(InvalidArgumentException::class, '"n" must be a number');
 });
+
+it('reads a boolean the way Laravel\'s boolean rule accepts it', function(mixed $stored, bool $read) {
+    expect(Settings::bool(['on' => $stored], 'on', !$read))->toBe($read);
+})->with([
+    'true'  => [true, true],
+    '1'     => [1, true],
+    '"1"'   => ['1', true],
+    'false' => [false, false],
+    '0'     => [0, false],
+    '"0"'   => ['0', false],
+]);

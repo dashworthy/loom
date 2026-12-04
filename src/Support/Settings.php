@@ -136,16 +136,18 @@ final class Settings
     }
 
     /**
+     * True or false, read the way Laravel's boolean rule accepts it: true, false, 1, 0, "1" or "0".
+     *
      * @param array<array-key, mixed> $settings
      */
     public static function bool(array $settings, string $key, bool $default): bool
     {
         $value = self::has($settings, $key) ? $settings[$key] : $default;
 
-        if (!is_bool($value)) {
-            throw new InvalidArgumentException(sprintf('"%s" must be true or false', $key));
-        }
-
-        return $value;
+        return match (true) {
+            in_array($value, [true, 1, '1'], true)  => true,
+            in_array($value, [false, 0, '0'], true) => false,
+            default                                 => throw new InvalidArgumentException(sprintf('"%s" must be true or false', $key)),
+        };
     }
 }

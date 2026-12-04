@@ -296,6 +296,9 @@ it('builds every step it accepts', function(array $step) {
     'an empty pad character'          => [['step' => 'pad', 'length' => 5, 'with' => '']],
     'an empty bound'                  => [['step' => 'date_between', 'not_before' => '', 'not_after' => 'today']],
     'one_of values as an object'      => [['step' => 'one_of', 'values' => ['a' => 'A', 'b' => 'B']]],
+    'a 0 or 1 boolean'                => [['step' => 'one_of', 'values' => ['A'], 'ignore_case' => 1]],
+    'a "0" boolean'                   => [['step' => 'parse_number', 'strip_currency' => '0']],
+    'a "1" boolean'                   => [['step' => 'format_number', 'decimals' => 2, 'thousands' => '1']],
 ]);
 
 it('rejects step settings it could not build', function(array $step, string $error) {
@@ -311,6 +314,7 @@ it('rejects step settings it could not build', function(array $step, string $err
     'min above max'                    => [['step' => 'between', 'min' => 5, 'max' => 1], 'fields.0.flow.0.max'],
     'an increment that underflows'     => [['step' => 'round', 'increment' => '1e-400'], 'fields.0.flow.0.increment'],
     'an increment below 1e-10'         => [['step' => 'round', 'increment' => 0.00000000001], 'fields.0.flow.0.increment'],
+    'a pad longer than any text'       => [['step' => 'pad', 'length' => 1000000000], 'fields.0.flow.0.length'],
 ]);
 
 it('refuses fields, pieces and flows keyed as objects, so no key can reach a rule\'s name or parameters', function(array $pattern, string $error) {

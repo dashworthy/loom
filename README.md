@@ -314,7 +314,8 @@ The rules check the pattern's own shape:
 - **Settings:** each one's own `rules()`, such as a valid `date_formats` list, or a map with no repeated from-value.
 
 Whatever the rules accept, `Pattern::fromArray()` builds. A setting left out, `null` or `""` is not set, as Laravel's
-rules treat it, and a whole number may be written as `30`, `30.0` or `"30"`, as the `integer` rule reads it.
+rules treat it. A whole number may be written as `30`, `30.0` or `"30"`, as the `integer` rule reads it, and true or
+false as `true`, `false`, `1`, `0`, `"1"` or `"0"`, as the `boolean` rule does.
 
 What your app allows, you add as values, and the builder turns them into rules:
 
