@@ -6,6 +6,7 @@ use Dashworthy\Loom\Enums\TimeFormat;
 use Dashworthy\Loom\Exceptions\StepFailed;
 use Dashworthy\Loom\Steps\FormatTimeStep;
 use Dashworthy\Loom\Steps\ParseTimeStep;
+use Illuminate\Support\Facades\Validator;
 
 it('formats the time parse_time reads', function() {
     expect(new FormatTimeStep(TimeFormat::TwelveHour)->apply(new ParseTimeStep(TimeFormat::TwentyFourHour)->apply(new Value('14:30'), new Row([])), new Row([]))->cell)
@@ -34,3 +35,10 @@ it('round-trips its settings', function() {
         ->and(FormatTimeStep::fromSettings(['time_format' => 'g:i A'])->settings())->toBe(['time_format' => 'g:i A'])
         ->and(fn() => FormatTimeStep::fromSettings(['time_format' => 'H']))->toThrow(InvalidArgumentException::class);
 });
+
+it('rejects a missing or unknown format', function(array $settings) {
+    expect(Validator::make($settings, FormatTimeStep::rules())->errors()->keys())->toBe(['time_format']);
+})->with([
+    'missing' => [[]],
+    'unknown' => [['time_format' => 'H']],
+]);

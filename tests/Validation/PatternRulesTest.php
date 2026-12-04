@@ -1,5 +1,8 @@
 <?php
 
+use Dashworthy\Loom\Contracts\Step;
+use Dashworthy\Loom\Data\Row;
+use Dashworthy\Loom\Data\Value;
 use Dashworthy\Loom\Validation\PatternRules;
 use Illuminate\Support\Facades\Validator;
 
@@ -175,4 +178,39 @@ it('points the rules a step writes about its other settings at the same step', f
         ->toEqualCanonicalizing(['fields.0.flow.1.min', 'fields.0.flow.1.max'])
         ->and(patternErrors([jsonField(flow: [['step' => 'add_days', 'days' => 1, 'source_key' => 'Terms']])]))
         ->toBe(['fields.0.flow.0.days']);
+});
+
+it('passes rules a step writes as one string through as they are', function() {
+    $step = new readonly class implements Step
+    {
+        public static function type(): string
+        {
+            return 'piped';
+        }
+
+        public static function rules(): array
+        {
+            return ['times' => 'required|integer|min:1'];
+        }
+
+        public static function fromSettings(array $settings): static
+        {
+            return new self;
+        }
+
+        public function settings(): array
+        {
+            return [];
+        }
+
+        public function apply(Value $value, Row $row): Value
+        {
+            return $value;
+        }
+    };
+
+    config()->push('loom.steps', $step::class);
+
+    expect(patternErrors([jsonField(flow: [['step' => 'piped', 'times' => 0]])]))->toBe(['fields.0.flow.0.times'])
+        ->and(patternErrors([jsonField(flow: [['step' => 'piped', 'times' => 2]])]))->toBe([]);
 });
