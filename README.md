@@ -214,7 +214,8 @@ A column that fails gives a `FieldError` with the type of the step that failed (
 | `format_date`, `date_between`, `add_days` | `loom::errors.not_a_date` | `"soon" isn't a date` |
 | `format_datetime` | `loom::errors.not_a_datetime` | `"soon" isn't a date and time` |
 | `format_time` | `loom::errors.not_a_time` | `"25:99" isn't a time` |
-| `parse_number`, `format_number`, `format_currency`, `multiply`, `round`, `between`, `add_days` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
+| `parse_number`, `format_number`, `format_currency`, `multiply`, `round`, `between` | `loom::errors.not_a_number` | `"twelve" isn't a number` |
+| `add_days` | `loom::errors.offset_not_whole`, `offset_out_of_range` | `"Net 30" in "Terms" isn't a whole number of days` |
 | `parse_boolean` | `loom::errors.not_a_boolean` | `"maybe" isn't yes or no` |
 | `one_of` | `loom::errors.not_in_list` | `"ZZ" isn't in the list` |
 | `not_in` | `loom::errors.not_allowed` | `"test" isn't allowed` |
@@ -956,8 +957,9 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
   A date gives a date back, and text gives text back in the format it was read in.
 - **Settings:** `days` (-36500 to 36500) or `source_key`, exactly one of them; `date_formats` (optional, the same
   formats as `parse_date`'s)
-- **Fails when:** The value isn't a date or text it can read, or the `source_key` column isn't a whole number: a whole
-  number, a decimal with nothing after the point (`30.0`) or whole number text (`"30"`).
+- **Fails when:** The value isn't a date or text it can read, or the `source_key` column isn't a whole number from
+  -36500 to 36500: a whole number, a decimal with nothing after the point (`30.0`) or whole number text (`"30"`). The
+  message names the column, and the field keeps its date as the failed input.
 
 ```json
 {
@@ -973,7 +975,8 @@ Formats: `m/d/y`, `m/d/Y`, `d/m/y`, `d/m/Y`, `Y-m-d`, `n/j/Y`.
 | days 30, `date_formats` `["m/d/Y"]` | `"03/05/2024"` | `"04/04/2024"` | a US date moves and stays a US date |
 | source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `30` or `"30"`) | `"2024-04-04"` | a due date from an invoice date and its terms |
 | source_key `Terms` | `"2024-03-05"` (the row's `Terms` is blank) | `"2024-03-05"` | no terms, so the date is left as it was |
-| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `"30 days"`) | **fails:** `"30 days" isn't a number` | an offset that isn't a whole number stops the row |
+| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `"Net 30"`) | **fails:** `"Net 30" in "Terms" isn't a whole number of days` | an offset that isn't a whole number stops the row |
+| source_key `Terms` | `"2024-03-05"` (the row's `Terms` is `45356`) | **fails:** `"45356" in "Terms" must be from -36500 to 36500 days` | a date in the terms column is caught, not added |
 | days 1 | `"05/03/2024"` | **fails:** `"05/03/2024" isn't a date` | an order that isn't listed is never guessed |
 
 `checkSources()` reports the `source_key` column as missing when it isn't available, whatever fallbacks the field has.
