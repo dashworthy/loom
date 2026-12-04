@@ -307,8 +307,8 @@ $pattern = Pattern::fromArray(json: $json);
 
 The rules check the pattern's own shape:
 
-- **Structure:** every column has a unique `target_key` and at least one piece; every piece type and every flow entry's
-  `step` is known.
+- **Structure:** `fields`, each `pieces` and each `flow` are JSON lists, not objects; every column has a unique
+  `target_key` and at least one piece; every piece type and every flow entry's `step` is known.
 - **Limits:** the counts in `config/loom.php`.
 - **Text:** empty or overlong text, source keys and labels. A lone space is a valid separator.
 - **Settings:** each one's own `rules()`, such as a valid `date_formats` list, or a map with no repeated from-value.

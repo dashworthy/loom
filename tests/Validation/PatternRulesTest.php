@@ -312,3 +312,20 @@ it('rejects step settings it could not build', function(array $step, string $err
     'an increment that underflows'     => [['step' => 'round', 'increment' => '1e-400'], 'fields.0.flow.0.increment'],
     'an increment below 1e-10'         => [['step' => 'round', 'increment' => 0.00000000001], 'fields.0.flow.0.increment'],
 ]);
+
+it('refuses fields, pieces and flows keyed as objects, so no key can reach a rule\'s name or parameters', function(array $pattern, string $error) {
+    expect(array_keys(Validator::make($pattern, PatternRules::for($pattern)->toArray())->errors()->messages()))->toContain($error);
+})->with([
+    'a comma in a field key'      => [['fields' => [0 => jsonField(key: 'a'), 'q,fields.0' => jsonField(key: 'b', flow: [['step' => 'between', 'min' => 1]])]], 'fields'],
+    'a comma in a flow key'       => [['x' => ['min' => 1, 'max' => 9], 'fields' => [jsonField(flow: ['q' => ['step' => 'trim'], 'q,x' => ['step' => 'between']])]], 'fields.0.flow'],
+    'a dot in a flow key'         => [['fields' => [jsonField(flow: ['a.b' => ['step' => 'round', 'increment' => -5]])]], 'fields.0.flow'],
+    'a star field key'            => [['fields' => ['*' => jsonField()]], 'fields'],
+    'a key in a piece flow'       => [['fields' => [jsonField(pieces: [jsonSource('Name', ['a.b' => ['step' => 'pad', 'length' => 1000000000]])])]], 'fields.0.pieces.0.flow'],
+    'a string key in the pieces'  => [['fields' => [jsonField(pieces: ['p' => jsonSource('Name')])]], 'fields.0.pieces'],
+]);
+
+it('checks the settings of steps it reaches only through list keys', function() {
+    $pattern = ['fields' => [jsonField(flow: ['a.b' => ['step' => 'between']])]];
+
+    expect(array_keys(PatternRules::for($pattern)->toArray()))->not->toContain('fields.0.flow.a.b.min');
+});
