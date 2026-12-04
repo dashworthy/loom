@@ -51,7 +51,7 @@ it('keeps the failed input on the failure', function() {
     $this->fail('The step did not fail.');
 });
 
-it('leaves serial day numbers to the reader', function(mixed $input) {
+it('fails a number', function(mixed $input) {
     expect(fn() => new ParseDateStep([DateFormat::MonthDayYear])->apply(new Value($input), new Row([])))->toThrow(StepFailed::class, 'isn\'t a MM/DD/YYYY date');
 })->with([
     'an int'       => [45356],

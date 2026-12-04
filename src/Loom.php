@@ -47,7 +47,7 @@ final readonly class Loom
      * Run before work is queued. Reports every source the pattern uses that isn't available and has no fallback, for
      * optional fields too; every required key with no field; and every required key that can produce no value.
      *
-     * @param list<string> $availableSourceKeys file headers or grid column keys
+     * @param list<string> $availableSourceKeys the columns the source rows have
      * @param list<string> $requiredKeys        target keys that must get a value
      *
      * @return list<SourceProblem>

@@ -3,11 +3,11 @@
 # Loom
 
 A Laravel package that turns one source row into target values through a **pattern**: a mapping stored as data, not code.
-The same engine serves imports (a vendor's spreadsheet or CSV row → our fields), exports (a grid row → someone else's
-layout), and any other row-to-row mapping, such as API payloads or rows from another database.
+The same engine maps rows in (a vendor's row → our fields), out (our row → someone else's layout), and between any two
+shapes, such as API payloads or rows from another database.
 
-It knows nothing about the app's models, importers or grids. It takes plain PHP values in and gives plain PHP values
-and errors back.
+It knows nothing about where rows come from or go to. It takes plain PHP values in and gives plain PHP values and
+errors back.
 
 ## Contents
 
@@ -843,7 +843,7 @@ space, as the locale writes it.
 |---|---|---|
 | `"Yes"`, `"y"`, `"TRUE"`, `"1"`, `"x"`, `1` | `true` | every common way of writing yes |
 | `"No"`, `"n"`, `"false"`, `"0"`, `0` | `false` | every common way of writing no |
-| blank | blank (or `false` with `blank_is_false`) | an unticked checkbox column exports as an empty value |
+| blank | blank (or `false` with `blank_is_false`) | a yes/no value left empty stays empty, or counts as no |
 | `"maybe"` | **fails:** `"maybe" isn't yes or no` | anything ambiguous stops the row |
 
 ### `if_bool`
